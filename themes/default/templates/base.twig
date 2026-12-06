@@ -24,6 +24,7 @@
         {% endif %}
     {% endblock %}
     <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ app_version }}">
+    {% if collection is defined %}<link rel="stylesheet" href="{{ asset('css/features.css') }}?v={{ app_version }}">{% endif %}
     <link rel="alternate" type="application/rss+xml" title="{{ site.name }}" href="/rss.xml">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/images/brand/penrook-mark.svg" type="image/svg+xml">
@@ -45,6 +46,9 @@
             <ul>
                 <li><a href="/" {% if current_path == '/' %}aria-current="page"{% endif %}>Home</a></li>
                 <li><a href="/trends" {% if current_path == '/trends' %}aria-current="page"{% endif %}>Featured</a></li>
+                {% for f in feature_links|default([]) %}
+                    <li><a href="{{ f.url }}" {% if current_path == f.url or current_path starts with f.url ~ '/' %}aria-current="page"{% endif %}>{{ f.title }}</a></li>
+                {% endfor %}
                 {% for p in menu_pages %}
                     <li><a href="{{ p.url }}" {% if current_path == p.url %}aria-current="page"{% endif %}>{{ p.title }}</a></li>
                 {% endfor %}

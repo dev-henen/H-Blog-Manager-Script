@@ -9,8 +9,25 @@ Done and pushed: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisatio
 cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**, repo rename, **full README** (with screenshots in
 `docs/images/` from the :8002 demo install), **3c (all of it, below)**, and the **icons milestone** (below).
 
-**Order from here:** 3d (design confirmed by the user, see backlog 3d "Decisions"): Features framework + Features page →
-built-ins (Downloads, Video, Music, Images, Streaming) → dashboard redesign → items 4+.
+**Order from here:** 3d (see backlog 3d "Decisions (revised)" and "Progress"): dashboard UI for features → installer
+step → Appearance theme support → Video, Music, Images, Streaming → dashboard redesign → items 4+.
+
+### Features framework (3d, in progress)
+
+- Table `feature_items` (migration 000006): collection ("downloads.releases"), parent_id, title, slug (unique per
+  collection), status draft|published, content_md/content, image, fields JSON, sort_order, counter, published_at.
+- `Support/Fields`: field definitions + validation shared with site types (adds `relation` → item of another collection;
+  `parent: true` mirrors it into parent_id). SiteTypes now delegates to it.
+- `Services/Features/FeatureManager` (definitions, `features.enabled`, routes, nav links, export, delete content),
+  `FeatureItems` (list/save/delete/present/children/parent/bump; HTML sanitised by role), `Builtin/Downloads.php`
+  (`/downloads/{app}/get/{id}` counted redirect; size + SHA-256 for uploaded files).
+- Public: `Site/FeatureController` (`<route>` → templates.index with items+pagination; `<route>/{slug}` → templates.item
+  with item, children by collection id, parent); theme var `feature_links`; sitemap; `/api/v1/items/{collection}[/{slug}]`.
+- Dashboard API (`Admin/FeaturesController`): GET /features, POST /features/{id} {enabled}, GET /features/{id}/export,
+  DELETE /features/{id} (content), /items/{collection}[...] CRUD + /options; abilities manage_features, edit_feature_items;
+  boot.features. Hooks: `features`, `feature_item.content`, `feature_item.saved`, `feature_item.deleted`.
+- Default theme: `downloads/index.twig`, `downloads/item.twig`, generic `feature-index.twig`/`feature-item.twig`,
+  `partials/item-fields.twig`, `partials/pf-icons.twig`, `css/features.css` (pf- classes, loaded when `collection` is set).
 
 ### Icons milestone (2026-12-07): no emojis, SVG icons only (standing user rule)
 
@@ -227,10 +244,18 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
    to use Penrook for other kinds of sites, e.g. downloading apps or games, videos, music, streaming, images; each is a feature
    the admin enables; a **Features page** lists everything not enabled so they can enable it and start using it (or not);
    they can **add more features** or **remove some**.
-   **Decisions (user, 2026-12-07):** a feature is a **rich plugin** (one extension system; built-ins in `features/<id>/`,
-   extras install as zip packages; plain plugins stay for small hooks). **Features system first**, then the built-ins,
-   then the dashboard redesign. First round of built-ins: **all five** (Downloads, Video, Music, Images, Streaming).
-   **Disable keeps data**; a separate Uninstall confirms (and offers a backup) before dropping the feature's tables.
+   **Decisions (user, 2026-12-07, revised):** features are **part of Penrook itself** ("what the app can be used for"),
+   chosen at setup and on a Features page; NOT plugins or separate folders. Definitions in `shared/features/<id>.json`
+   (like site types), PHP logic in `engines/php/src/Services/Features/` (`Builtin/<Name>.php` for extras).
+   **All templates live in themes**: a theme is one folder with templates for one or more features and lists them in
+   theme.json `"features"`; the Default theme ships every feature's templates (example for theme builders). If the active
+   theme lacks a feature's templates, the Default theme's are used (loader fallback) and Appearance warns. Plugins may
+   add features via the `features` filter. Order: framework + built-ins (all five: Downloads, Video, Music, Images,
+   Streaming) → dashboard redesign. **Turning a feature off keeps its data**; deleting content is a separate confirmed
+   action with a JSON export offered first.
+   **Progress:** framework done (see "Features framework" at the top), Downloads done (backend + Default templates);
+   next: dashboard UI (Features page + collection screens), installer step, theme.json support in Appearance, then
+   Video, Music, Images, Streaming.
    Design notes:
    - A feature = a module with a manifest (id, name, icon, description, version, dashboard sections + nav entries, routes,
      theme templates with default-theme fallbacks, DB migrations, settings, abilities). Built-ins live in e.g. `features/<id>/`;

@@ -91,6 +91,40 @@ final class PublicApiController
         return $this->json(['data' => Presenter::page($row)]);
     }
 
+    /** Published items of an enabled feature collection, e.g. /api/v1/items/downloads.apps?parent=12 */
+    public function items(Request $request): Response
+    {
+        $service = $this->app->get(\App\Services\Features\FeatureItems::class);
+        $c = $service->collectionOrFail($request->param('collection'));
+        $parent = $request->string('parent');
+        $list = $service->list($c, [
+            'published' => true,
+            'page' => max(1, $request->int('page', 1)),
+            'per_page' => max(1, min(50, $request->int('per_page', $c['per_page']))),
+            'parent' => ctype_digit($parent) ? (int) $parent : null,
+            'q' => mb_substr($request->string('q'), 0, 100),
+        ]);
+        return $this->json([
+            'data' => array_map(fn ($r) => $service->present($r), $list['items']),
+            'meta' => ['page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total']],
+        ]);
+    }
+
+    /** One published item with its content, linked children and parent. */
+    public function item(Request $request): Response
+    {
+        $service = $this->app->get(\App\Services\Features\FeatureItems::class);
+        $c = $service->collectionOrFail($request->param('collection'));
+        $row = $service->findBySlug($c['full_id'], $request->param('slug'));
+        if ($row === null) {
+            throw HttpException::notFound('Item not found');
+        }
+        return $this->json(['data' => $service->present($row, true) + [
+            'children' => $service->children($row),
+            'parent' => $service->parent($row),
+        ]]);
+    }
+
     public function tags(): Response
     {
         return $this->json(['data' => array_map(

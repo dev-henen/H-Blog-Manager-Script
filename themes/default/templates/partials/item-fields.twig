@@ -1,0 +1,26 @@
+{#
+  A feature item's details as a definition list, from the collection's field definitions.
+  Expects `item` and `collection`. Relation, media and gallery fields are skipped (templates show them).
+#}
+{% set rows = [] %}
+{% for f in collection.fields %}
+    {% set v = item.fields[f.key]|default(null) %}
+    {% if v is not null and v != '' and f.type not in ['relation', 'media', 'gallery', 'textarea'] %}
+        {% set rows = rows|merge([{label: f.label, type: f.type, value: v}]) %}
+    {% endif %}
+{% endfor %}
+{% if rows is not empty %}
+    <dl class="pf-details">
+        {% for r in rows %}
+            <dt>{{ r.label }}</dt>
+            <dd>
+                {% if r.type == 'bool' %}{{ r.value ? 'Yes' : 'No' }}
+                {% elseif r.type == 'url' %}<a href="{{ r.value }}" rel="noopener" target="_blank">{{ r.value|replace({'https://': '', 'http://': ''}) }}</a>
+                {% elseif r.type == 'list' %}{{ r.value|join(', ') }}
+                {% elseif r.type == 'date' %}{{ r.value|date('M j, Y') }}
+                {% elseif r.type == 'datetime' %}{{ r.value|date('M j, Y · g:i a') }}
+                {% else %}{{ r.value }}{% endif %}
+            </dd>
+        {% endfor %}
+    </dl>
+{% endif %}

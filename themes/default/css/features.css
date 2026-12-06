@@ -1,0 +1,99 @@
+/*
+ * Default theme: styles for feature pages (Downloads, Video, Music, Images, Streaming).
+ * Every class starts with "pf-" so it never clashes with a theme. Colours and fonts come from the
+ * theme's own CSS variables when it defines them (--ink, --muted, --line, --accent, --surface,
+ * --radius), with neutral fallbacks, so the pages fit any theme. Themes may restyle any pf- class.
+ */
+.pf {
+    --pf-ink: var(--ink, currentColor);
+    --pf-muted: var(--muted, color-mix(in srgb, currentColor 60%, transparent));
+    --pf-line: var(--line, color-mix(in srgb, currentColor 14%, transparent));
+    --pf-soft: color-mix(in srgb, currentColor 5%, transparent);
+    --pf-accent: var(--accent, #3a6ff0);
+    --pf-radius: var(--radius, 12px);
+    color: var(--pf-ink);
+}
+.pf *, .pf *::before, .pf *::after { box-sizing: border-box; }
+.pf a { color: inherit; }
+.pf-muted { color: var(--pf-muted); }
+.pf-header { margin: 0 0 28px; }
+.pf-header h1 { margin: 0 0 6px; }
+.pf-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--pf-accent); margin: 0 0 8px; }
+.pf-eyebrow a { color: inherit; text-decoration: none; }
+.pf-lead { font-size: 1.15rem; color: var(--pf-muted); margin: 0 0 10px; }
+.pf-meta { font-size: 14px; color: var(--pf-muted); margin: 0; }
+.pf-empty { padding: 40px 0; color: var(--pf-muted); }
+
+/* Grid of cards */
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 22px; }
+.pf-card { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; border-radius: var(--pf-radius); }
+.pf-card:hover .pf-card-title { text-decoration: underline; }
+.pf-card-media { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; border-radius: var(--pf-radius); background: var(--pf-soft); display: block; }
+.pf-card-media--square { aspect-ratio: 1; }
+.pf-card-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pf-card-title { font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+.pf-card--row { flex-direction: row; align-items: flex-start; gap: 14px; padding: 14px; background: var(--pf-soft); }
+.pf-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pf-tag { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--pf-soft); color: var(--pf-muted); }
+.pf-tag--accent { background: color-mix(in srgb, var(--pf-accent) 14%, transparent); color: var(--pf-accent); }
+
+/* Buttons */
+.pf-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+.pf-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: var(--pf-accent);
+    color: #fff !important; text-decoration: none; font-weight: 600; font-size: 15px; border: 0; cursor: pointer; }
+.pf-btn:hover { filter: brightness(1.08); }
+.pf-btn--ghost { background: var(--pf-soft); color: var(--pf-ink) !important; }
+.pf-btn--small { padding: 6px 12px; font-size: 13px; }
+.pf-btn svg { flex: none; }
+
+/* Item page */
+.pf-item-head { display: flex; gap: 22px; align-items: flex-start; margin-bottom: 28px; }
+.pf-item-head h1 { margin: 0 0 8px; line-height: 1.15; }
+.pf-hero { width: 100%; max-height: 520px; object-fit: cover; border-radius: var(--pf-radius); margin: 0 0 24px; display: block; }
+.pf-section { margin: 36px 0; }
+.pf-section > h2 { font-size: 1.3rem; margin: 0 0 14px; }
+.pf-prose { max-width: 72ch; }
+.pf-prose img { max-width: 100%; height: auto; }
+
+/* Details list */
+.pf-details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; font-size: 15px; }
+.pf-details dt { color: var(--pf-muted); }
+.pf-details dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Tables (releases, tracks) */
+.pf-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.pf-table th { text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--pf-muted); padding: 8px 10px; }
+.pf-table td { padding: 12px 10px; vertical-align: top; }
+.pf-table tbody tr:nth-child(odd) td { background: var(--pf-soft); }
+.pf-table tbody tr td:first-child { border-radius: 8px 0 0 8px; }
+.pf-table tbody tr td:last-child { border-radius: 0 8px 8px 0; }
+.pf-table .pf-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pf-table-wrap { overflow-x: auto; }
+.pf-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.pf details > summary { cursor: pointer; color: var(--pf-muted); font-size: 14px; }
+
+/* Media */
+.pf-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.pf-gallery a { display: block; border-radius: 10px; overflow: hidden; background: var(--pf-soft); }
+.pf-gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; transition: transform .25s ease; }
+.pf-gallery a:hover img { transform: scale(1.03); }
+.pf-player { width: 100%; border-radius: var(--pf-radius); background: #000; display: block; }
+.pf-embed { position: relative; aspect-ratio: 16 / 9; border-radius: var(--pf-radius); overflow: hidden; background: #000; }
+.pf-embed iframe, .pf-embed video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.pf-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; padding: 4px 10px; border-radius: 999px; background: var(--pf-soft); color: var(--pf-muted); }
+.pf-badge--live { background: #e5383b; color: #fff; }
+.pf-badge--live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pf-pulse 1.4s infinite; }
+@keyframes pf-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .pf-badge--live::before { animation: none; } .pf-gallery img { transition: none; } }
+
+@media (max-width: 640px) {
+    .pf-item-head { flex-direction: column; }
+    .pf-details { grid-template-columns: 1fr; gap: 2px; }
+    .pf-details dd { margin-bottom: 8px; }
+}
+
+/* Downloads */
+.pf-app-icon { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; flex: none; background: var(--pf-soft); }
+.pf-app-icon--lg { width: 112px; height: 112px; border-radius: 26px; }
+.pf-btn small { font-weight: 400; opacity: .85; }

@@ -1,0 +1,27 @@
+{#
+  Generic list page for a feature collection (used when the feature ships no template of its own).
+  Context: collection, feature, items, pagination.
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    <div class="pf">
+        <header class="pf-header">
+            <h1>{{ collection.labels.items }}</h1>
+            {% if collection.description %}<p class="pf-muted">{{ collection.description }}</p>{% endif %}
+        </header>
+        {% if items is empty %}<p class="pf-empty">Nothing here yet.</p>{% endif %}
+        <div class="pf-grid">
+            {% for item in items %}
+                <a class="pf-card" href="{{ item.url }}">
+                    <img class="pf-card-media" src="{{ item.image }}" alt="" loading="lazy" decoding="async">
+                    <span class="pf-card-body">
+                        <span class="pf-card-title">{{ item.title }}</span>
+                        <span class="pf-muted">{{ item.excerpt|excerpt(110) }}</span>
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+        {% include 'partials/pagination.twig' %}
+    </div>
+{% endblock %}

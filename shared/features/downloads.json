@@ -1,0 +1,168 @@
+{
+    "name": "Downloads",
+    "description": "Offer apps, games, tools or documents for download: versions for each platform, changelogs, checksums and download counts.",
+    "icon": "download",
+    "site_types": [
+        "changelog",
+        "docs",
+        "portfolio",
+        "business"
+    ],
+    "collections": [
+        {
+            "id": "apps",
+            "labels": {
+                "item": "App",
+                "items": "Apps"
+            },
+            "description": "Apps, games and files to download.",
+            "icon": "download",
+            "route": "/downloads",
+            "nav": "Downloads",
+            "templates": {
+                "index": "downloads/index.twig",
+                "item": "downloads/item.twig"
+            },
+            "body": "Description",
+            "image": "Icon or cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "tagline",
+                    "label": "Short description",
+                    "type": "text",
+                    "help": "One line shown in lists."
+                },
+                {
+                    "key": "category",
+                    "label": "Category",
+                    "type": "text",
+                    "help": "For example Game, Utility, Template."
+                },
+                {
+                    "key": "developer",
+                    "label": "Developer",
+                    "type": "text"
+                },
+                {
+                    "key": "license",
+                    "label": "License",
+                    "type": "select",
+                    "options": [
+                        "Free",
+                        "Freeware",
+                        "Open source",
+                        "Paid",
+                        "Trial"
+                    ]
+                },
+                {
+                    "key": "price",
+                    "label": "Price",
+                    "type": "text"
+                },
+                {
+                    "key": "website",
+                    "label": "Website",
+                    "type": "url"
+                },
+                {
+                    "key": "source",
+                    "label": "Source code",
+                    "type": "url"
+                },
+                {
+                    "key": "screenshots",
+                    "label": "Screenshots",
+                    "type": "gallery",
+                    "accept": "image"
+                }
+            ]
+        },
+        {
+            "id": "releases",
+            "labels": {
+                "item": "Release",
+                "items": "Releases"
+            },
+            "description": "Versions of an app, one per platform.",
+            "icon": "layers",
+            "body": "Changelog",
+            "image": false,
+            "counter": "Downloads",
+            "order": "newest",
+            "title_from": [
+                "version",
+                "platform"
+            ],
+            "fields": [
+                {
+                    "key": "app",
+                    "label": "App",
+                    "type": "relation",
+                    "collection": "apps",
+                    "parent": true,
+                    "required": true
+                },
+                {
+                    "key": "version",
+                    "label": "Version",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "key": "platform",
+                    "label": "Platform",
+                    "type": "select",
+                    "options": [
+                        "Windows",
+                        "macOS",
+                        "Linux",
+                        "Android",
+                        "iOS",
+                        "Web",
+                        "Any"
+                    ],
+                    "required": true
+                },
+                {
+                    "key": "file",
+                    "label": "File",
+                    "type": "media",
+                    "accept": "any",
+                    "help": "Upload it in Media first. For a file hosted elsewhere use the link below instead."
+                },
+                {
+                    "key": "external_url",
+                    "label": "Or a link to the download",
+                    "type": "url",
+                    "help": "App store, mirror or another host."
+                },
+                {
+                    "key": "size",
+                    "label": "File size",
+                    "type": "text",
+                    "help": "Filled in for uploaded files."
+                },
+                {
+                    "key": "sha256",
+                    "label": "SHA-256 checksum",
+                    "type": "text",
+                    "help": "Filled in for uploaded files."
+                },
+                {
+                    "key": "requirements",
+                    "label": "Requirements",
+                    "type": "text",
+                    "help": "For example Windows 10 or later, 4 GB RAM."
+                },
+                {
+                    "key": "prerelease",
+                    "label": "Pre-release (beta)",
+                    "type": "bool"
+                }
+            ]
+        }
+    ]
+}

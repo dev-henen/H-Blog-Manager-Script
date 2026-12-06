@@ -1,0 +1,31 @@
+{#
+  Downloads feature: list of apps (/downloads).
+  Context: collection, feature, items (apps), pagination.
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    <div class="pf">
+        <header class="pf-header">
+            <h1>{{ collection.labels.items }}</h1>
+            {% if collection.description %}<p class="pf-muted">{{ collection.description }}</p>{% endif %}
+        </header>
+        {% if items is empty %}<p class="pf-empty">Nothing to download yet.</p>{% endif %}
+        <div class="pf-grid">
+            {% for item in items %}
+                <a class="pf-card pf-card--row" href="{{ item.url }}">
+                    <img class="pf-app-icon" src="{{ item.image }}" alt="" width="64" height="64" loading="lazy" decoding="async">
+                    <span class="pf-card-body">
+                        <span class="pf-card-title">{{ item.title }}</span>
+                        <span class="pf-muted">{{ item.fields.tagline|default(item.excerpt|excerpt(90)) }}</span>
+                        <span class="pf-tags">
+                            {% if item.fields.category is defined %}<span class="pf-tag">{{ item.fields.category }}</span>{% endif %}
+                            {% if item.fields.license is defined %}<span class="pf-tag pf-tag--accent">{{ item.fields.license }}</span>{% endif %}
+                        </span>
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+        {% include 'partials/pagination.twig' %}
+    </div>
+{% endblock %}

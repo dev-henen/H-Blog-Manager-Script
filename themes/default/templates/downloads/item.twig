@@ -1,0 +1,94 @@
+{#
+  Downloads feature: one app (/downloads/{slug}) with its releases.
+  Context: collection, feature, item (the app, with content), children.releases (newest first).
+  Download links go through /downloads/{app}/get/{release id}, which counts the download;
+  they carry data-no-client so client rendering mode leaves them to the browser.
+#}
+{% extends 'base.twig' %}
+{% import 'partials/pf-icons.twig' as pf %}
+
+{% block content %}
+    {% set releases = children.releases|default([]) %}
+    {% set stable = [] %}
+    {% for r in releases %}{% if not r.fields.prerelease|default(false) %}{% set stable = stable|merge([r]) %}{% endif %}{% endfor %}
+    <article class="pf">
+        <header class="pf-item-head">
+            {% if item.has_image %}<img class="pf-app-icon pf-app-icon--lg" src="{{ item.image }}" alt="" width="112" height="112">{% endif %}
+            <div>
+                <p class="pf-eyebrow"><a href="{{ collection.route }}">{{ collection.labels.items }}</a>{% if item.fields.category is defined %} · {{ item.fields.category }}{% endif %}</p>
+                <h1>{{ item.title }}</h1>
+                {% if item.fields.tagline is defined %}<p class="pf-lead">{{ item.fields.tagline }}</p>{% endif %}
+                <p class="pf-meta">
+                    {% if item.fields.developer is defined %}{{ item.fields.developer }}{% endif %}
+                    {% if item.fields.license is defined %}<span class="pf-tag pf-tag--accent">{{ item.fields.license }}</span>{% endif %}
+                    {% if item.fields.price is defined %}<span class="pf-tag">{{ item.fields.price }}</span>{% endif %}
+                </p>
+                <div class="pf-actions">
+                    {# The newest stable release of each platform. #}
+                    {% set seen = [] %}
+                    {% for r in stable %}
+                        {% if r.fields.platform not in seen and (r.fields.file is defined or r.fields.external_url is defined) %}
+                            {% set seen = seen|merge([r.fields.platform]) %}
+                            <a class="pf-btn" href="{{ collection.route }}/{{ item.slug }}/get/{{ r.id }}" rel="nofollow" data-no-client>
+                                {{ pf.icon('download') }} {{ r.fields.platform }} <small>{{ r.fields.version }}</small>
+                            </a>
+                        {% endif %}
+                    {% endfor %}
+                    {% if item.fields.website is defined %}<a class="pf-btn pf-btn--ghost" href="{{ item.fields.website }}" rel="noopener" target="_blank">{{ pf.icon('external') }} Website</a>{% endif %}
+                    {% if item.fields.source is defined %}<a class="pf-btn pf-btn--ghost" href="{{ item.fields.source }}" rel="noopener" target="_blank">{{ pf.icon('code') }} Source code</a>{% endif %}
+                </div>
+            </div>
+        </header>
+
+        {% if item.fields.screenshots is defined and item.fields.screenshots is not empty %}
+            <section class="pf-section">
+                <h2>Screenshots</h2>
+                <div class="pf-gallery">
+                    {% for shot in item.fields.screenshots %}<a href="{{ shot }}" target="_blank" rel="noopener"><img src="{{ shot }}" alt="" loading="lazy"></a>{% endfor %}
+                </div>
+            </section>
+        {% endif %}
+
+        {% if item.content %}
+            <section class="pf-section prose pf-prose">{{ item.content|raw }}</section>
+        {% endif %}
+
+        {% if releases is not empty %}
+            <section class="pf-section" id="releases">
+                <h2>All releases</h2>
+                <div class="pf-table-wrap">
+                    <table class="pf-table">
+                        <thead><tr><th>Version</th><th>Platform</th><th>Released</th><th class="pf-num">Size</th><th class="pf-num">Downloads</th><th></th></tr></thead>
+                        <tbody>
+                            {% for r in releases %}
+                                <tr id="release-{{ r.id }}">
+                                    <td>
+                                        <strong>{{ r.fields.version|default(r.title) }}</strong>
+                                        {% if r.fields.prerelease|default(false) %} <span class="pf-tag">Beta</span>{% endif %}
+                                        {% if r.content or r.fields.sha256 is defined or r.fields.requirements is defined %}
+                                            <details>
+                                                <summary>Details</summary>
+                                                {% if r.fields.requirements is defined %}<p class="pf-meta">Requires {{ r.fields.requirements }}</p>{% endif %}
+                                                {% if r.content %}<div class="prose pf-prose">{{ r.content|raw }}</div>{% endif %}
+                                                {% if r.fields.sha256 is defined %}<p class="pf-meta">SHA-256 <span class="pf-code">{{ r.fields.sha256 }}</span></p>{% endif %}
+                                            </details>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ r.fields.platform|default('') }}</td>
+                                    <td><time datetime="{{ r.published_at }}">{{ r.date }}</time></td>
+                                    <td class="pf-num">{{ r.fields.size|default('') }}</td>
+                                    <td class="pf-num">{{ r.counter|short_number }}</td>
+                                    <td class="pf-num">
+                                        {% if r.fields.file is defined or r.fields.external_url is defined %}
+                                            <a class="pf-btn pf-btn--small" href="{{ collection.route }}/{{ item.slug }}/get/{{ r.id }}" rel="nofollow" data-no-client aria-label="Download {{ r.title }}">{{ pf.icon('download', 16) }}</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+    </article>
+{% endblock %}

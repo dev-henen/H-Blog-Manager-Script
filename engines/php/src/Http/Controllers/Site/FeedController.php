@@ -67,6 +67,21 @@ final class FeedController extends SiteController
             foreach ($this->app->get(TagRepository::class)->all(true) as $t) {
                 $urls[] = '<url><loc>' . $e($base . '/tag/' . $t['slug']) . '</loc></url>';
             }
+            // Pages of enabled features (e.g. /downloads and each app).
+            foreach ($this->app->get(\App\Services\Features\FeatureManager::class)->collections() as $c) {
+                if ($c['route'] === null) {
+                    continue;
+                }
+                $urls[] = '<url><loc>' . $e($base . $c['route']) . '</loc><changefreq>weekly</changefreq></url>';
+                $rows = $this->app->db()->all(
+                    "SELECT slug, updated_at FROM feature_items WHERE collection = ? AND status = 'published' AND (published_at IS NULL OR published_at <= ?) LIMIT 45000",
+                    [$c['full_id'], gmdate('Y-m-d H:i:s')]
+                );
+                foreach ($rows as $r) {
+                    $urls[] = '<url><loc>' . $e($base . $c['route'] . '/' . $r['slug']) . '</loc><lastmod>'
+                        . gmdate('Y-m-d', (int) strtotime($r['updated_at'] . ' UTC')) . '</lastmod></url>';
+                }
+            }
             return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
                 . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . implode("\n", $urls) . '</urlset>';
         });

@@ -11,5 +11,8 @@
         "magazine",
         "portfolio"
     ],
+    "features": [
+        "downloads"
+    ],
     "bundled": true
 }

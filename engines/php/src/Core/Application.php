@@ -210,6 +210,7 @@ final class Application
             $this->settings()->rebuild();
         }
         $this->loadPlugins();
+        $this->get(\App\Services\Features\FeatureManager::class)->boot();
         $router = new Router();
         (require $this->path('engines/php/src/Http/routes.php'))($router, $this);
         $this->hooks()->dispatch('routes.register', $router, $this);

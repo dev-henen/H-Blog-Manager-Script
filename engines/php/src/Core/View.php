@@ -378,6 +378,8 @@ final class View
             // Active site type: labels and field definitions (key, label, type, options…).
             'site_type' => array_diff_key($siteType, ['pages' => true]),
             'menu_pages' => $this->app->get(PageRepository::class)->menu(),
+            // Enabled features' sections for the main menu, e.g. [{title: 'Downloads', url: '/downloads'}].
+            'feature_links' => $this->app->get(\App\Services\Features\FeatureManager::class)->navLinks(),
             'social_links' => $social,
             'theme' => ['name' => $this->activeTheme(), 'url' => '/themes/' . $this->activeTheme()],
             'current_path' => $this->app->request()->path,

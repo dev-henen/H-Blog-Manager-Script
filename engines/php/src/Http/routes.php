@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AppearanceController;
 use App\Http\Controllers\Admin\AssetController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\FeaturesController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\PagesController;
 use App\Http\Controllers\Admin\PostsController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Site\BlogController;
 use App\Http\Controllers\Site\ClientController;
 use App\Http\Controllers\Site\FeedController;
 use App\Http\Controllers\Site\NewsletterController;
+use App\Services\Features\FeatureManager;
 
 /*
  * Every URL the application answers. Plugins can add more through the
@@ -71,6 +73,9 @@ return function (Router $r, Application $app): void {
     $r->get('/search', [BlogController::class, 'search']);
     $r->get('/p/{slug}', [BlogController::class, 'page']);
     $r->get('/404', [BlogController::class, 'notFound']);
+
+    // Enabled features' public pages (e.g. /downloads, /downloads/{slug}).
+    $app->get(FeatureManager::class)->routes($r);
     $r->get('/error', [BlogController::class, 'error']);
 
     $r->post('/subscribe', [NewsletterController::class, 'subscribe']);
@@ -104,6 +109,9 @@ return function (Router $r, Application $app): void {
         $r->get('/pages', [PublicApiController::class, 'pages']);
         $r->get('/pages/{slug}', [PublicApiController::class, 'page']);
         $r->get('/tags', [PublicApiController::class, 'tags']);
+        // Items of enabled features, e.g. /api/v1/items/downloads.apps
+        $r->get('/items/{collection}', [PublicApiController::class, 'items']);
+        $r->get('/items/{collection}/{slug}', [PublicApiController::class, 'item']);
     });
 
     // ---- Dashboard ----------------------------------------------------------
@@ -170,6 +178,17 @@ return function (Router $r, Application $app): void {
         $r->post('/themes/{slug}/activate', [AppearanceController::class, 'activate']);
         $r->get('/themes/{slug}/export', [AppearanceController::class, 'export']);
         $r->delete('/themes/{slug}', [AppearanceController::class, 'destroy']);
+        $r->get('/features', [FeaturesController::class, 'index']);
+        $r->post('/features/{id}', [FeaturesController::class, 'toggle']);
+        $r->get('/features/{id}/export', [FeaturesController::class, 'export']);
+        $r->delete('/features/{id}', [FeaturesController::class, 'uninstall']);
+        $r->get('/items/{collection}', [FeaturesController::class, 'items']);
+        $r->get('/items/{collection}/options', [FeaturesController::class, 'options']);
+        $r->post('/items/{collection}', [FeaturesController::class, 'store']);
+        $r->get('/items/{collection}/{id:\d+}', [FeaturesController::class, 'show']);
+        $r->put('/items/{collection}/{id:\d+}', [FeaturesController::class, 'update']);
+        $r->delete('/items/{collection}/{id:\d+}', [FeaturesController::class, 'destroy']);
+
         $r->get('/plugins', [AppearanceController::class, 'plugins']);
         $r->post('/plugins/{slug}', [AppearanceController::class, 'togglePlugin']);
 

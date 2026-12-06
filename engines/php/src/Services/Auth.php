@@ -39,6 +39,8 @@ final class Auth
         'manage_users' => ['admin'],
         'manage_themes' => ['admin'],
         'manage_plugins' => ['admin'],
+        'manage_features' => ['admin'],
+        'edit_feature_items' => ['admin', 'editor'],
         'manage_updates' => ['admin'],
         'use_tools' => ['admin'],
         'view_activity' => ['admin'],

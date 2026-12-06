@@ -27,6 +27,8 @@ final class AssetController
         'woff2' => 'font/woff2',
         'json' => 'application/json',
         'txt' => 'text/plain; charset=UTF-8',
+        'jpg' => 'image/jpeg',
+        'webp' => 'image/webp',
     ];
 
     public function __construct(private readonly Application $app)

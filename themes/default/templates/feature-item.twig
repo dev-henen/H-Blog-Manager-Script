@@ -1,0 +1,30 @@
+{#
+  Generic page for one feature item (used when the feature ships no template of its own).
+  Context: collection, feature, item (with content), children (by collection id), parent.
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    <article class="pf">
+        <header class="pf-header">
+            <p class="pf-eyebrow"><a href="{{ collection.route }}">{{ collection.labels.items }}</a></p>
+            <h1>{{ item.title }}</h1>
+            {% if parent %}<p class="pf-meta">{% if parent.url %}<a href="{{ parent.url }}">{{ parent.title }}</a>{% else %}{{ parent.title }}{% endif %}</p>{% endif %}
+        </header>
+        {% if item.has_image %}<img class="pf-hero" src="{{ item.image }}" alt="">{% endif %}
+        {% include 'partials/item-fields.twig' %}
+        {% if item.content %}<div class="prose pf-prose pf-section">{{ item.content|raw }}</div>{% endif %}
+        {% for key, list in children %}
+            {% if list is not empty %}
+                <section class="pf-section">
+                    <h2>{{ key|capitalize }}</h2>
+                    <ul>
+                        {% for child in list %}
+                            <li>{% if child.url %}<a href="{{ child.url }}">{{ child.title }}</a>{% else %}{{ child.title }}{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        {% endfor %}
+    </article>
+{% endblock %}

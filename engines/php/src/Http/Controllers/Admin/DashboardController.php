@@ -35,6 +35,13 @@ final class DashboardController extends AdminController
                     'timezone' => $this->app->setting('site.timezone'),
                 ],
                 'site_type' => array_diff_key($this->app->get(SiteTypes::class)->current(), ['pages' => true]),
+                // Enabled features: each gets a dashboard section with its collections.
+                'features' => array_values(array_map(fn ($f) => [
+                    'id' => $f['id'],
+                    'name' => $f['name'],
+                    'icon' => $f['icon'],
+                    'collections' => $f['collections'],
+                ], $this->app->get(\App\Services\Features\FeatureManager::class)->enabled())),
                 'version' => Application::VERSION,
                 'update_available' => $auth->can('manage_updates') ? $this->app->get(Updater::class)->status()['available'] : false,
             ],
