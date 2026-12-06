@@ -1,6 +1,6 @@
 # Penrook rewrite — continuity notes
 
-Handoff for the next working session. Branch: `penrook-v2` (pushed to GitHub, `main` untouched).
+Handoff for the next working session. Repo: **github.com/dev-henen/penrook** (renamed from H-Blog-Manager-Script on 2026-12-07; old URLs redirect). Work continues on branch `penrook-v2`; `main` was fast-forwarded to it on 2026-12-07 (commit c8f6583). Merge again (fast-forward) when the user asks.
 Last updated: 2026-12-06 (site types, AI theme kit, efficiency tools 3a, storage/CDN 3b done).
 
 ## ▶ Where we stopped (start here)
@@ -175,7 +175,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
    plugins & hooks, public API, dashboard API, engines/contract, updates & releases, security, CLI, development (docker), troubleshooting.
 7. Example plugin `plugins/webhook-notify/` (plugin.php + plugin.json; listed in Updater MANAGED).
 8. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules — referenced in Markdown.php).
-9. README rewrite + CHANGELOG.md; then `gh repo rename penrook`, `git remote set-url`, open PR `penrook-v2` → `main` (no attribution line).
+9. ~~Repo rename + merge to main~~ **done 2026-12-07** (README rewritten for 2.0; repo description updated). Still open: CHANGELOG.md, fuller README once docs/ exist. The LICENSE files (root and themes/*/LICENSE) still name "H-Blog-Manager-Script": legal text, left for the user to decide. User asked to remove social links except their GitHub: none existed besides dead github.com/HenenTheProgrammer links in theme LICENSEs, now github.com/dev-henen.
 10. Known gaps: `Request::isSameOrigin()` requires Origin/Referer on public POSTs (fine for browsers, note in docs);
     two images referenced by a 1.x sample post never existed in the repo (not a regression).
 
