@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="csrf-token" content="{{ csrf }}">
+    <title>Dashboard · {{ site.name }}</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/dashboard/assets/dashboard.css?v={{ app_version }}">
+</head>
+<body>
+<div id="app" class="app" aria-busy="true">
+    <div class="boot-splash">Loading dashboard…</div>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<noscript><p style="padding:2rem">The dashboard needs JavaScript enabled.</p></noscript>
+<script type="application/json" id="boot">{{ boot|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}</script>
+<script src="/dashboard/assets/vendor/chartjs/chart.umd.min.js?v={{ app_version }}" defer></script>
+<script type="module" src="/dashboard/assets/js/app.js?v={{ app_version }}"></script>
+</body>
+</html>
