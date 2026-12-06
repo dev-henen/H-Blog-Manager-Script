@@ -105,8 +105,18 @@ app.
   several hostnames per tunnel).
 - Settings: start the app with the computer, update channel, backup location, notifications.
 
-Technology to decide (keep it TypeScript, per the project's rule for new JavaScript): e.g. Tauri with a TypeScript UI, or
-Electron. The dashboard follows Penrook's design rules: plain monochrome, light and dark mode, SVG icons, skeleton loading.
+**Technology: native apps** (decided 2026-12-07), not a web view wrapper such as Electron or Tauri:
+
+| System | UI |
+|---|---|
+| Windows | WinUI 3 (Windows App SDK) |
+| macOS | SwiftUI |
+| Linux | GTK 4 with libadwaita |
+
+To avoid writing the server logic three times, a shared **core service** (runs in the background as the start-up service and
+does the real work: projects, downloads, services, tunnels, backups) exposes a local API, and each native app is a thin UI on
+top of it. The core's language is still to decide. The apps follow Penrook's design rules: plain monochrome, light and dark
+mode, SVG icons, skeleton loading while data loads.
 
 ## Design principles
 
@@ -127,7 +137,8 @@ Electron. The dashboard follows Penrook's design rules: plain monochrome, light 
 ## Open questions
 
 - Which database and engine are the recommended defaults?
-- Which technology for the server management app (Tauri or Electron, with a TypeScript UI)?
+- Which language for the shared core service (for example Rust, Go or C#), and how the native apps talk to it (local HTTP API
+  or a socket)?
 - Limits per machine: how many projects, and how to warn when the computer is short on memory or disk?
 - How to update bundled runtimes and databases safely (with backups and rollback)?
 - Code-signing certificates (Windows) and an Apple Developer account (macOS) are needed for trusted installers.
