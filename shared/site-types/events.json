@@ -1,7 +1,7 @@
 {
     "slug": "events",
     "name": "Events",
-    "icon": "📅",
+    "icon": "calendar",
     "description": "Announce events with dates, venues, prices and ticket links.",
     "labels": {
         "post": "Event",

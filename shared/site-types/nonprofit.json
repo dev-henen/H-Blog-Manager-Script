@@ -1,7 +1,7 @@
 {
     "slug": "nonprofit",
     "name": "Non-profit & community",
-    "icon": "🤝",
+    "icon": "heart",
     "description": "Campaigns, community news and calls to action with donation links.",
     "labels": {
         "post": "Update",

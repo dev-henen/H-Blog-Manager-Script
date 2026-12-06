@@ -3,7 +3,7 @@
 {% block brand %}Penrook setup{% endblock %}
 {% block content %}
 {% if step == 'done' %}
-    <h1>You're all set 🎉</h1>
+    <h1>You're all set</h1>
     {% if upgraded %}
         <div class="alert ok">Your H-Blog-Manager 1.x content was imported. The old tables were kept as <code>legacy_*</code> backups.</div>
     {% else %}
@@ -11,7 +11,7 @@
     {% endif %}
     <p>Log in with <strong>{{ email }}</strong> and the password you just chose.</p>
     <p class="muted">Next steps: pick a theme in <em>Appearance</em>, then set up email in <em>Settings → Email</em> so password resets and newsletters work.</p>
-    <a class="btn" href="/login">Go to the dashboard →</a>
+    <a class="btn" href="/login">Go to the dashboard</a>
 {% else %}
     <h1>Install Penrook</h1>
     <p class="muted">This takes about a minute. Have your database name, user and password ready (create them in your hosting panel first).</p>
@@ -22,7 +22,7 @@
     <ul class="checks">
         {% for r in requirements %}
             <li>
-                <span class="{{ r.ok ? 'yes' : 'no' }}">{{ r.ok ? '✓' : (r.optional ?? false ? '!' : '✗') }}</span>
+                <span class="{{ r.ok ? 'yes' : 'no' }}" title="{{ r.ok ? 'OK' : ((r.optional ?? false) ? 'Recommended' : 'Required') }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ r.ok ? 'm5 12.5 4.5 4.5L19 7.5' : ((r.optional ?? false) ? 'M12 6.5v7M12 17.5v.01' : 'M7 7l10 10M17 7 7 17') }}"/></svg></span>
                 <span>{{ r.label }}{% if not r.ok %}<br><small>{{ r.hint }}</small>{% endif %}</span>
             </li>
         {% endfor %}
@@ -74,7 +74,7 @@
                 <label for="site_type">What kind of site?</label>
                 <select id="site_type" name="site_type">
                     {% for t in site_types %}
-                        <option value="{{ t.slug }}" {{ values.site_type == t.slug ? 'selected' }} data-themes="{{ t.recommended_themes|join(',') }}" title="{{ t.description }}">{{ t.icon }} {{ t.name }}</option>
+                        <option value="{{ t.slug }}" {{ values.site_type == t.slug ? 'selected' }} data-themes="{{ t.recommended_themes|join(',') }}" title="{{ t.description }}">{{ t.name }}</option>
                     {% endfor %}
                 </select>
                 {% if errors.site_type is defined %}<div class="err">{{ errors.site_type }}</div>{% endif %}

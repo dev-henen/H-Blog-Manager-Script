@@ -52,7 +52,7 @@ final class Markdown
             'allow_unsafe_links' => false,
             'max_nesting_level' => 50,
             'disallowed_raw_html' => ['disallowed_tags' => ['title', 'textarea', 'style', 'xmp', 'noembed', 'noframes', 'plaintext']],
-            'footnote' => ['backref_symbol' => '↩'],
+            'footnote' => ['backref_symbol' => '↑'],
         ]);
         $env->addExtension(new CommonMarkCoreExtension());
         $env->addExtension(new TableExtension());

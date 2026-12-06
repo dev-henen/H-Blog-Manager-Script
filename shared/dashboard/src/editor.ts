@@ -9,14 +9,15 @@
  *   ed.value  /  ed.setValue(text)  /  ed.insert(text)  /  ed.destroy()
  */
 import { api, upload, toast, showError, debounce, esc, $, target } from './ui.js';
+import { icon } from './icons.js';
 import type { MediaItem } from './ui.js';
 import { pickMedia } from './views/media.js';
 
 const TOOLS: ('|' | [string, string, string])[] = [
     ['h2', 'Heading', 'H2'], ['h3', 'Subheading', 'H3'], '|',
     ['bold', 'Bold (Ctrl+B)', '<b>B</b>'], ['italic', 'Italic (Ctrl+I)', '<i>I</i>'], ['strike', 'Strikethrough', '<s>S</s>'], ['code', 'Inline code', '&lt;/&gt;'], '|',
-    ['link', 'Link (Ctrl+K)', '🔗'], ['quote', 'Quote', '❝'], ['ul', 'Bulleted list', '•'], ['ol', 'Numbered list', '1.'], ['task', 'Checklist', '☑'], '|',
-    ['image', 'Image or video from library', '🖼'], ['embed', 'YouTube / Vimeo', '▶'], ['table', 'Table', '▦'], ['codeblock', 'Code block', '{ }'], ['hr', 'Divider', '—'],
+    ['link', 'Link (Ctrl+K)', icon('link', 16)], ['quote', 'Quote', icon('quote', 16)], ['ul', 'Bulleted list', icon('list', 16)], ['ol', 'Numbered list', icon('list-ordered', 16)], ['task', 'Checklist', icon('list-checks', 16)], '|',
+    ['image', 'Image or video from library', icon('image', 16)], ['embed', 'YouTube / Vimeo', icon('video', 16)], ['table', 'Table', icon('table', 16)], ['codeblock', 'Code block', icon('code', 16)], ['hr', 'Divider', icon('divider', 16)],
 ];
 
 export interface EditorOptions {
@@ -44,7 +45,7 @@ export function createEditor(root: HTMLElement, { value = '', onChange = () => {
             <div class="seg" role="group" aria-label="View">
                 <button type="button" data-mode="write">Write</button><button type="button" data-mode="split" class="on">Split</button><button type="button" data-mode="preview">Preview</button>
             </div>
-            <button type="button" class="tool" data-tool="full" title="Focus mode" aria-label="Focus mode">⤢</button>
+            <button type="button" class="tool" data-tool="full" title="Focus mode" aria-label="Focus mode">${icon('maximize', 16)}</button>
         </div>
         <div class="editor-panes">
             <textarea class="editor-input" spellcheck="true" placeholder="${esc(placeholder)}"></textarea>

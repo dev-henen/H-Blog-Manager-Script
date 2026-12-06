@@ -1,11 +1,12 @@
 /* Media library: grid, filters, drag-and-drop upload with progress, details, picker. */
 import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, bytes, fmtDate, debounce, pager, can, $, target } from '../ui.js';
 import { setHeader } from '../app.js';
+import { icon } from '../icons.js';
 function tile(m, selectable = false) {
     const thumb = m.type === 'image'
         ? `<img src="${esc(m.url)}" alt="${esc(m.alt)}" loading="lazy">`
         : m.type === 'video'
-            ? `<video src="${esc(m.url)}#t=0.5" preload="metadata" muted></video><span class="kind">▶ video</span>`
+            ? `<video src="${esc(m.url)}#t=0.5" preload="metadata" muted></video><span class="kind">${icon('play', 12)} video</span>`
             : `<div class="file-icon">${esc((m.path.split('.').pop() || '').toUpperCase())}</div>`;
     return `<button type="button" class="media-tile${selectable ? ' selectable' : ''}" data-id="${m.id}" title="${esc(m.original_name)}">
         ${thumb}<span class="media-name">${esc(m.original_name || m.path)}</span></button>`;

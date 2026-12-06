@@ -1,7 +1,7 @@
 {
     "slug": "business",
     "name": "Business",
-    "icon": "🏢",
+    "icon": "building",
     "description": "A company website with news, case studies and service pages.",
     "labels": {
         "post": "Update",

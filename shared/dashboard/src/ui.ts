@@ -1,4 +1,5 @@
 /* Small UI toolkit for the dashboard: escaping, API client, toasts, dialogs, formatting. */
+import { icon } from './icons.js';
 
 /** A site-type field definition (see engines/php/src/Services/SiteTypes.php). */
 export interface SiteTypeField {
@@ -243,7 +244,7 @@ export function modal({ title, body, actions = [], wide = false, onOpen }: {
         const dlg = document.createElement('dialog');
         dlg.className = 'modal' + (wide ? ' wide' : '');
         dlg.innerHTML = `<form method="dialog" class="modal-inner">
-            <header><h2>${esc(title)}</h2><button class="icon-btn" value="__close" aria-label="Close">✕</button></header>
+            <header><h2>${esc(title)}</h2><button class="icon-btn" value="__close" aria-label="Close">${icon('close')}</button></header>
             <div class="modal-body">${isSafe(body) ? body.value : (body || '')}</div>
             <footer>${actions.map((a) => `<button class="btn ${esc(a.class || '')}" value="${esc(a.value)}">${esc(a.label)}</button>`).join('')}</footer>
         </form>`;
@@ -319,9 +320,9 @@ export function pager(meta: PageMeta | null | undefined, onPage: (page: number) 
     const wrap = document.createElement('div');
     wrap.className = 'pager';
     if (!meta || meta.pages <= 1) return wrap;
-    wrap.innerHTML = `<button class="btn ghost small" data-p="${meta.page - 1}" ${meta.page <= 1 ? 'disabled' : ''}>← Prev</button>
+    wrap.innerHTML = `<button class="btn ghost small" data-p="${meta.page - 1}" ${meta.page <= 1 ? 'disabled' : ''}>${icon('chevron-left', 16)} Prev</button>
         <span>Page ${meta.page} of ${meta.pages} · ${num(meta.total)} total</span>
-        <button class="btn ghost small" data-p="${meta.page + 1}" ${meta.page >= meta.pages ? 'disabled' : ''}>Next →</button>`;
+        <button class="btn ghost small" data-p="${meta.page + 1}" ${meta.page >= meta.pages ? 'disabled' : ''}>Next ${icon('chevron-right', 16)}</button>`;
     wrap.addEventListener('click', (e) => {
         const b = target(e).closest<HTMLButtonElement>('[data-p]');
         if (b && !b.disabled) onPage(Number(b.dataset.p));

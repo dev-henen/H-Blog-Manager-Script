@@ -278,3 +278,12 @@ dialog.modal::backdrop { background: rgb(15 14 12 / .45); }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cols-2.tight { gap: 0 14px; }
 form.panel .seg { margin-bottom: 14px; }
+
+/* Inline SVG icons (icons.ts): sit on the text baseline, never shrink. */
+.icon { display: inline-block; vertical-align: -0.2em; flex: none; }
+.btn .icon, .seg .icon, .pager .icon { margin: 0 2px; }
+.tool .icon { vertical-align: middle; }
+.type-icon .icon, .type-current .icon { vertical-align: -0.25em; }
+.checklist .icon { vertical-align: -0.25em; margin-right: 4px; }
+.checklist li.ok .icon { color: var(--ok); }
+.checklist li.bad .icon { color: var(--danger); }

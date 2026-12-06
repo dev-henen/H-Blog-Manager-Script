@@ -1,7 +1,7 @@
 {
     "slug": "changelog",
     "name": "Changelog",
-    "icon": "🚀",
+    "icon": "history",
     "description": "Product release notes with versions, release types and highlights.",
     "labels": {
         "post": "Release",

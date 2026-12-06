@@ -1,7 +1,7 @@
 {
     "slug": "travel",
     "name": "Travel",
-    "icon": "✈️",
+    "icon": "plane",
     "description": "Travel stories and guides with destinations, seasons and budgets.",
     "labels": {
         "post": "Trip",

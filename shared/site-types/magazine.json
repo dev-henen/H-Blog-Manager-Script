@@ -1,7 +1,7 @@
 {
     "slug": "magazine",
     "name": "Magazine",
-    "icon": "📰",
+    "icon": "newspaper",
     "description": "An online magazine with sections, standfirsts and featured stories.",
     "labels": {
         "post": "Story",

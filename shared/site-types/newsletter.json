@@ -1,7 +1,7 @@
 {
     "slug": "newsletter",
     "name": "Newsletter archive",
-    "icon": "✉️",
+    "icon": "mail",
     "description": "Publish every issue of your newsletter on the web and grow subscribers.",
     "labels": {
         "post": "Issue",

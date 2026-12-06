@@ -1,7 +1,7 @@
 {
     "slug": "real-estate",
     "name": "Real estate",
-    "icon": "🏠",
+    "icon": "home",
     "description": "Property listings with prices, rooms, size, status and photo galleries.",
     "labels": {
         "post": "Listing",

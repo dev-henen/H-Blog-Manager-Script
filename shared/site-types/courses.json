@@ -1,7 +1,7 @@
 {
     "slug": "courses",
     "name": "Courses",
-    "icon": "🎓",
+    "icon": "graduation",
     "description": "Lessons and courses with levels, durations, videos and resources.",
     "labels": {
         "post": "Lesson",

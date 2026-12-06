@@ -180,7 +180,7 @@ Link to `/reset-password`.
 | `site.newsletter` | Show the newsletter form |
 | `site.noindex` | The site is hidden from search engines (Penrook adds the meta tag itself) |
 | `site.type` | Active site type slug, e.g. `recipes` |
-| `site_type` | Active site type: `slug`, `name`, `icon`, `description`, `labels.post` / `labels.posts` (e.g. "Recipe" / "Recipes"), `fields` (definitions, section 8) |
+| `site_type` | Active site type: `slug`, `name`, `icon` (an icon name such as `utensils`, not an image), `description`, `labels.post` / `labels.posts` (e.g. "Recipe" / "Recipes"), `fields` (definitions, section 8) |
 | `menu_pages` | Pages for the main menu: each `{id, title, slug, url}` |
 | `social_links` | Each `{name, url}`; `name` is a lowercase network such as `instagram`, `x`, `facebook`, `youtube`, `linkedin`, `github`, `tiktok`, `mastodon`, `email` |
 | `current_path` | Current URL path, for `aria-current="page"` in menus |

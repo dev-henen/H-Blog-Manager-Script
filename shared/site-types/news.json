@@ -1,7 +1,7 @@
 {
     "slug": "news",
     "name": "News site",
-    "icon": "🗞️",
+    "icon": "megaphone",
     "description": "Fast-moving news with datelines, sources and breaking stories.",
     "labels": {
         "post": "Article",

@@ -172,7 +172,7 @@ final class SettingsController extends AdminController
             throw HttpException::badRequest('Enter a valid email address.');
         }
         try {
-            $this->app->get(Mailer::class)->send($to, 'Test email from ' . $this->app->setting('site.name'), '<p>Email is working. 🎉</p>');
+            $this->app->get(Mailer::class)->send($to, 'Test email from ' . $this->app->setting('site.name'), '<p>Email is working.</p>');
         } catch (\RuntimeException $e) {
             throw HttpException::badRequest($e->getMessage());
         }

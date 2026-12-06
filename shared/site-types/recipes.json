@@ -1,7 +1,7 @@
 {
     "slug": "recipes",
     "name": "Recipes & food",
-    "icon": "🍲",
+    "icon": "utensils",
     "description": "A food blog with structured recipes: times, servings and ingredients.",
     "labels": {
         "post": "Recipe",

@@ -1,6 +1,7 @@
 /* Pages: drag-to-reorder list (menu order) and the page editor. */
-import { api, html, esc, toast, showError, confirmDialog, timeAgo, statusBadge, $, field, target } from '../ui.js';
+import { api, html, raw, esc, toast, showError, confirmDialog, timeAgo, statusBadge, $, field, target } from '../ui.js';
 import { setHeader, navigate, setLeaveGuard } from '../app.js';
+import { icon } from '../icons.js';
 import { createEditor } from '../editor.js';
 export async function render(root, { params }) {
     if (params[0] === 'new')
@@ -21,7 +22,7 @@ async function list(root) {
                 <div class="grow"><a href="/dashboard/pages/${p.id}" data-nav class="strong">${p.title}</a>
                     <small class="muted">/p/${p.slug} · edited ${timeAgo(p.updated_at)}${p.is_system ? ' · built-in' : ''}</small></div>
                 ${p.show_in_menu ? html `<span class="badge">in menu</span>` : ''} ${statusBadge(p.status)}
-                <a class="icon-btn" href="/p/${p.slug}" target="_blank" rel="noopener" title="View">↗</a></li>`.value).join('')
+                <a class="icon-btn" href="/p/${p.slug}" target="_blank" rel="noopener" title="View" aria-label="View">${raw(icon('external', 16))}</a></li>`.value).join('')
                 : '<li class="empty">No pages yet.</li>';
         }
         catch (err) {

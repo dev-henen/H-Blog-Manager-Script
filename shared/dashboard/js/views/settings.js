@@ -1,6 +1,7 @@
 /* Settings: tabbed form generated from a field list. */
-import { api, html, esc, toast, showError, formData, modal, $, field, target } from '../ui.js';
+import { api, html, raw, esc, toast, showError, formData, modal, $, field, target } from '../ui.js';
 import { setHeader } from '../app.js';
+import { icon } from '../icons.js';
 const TABS = {
     general: { label: 'General', fields: [
             ['site.name', 'Site name', 'text'],
@@ -121,10 +122,10 @@ async function siteTypePicker(before) {
     }
     const draw = () => {
         const cur = data.items.find((t) => t.slug === data.current);
-        box.innerHTML = html `<h3>Site type${cur ? html `: <span class="type-current">${cur.icon} ${cur.name}</span>` : ''}</h3>
+        box.innerHTML = html `<h3>Site type${cur ? html `: <span class="type-current">${raw(icon(cur.icon, 18))} ${cur.name}</span>` : ''}</h3>
             <p class="muted small">Adds fields that suit your content (for example prep time for recipes, price for real estate) and renames posts in the dashboard. Switching never deletes data: fields from other types are kept and come back if you switch again.</p>
             <div class="type-grid" role="radiogroup" aria-label="Site type">${data.items.map((t) => html `<button type="button" role="radio" aria-checked="${t.slug === data.current}" class="type-card ${t.slug === data.current ? 'on' : ''}" data-type="${t.slug}">
-                <span class="type-icon" aria-hidden="true">${t.icon}</span><strong>${t.name}</strong>
+                <span class="type-icon" aria-hidden="true">${raw(icon(t.icon, 22))}</span><strong>${t.name}</strong>
                 <small class="muted">${t.description}</small>
                 ${t.fields.length ? html `<small class="type-fields">${t.fields.slice(0, 4).join(' · ')}${t.fields.length > 4 ? ' …' : ''}</small>` : ''}
             </button>`)}</div>`.value;
@@ -175,7 +176,7 @@ export async function render(root, { params }) {
         const links = (s['social.links'] || []).slice();
         const draw = () => {
             form.innerHTML = `<p class="muted">Shown in your theme's header and footer. Names like facebook, x, instagram, youtube, linkedin, github and tiktok get matching icons.</p>
-                <div data-links>${links.map((l, i) => html `<div class="social-row"><input data-i="${i}" data-k="name" value="${l.name}" placeholder="network (e.g. instagram)"><input data-i="${i}" data-k="url" value="${l.url}" placeholder="https://…"><button type="button" class="icon-btn" data-rm="${i}" aria-label="Remove">✕</button></div>`.value).join('')}</div>
+                <div data-links>${links.map((l, i) => html `<div class="social-row"><input data-i="${i}" data-k="name" value="${l.name}" placeholder="network (e.g. instagram)"><input data-i="${i}" data-k="url" value="${l.url}" placeholder="https://…"><button type="button" class="icon-btn" data-rm="${i}" aria-label="Remove">${raw(icon('close', 16))}</button></div>`.value).join('')}</div>
                 <div class="row-actions"><button type="button" class="btn ghost" data-add>Add link</button><button class="btn" type="submit">Save</button></div>`;
         };
         draw();

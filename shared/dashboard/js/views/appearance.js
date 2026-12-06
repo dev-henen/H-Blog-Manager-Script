@@ -1,12 +1,13 @@
 /* Appearance: themes (preview, activate, install .penrook/.zip, export, AI builder) and plugins. */
 import { api, upload, html, esc, toast, showError, confirmDialog, modal, download, boot, can, $, target, ApiError } from '../ui.js';
 import { setHeader } from '../app.js';
+import { icon } from '../icons.js';
 export async function render(root) {
     setHeader('Appearance', '<label class="btn ghost">Install theme<input type="file" accept=".penrook,.zip" hidden data-upload></label>');
     root.innerHTML = `
         <section class="panel ai-box">
             <div>
-                <h2>✨ Build a theme with AI</h2>
+                <h2>${icon('sparkles', 20)} Build a theme with AI</h2>
                 <p>Describe the look you want to any AI assistant. It returns one <code>.penrook</code> file that you import here.</p>
                 <ol class="steps">
                     <li><button class="btn small" data-kit>Download the theme kit</button> (a single file with everything the AI needs)</li>

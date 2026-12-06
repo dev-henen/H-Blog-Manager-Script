@@ -1,6 +1,7 @@
 /* Posts: list (search, filters, bulk actions) and the editor (/dashboard/posts/new, /dashboard/posts/:id). */
-import { api, html, esc, toast, showError, confirmDialog, fmtDate, timeAgo, short, debounce, pager, can, statusBadge, boot, $, field, target } from '../ui.js';
+import { api, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, short, debounce, pager, can, statusBadge, boot, $, field, target } from '../ui.js';
 import { setHeader, navigate, setLeaveGuard } from '../app.js';
+import { icon } from '../icons.js';
 import { createEditor } from '../editor.js';
 import { pickMedia } from './media.js';
 export async function render(root, { params, query }) {
@@ -21,7 +22,7 @@ async function list(root, query) {
             <div class="toolbar">
                 <div class="seg" role="group" aria-label="Status">
                     ${['', 'published', 'draft', 'scheduled'].map((s) => `<button data-status="${s}" class="${state.status === s ? 'on' : ''}">${s ? s[0].toUpperCase() + s.slice(1) : 'All'}</button>`).join('')}
-                    <button data-featured="1" class="${state.featured ? 'on' : ''}">★ Featured</button>
+                    <button data-featured="1" class="${state.featured ? 'on' : ''}">${icon('star', 14)} Featured</button>
                 </div>
                 <input type="search" class="search" placeholder="Search titles…" value="${esc(state.q)}" aria-label="Search posts">
                 <select data-order aria-label="Sort">
@@ -65,21 +66,21 @@ async function list(root, query) {
         }
     }
     function row(p) {
-        const date = p.status === 'scheduled' ? `⏰ ${fmtDate(p.published_at, true)}` : p.published_at ? fmtDate(p.published_at) : `edited ${timeAgo(p.updated_at)}`;
+        const date = p.status === 'scheduled' ? html `${raw(icon('clock', 14))} ${fmtDate(p.published_at, true)}` : p.published_at ? fmtDate(p.published_at) : `edited ${timeAgo(p.updated_at)}`;
         return html `<tr data-id="${p.id}">
             <td class="check">${p.can_edit ? html `<input type="checkbox" data-select="${p.id}" aria-label="Select">` : ''}</td>
             <td class="title-cell">
                 ${p.image ? html `<img class="thumb" src="${p.image}" alt="" loading="lazy">` : html `<span class="thumb empty-thumb"></span>`}
                 <div><a href="/dashboard/posts/${p.id}" data-nav class="strong">${p.title || 'Untitled'}</a>
-                <small class="muted">${p.author || '—'}${p.featured ? ' · ★ featured' : ''}</small></div>
+                <small class="muted">${p.author || '—'}${p.featured ? html ` · ${raw(icon('star-filled', 12))} featured` : ''}</small></div>
             </td>
             <td>${statusBadge(p.status)}</td>
             <td class="hide-sm"><span class="tags-inline">${p.tags.slice(0, 3).join(', ')}</span></td>
             <td class="num hide-sm">${short(p.views)}</td>
             <td class="hide-sm nowrap">${date}</td>
             <td class="actions">
-                <a class="icon-btn" href="${p.status === 'published' ? '/read/' + p.slug : '/preview/' + p.id}" target="_blank" rel="noopener" title="View">↗</a>
-                ${can('edit_others_posts') ? html `<button class="icon-btn" data-feature="${p.id}" title="${p.featured ? 'Unfeature' : 'Feature'}">${p.featured ? '★' : '☆'}</button>` : ''}
+                <a class="icon-btn" href="${p.status === 'published' ? '/read/' + p.slug : '/preview/' + p.id}" target="_blank" rel="noopener" title="View" aria-label="View">${raw(icon('external', 16))}</a>
+                ${can('edit_others_posts') ? html `<button class="icon-btn" data-feature="${p.id}" title="${p.featured ? 'Unfeature' : 'Feature'}" aria-label="${p.featured ? 'Unfeature' : 'Feature'}">${raw(icon(p.featured ? 'star-filled' : 'star', 16))}</button>` : ''}
             </td></tr>`.value;
     }
     $(root, '.seg').addEventListener('click', (e) => {

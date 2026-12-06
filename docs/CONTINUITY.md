@@ -1,12 +1,34 @@
 # Penrook rewrite — continuity notes
 
-Handoff for the next working session. Repo: **github.com/dev-henen/penrook** (renamed from H-Blog-Manager-Script on 2026-12-07; old URLs redirect). Work continues on branch `penrook-v2`; `main` was fast-forwarded to it on 2026-12-07 (commit c8f6583). Merge again (fast-forward) when the user asks.
-Last updated: 2026-12-06 (site types, AI theme kit, efficiency tools 3a, storage/CDN 3b done).
+Handoff for the next working session. Repo: **github.com/dev-henen/penrook** (renamed from H-Blog-Manager-Script on 2026-12-07; old URLs redirect). Work continues on branch `penrook-v2`; `main` was fast-forwarded to it on 2026-12-07 (commit c8f6583) and is now **behind** `penrook-v2` (README, 3c part 1, icons). Fast-forward `main` again **only when the user asks** (a push to main without a fresh request was blocked by the permission classifier).
+Last updated: 2026-12-07 (milestone: SVG icons, no emojis; full README).
 
-## ▶ Where we stopped (start here)
+## Where we stopped (start here)
 
-Done and pushed (also merged to main 2026-12-07): backlog 1 (site types), 2 (AI theme kit), 3a (image optimisation, cache warm-up, ETag/304, DB optimise,
-cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**.
+Done and pushed: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisation, cache warm-up, ETag/304, DB optimise,
+cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**, repo rename, **full README** (with screenshots in
+`docs/images/` from the :8002 demo install), **3c part 1** (below), and the **icons milestone** (below).
+
+**Order from here:** 3c remainder (client renderer + installer questions) → 3d (Features system + dashboard redesign) → items 4+.
+
+### Icons milestone (2026-12-07): no emojis, SVG icons only (standing user rule)
+
+- User rule: **never use emojis (or Unicode symbols as icons) anywhere in the project; SVG icons only.**
+- `shared/dashboard/src/icons.ts`: the dashboard icon set (hand-drawn 24×24 outline SVGs, no third-party licence) and `icon(name,
+  size)`; `app.ts` re-exports `icon`. Covers navigation, actions (close, check, cross, chevrons, star/star-filled, clock, trash,
+  sparkles, play, link, quote, lists, image, video, table, code, divider, maximize, upload, download, copy, arrow-right) and one
+  icon per site type. CSS `.icon` rules at the end of `dashboard.css`. Inside `html```, wrap with `raw(icon(...))`.
+- Site types: `"icon"` in `shared/site-types/*.json` (and `tests/gen-site-types.php`) is now an icon **name** (pen, building, history,
+  graduation, book, calendar, briefcase, newspaper, megaphone, mail, heart, user, camera, mic, layers, home, utensils, coffee, star,
+  plane). The theme kit documents it as a name. Installer dropdown shows names only.
+- Replaced: editor toolbar symbols, modal close, pager arrows, featured stars, scheduled clock, view/external arrows, trash, system
+  checklist marks, Appearance sparkle, installer checks (inline SVG) and celebration emoji, test-email emoji, button arrows,
+  Markdown footnote back-link (`↑`). A scan found no pictographs left; remaining arrows are prose (e.g. "Settings → Email") and ©.
+- Not yet converted (do in 3d): the converted 1.x themes (Metro, Lumen, Journal) still use **Font Awesome / Bootstrap icon fonts**;
+  the user asked for SVG icons only, so replace those with inline SVG (Default theme already uses `partials/icons.twig`).
+- Also fixed this session: Journal showed a hard-coded third-party "diaspocc" logo (now site logo/name); Metro/Lumen had dead share
+  buttons (removed) and a Share button with no handler (now uses the share sheet or copies the link). Journal's hero is a stock
+  photo of a person: consider replacing it during 3d.
 
 **3c in progress (rendering modes).** Done (commit "Add page context endpoint, headless mode and API CORS origins"):
 - `View::render()`: request header `X-Penrook-Render: context` → JSON `{template, status, context}` (page data + shared vars);

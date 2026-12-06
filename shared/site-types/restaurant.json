@@ -1,7 +1,7 @@
 {
     "slug": "restaurant",
     "name": "Restaurant & café",
-    "icon": "🍽️",
+    "icon": "coffee",
     "description": "Menu items, specials and news for a restaurant, café or bar.",
     "labels": {
         "post": "Menu item",

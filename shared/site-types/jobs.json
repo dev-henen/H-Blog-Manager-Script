@@ -1,7 +1,7 @@
 {
     "slug": "jobs",
     "name": "Job board",
-    "icon": "💼",
+    "icon": "briefcase",
     "description": "Job listings with company, location, salary and an apply link.",
     "labels": {
         "post": "Job",

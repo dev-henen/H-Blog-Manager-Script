@@ -1,6 +1,7 @@
 /* System: updates, health, tools (cache, backups, migrations, jobs) and activity log. */
-import { api, upload, html, esc, toast, showError, confirmDialog, fmtDate, timeAgo, bytes, num, download, pager, can, $, field, target } from '../ui.js';
+import { api, upload, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, bytes, num, download, pager, can, $, field, target } from '../ui.js';
 import type { PageMeta, ViewContext } from '../ui.js';
+import { icon } from '../icons.js';
 
 /** GET /updates (Updater::status). */
 interface UpdateStatus {
@@ -124,7 +125,7 @@ async function updates(body: HTMLElement): Promise<void> {
             ${s.available && latest.notes ? html`<section class="panel"><h3>What's new in ${latest.version}</h3><pre class="notes">${latest.notes}</pre></section>` : ''}
             ${s.available && !s.installable ? html`<div class="callout">This release has no installable package (a <code>penrook-*.zip</code> asset). Download it from GitHub and upload the files, or wait for the maintainers to attach one.</div>` : ''}
             ${s.last_result ? html`<div class="callout ${s.last_result.ok ? '' : 'error'}">Last update ${s.last_result.ok ? html`went from ${s.last_result.from} to ${s.last_result.to}` : html`failed: ${s.last_result.error}`} · ${fmtDate(new Date(s.last_result.at * 1000).toISOString(), true)}</div>` : ''}
-            <section class="panel"><h3>Requirements for one-click updates</h3><ul class="checklist">${reqs.map(([k, ok]) => html`<li class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${k}</li>`)}</ul></section>
+            <section class="panel"><h3>Requirements for one-click updates</h3><ul class="checklist">${reqs.map(([k, ok]) => html`<li class="${ok ? 'ok' : 'bad'}">${raw(icon(ok ? 'check' : 'cross', 16))} ${k}</li>`)}</ul></section>
             <section class="panel"><h3>Code backups</h3><p class="muted small">Taken automatically before each update. Your content, uploads and settings are never touched by updates.</p>
                 ${s.backups.length ? html`<ul class="list">${s.backups.map((b) => html`<li><span>${b.name} <small class="muted">${bytes(b.size)} · ${fmtDate(new Date(b.created * 1000).toISOString(), true)}</small></span><button class="btn ghost small" data-rollback="${b.name}">Restore</button></li>`)}</ul>` : html`<p class="muted">No backups yet.</p>`}</section>`.value;
     };

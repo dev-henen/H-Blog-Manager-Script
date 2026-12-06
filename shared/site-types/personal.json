@@ -1,7 +1,7 @@
 {
     "slug": "personal",
     "name": "Personal site",
-    "icon": "🙂",
+    "icon": "user",
     "description": "A home on the web: about you, your writing and your links.",
     "labels": {
         "post": "Note",
