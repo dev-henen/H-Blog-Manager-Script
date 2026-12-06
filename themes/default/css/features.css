@@ -112,3 +112,28 @@
 .lightbox.single .lb-prev, .lightbox.single .lb-next { display: none; }
 .lightbox .lb-count { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); color: #fff; font: 14px system-ui, sans-serif; opacity: .8; }
 html.lightbox-open { overflow: hidden; }
+
+/* Video and streaming */
+.pf-thumb { position: relative; display: block; }
+.pf-duration { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgb(0 0 0 / .75); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
+.pf-thumb-badge { position: absolute; left: 8px; top: 8px; }
+.pf-thumb-badge .pf-badge:not(.pf-badge--live) { background: rgb(0 0 0 / .65); color: #fff; }
+.pf-player { aspect-ratio: 16 / 9; max-height: 75vh; }
+.pf-stream { position: relative; }
+
+/* Music */
+.pf-cover { width: 240px; height: 240px; object-fit: cover; border-radius: var(--pf-radius); flex: none; background: var(--pf-soft); }
+.pf-cover--round { width: 180px; height: 180px; border-radius: 50%; }
+.pf-artist .pf-card-media { border-radius: 50%; }
+.pf-nowplaying { font-size: 14px; margin-bottom: 8px; }
+[data-tracklist] audio { width: 100%; margin-bottom: 12px; }
+.pf-tracks { list-style: none; margin: 0; padding: 0; }
+.pf-tracks li { border-radius: 10px; }
+.pf-tracks li.playing { background: var(--pf-soft); }
+.pf-tracks details { padding: 0 12px 12px 56px; }
+.pf-track { display: grid; grid-template-columns: 28px 20px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 10px 12px;
+    border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+.pf-track:hover { background: var(--pf-soft); }
+.pf-track-no { color: var(--pf-muted); font-variant-numeric: tabular-nums; }
+.pf-track-play { color: var(--pf-accent); display: grid; }
+@media (max-width: 640px) { .pf-cover { width: 100%; height: auto; aspect-ratio: 1; } .pf-tracks details { padding-left: 12px; } }

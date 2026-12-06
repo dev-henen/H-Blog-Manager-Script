@@ -8,7 +8,10 @@
     "features": [
         "blog",
         "downloads",
-        "images"
+        "images",
+        "video",
+        "music",
+        "streaming"
     ],
     "bundled": true
 }

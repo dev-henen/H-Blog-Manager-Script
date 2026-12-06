@@ -73,8 +73,8 @@ as About and Contact, and a place in the site menu. Turning one off keeps everyt
 | Changelog | Version, release type, highlights | Case studies | Industry, client, result |
 | Campaigns | Goal, money raised, donate and volunteer links | Magazine | Subtitle, section, sponsored |
 | News | Dateline, source, breaking news | Newsletter archive | Issue number, sent on |
-
-Coming next: video libraries, music (artists, albums, tracks, player) and live streaming.
+| Video | Uploads or YouTube, Vimeo and Twitch links, series, episodes | Music | Artists, albums, tracks, an album player |
+| Live streaming | HLS, YouTube, Twitch or Vimeo streams, schedule, live badge, replays | | |
 
 ### Themes
 
@@ -166,7 +166,7 @@ subscribers are imported automatically, the old data is kept as a backup, and yo
 
 ## Roadmap
 
-- **More features:** video, music and live streaming, then a refreshed, plainer dashboard design.
+- **A refreshed, plainer dashboard design**, and dedicated page designs for every feature in the Default theme.
 - **Release packages** and a one-file web installer.
 - **Node.js engine** serving the same themes and database; **MongoDB** support.
 - **One-click server installer** for Windows, macOS and Linux.

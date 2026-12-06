@@ -103,6 +103,15 @@ const paths = ['/', '/trends', '/view-more-posts', '/search?q=the', '/search?q=z
 for (const p of posts.slice(0, 2)) paths.push('/read/' + p.slug);
 if (pages[0]) paths.push('/p/' + pages[0].slug);
 if (tags[0]) paths.push('/tag/' + tags[0].slug);
+// Pages of enabled features: each list page and its first item.
+const features: string[] = (await (await http('/api/v1/site', { anon: true })).json()).features || [];
+const routes: Record<string, string> = { downloads: 'downloads.apps', images: 'images.albums', video: 'video.videos', music: 'music.albums', streaming: 'streaming.streams', recipes: 'recipes.recipes' };
+for (const f of features) {
+    const coll = routes[f];
+    if (!coll) continue;
+    const list = (await (await http(`/api/v1/items/${coll}?per_page=1`, { anon: true })).json()).data || [];
+    if (list[0]?.url) paths.push(list[0].url.replace(/\/[^/]+$/, ''), list[0].url);
+}
 
 try {
     await api('PUT', '/settings', { 'site.render_mode': 'client' });

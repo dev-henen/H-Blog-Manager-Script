@@ -1,0 +1,29 @@
+{#
+  Live streaming feature: streams (/live). Context: collection, feature, items (streams), pagination.
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    <div class="pf">
+        <header class="pf-header">
+            <h1>{{ collection.labels.items }}</h1>
+            {% if collection.description %}<p class="pf-muted">{{ collection.description }}</p>{% endif %}
+        </header>
+        {% if items is empty %}<p class="pf-empty">No streams yet.</p>{% endif %}
+        <div class="pf-grid">
+            {% for item in items %}
+                <a class="pf-card" href="{{ item.url }}">
+                    <span class="pf-thumb">
+                        <img class="pf-card-media" src="{{ item.image }}" alt="" loading="lazy" decoding="async">
+                        <span class="pf-thumb-badge">{% include 'partials/stream-status.twig' %}</span>
+                    </span>
+                    <span class="pf-card-body">
+                        <span class="pf-card-title">{{ item.title }}</span>
+                        {% if item.fields.starts_at is defined %}<span class="pf-muted">{{ item.fields.starts_at|date('D, M j · g:i a') }}</span>{% endif %}
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+        {% include 'partials/pagination.twig' %}
+    </div>
+{% endblock %}

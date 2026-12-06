@@ -1,0 +1,88 @@
+{
+    "name": "Video",
+    "description": "A video library: upload videos or link YouTube, Vimeo or Twitch, group them into series, with a player on every page.",
+    "icon": "video",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About\n\nTell visitors about your channel. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "videos",
+            "labels": {
+                "item": "Video",
+                "items": "Videos"
+            },
+            "description": "Watch the latest videos.",
+            "route": "/videos",
+            "nav": "Videos",
+            "templates": {
+                "index": "video/index.twig",
+                "item": "video/item.twig"
+            },
+            "body": "Description",
+            "image": "Thumbnail",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "video",
+                    "label": "Video file",
+                    "type": "media",
+                    "accept": "video",
+                    "help": "Upload it in Media, or use a link below instead."
+                },
+                {
+                    "key": "embed_url",
+                    "label": "Or a YouTube, Vimeo or Twitch link",
+                    "type": "url"
+                },
+                {
+                    "key": "duration",
+                    "label": "Length",
+                    "type": "text",
+                    "help": "For example 12:30."
+                },
+                {
+                    "key": "series",
+                    "label": "Series",
+                    "type": "relation",
+                    "collection": "series",
+                    "parent": true
+                },
+                {
+                    "key": "episode",
+                    "label": "Episode number",
+                    "type": "number",
+                    "min": 1
+                }
+            ]
+        },
+        {
+            "id": "series",
+            "labels": {
+                "item": "Series",
+                "items": "Series"
+            },
+            "description": "Videos grouped into series and playlists.",
+            "route": "/series",
+            "templates": {
+                "index": "video/series-index.twig",
+                "item": "video/series.twig"
+            },
+            "body": "Description",
+            "image": "Cover image",
+            "order": "title",
+            "per_page": 24,
+            "fields": []
+        }
+    ]
+}

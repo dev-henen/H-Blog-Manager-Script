@@ -1,0 +1,51 @@
+{#
+  Live streaming feature: one stream (/live/{slug}).
+  Context: collection, feature, item (fields.source, source_url, embed_src, starts_at, ends_at, recording_url, recording_embed).
+  HLS plays in <video data-hls> (js/stream.js); YouTube, Twitch and Vimeo in an iframe; after the stream, the replay if set.
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    {# Same rule as partials/stream-status.twig (an include cannot hand variables back). #}
+    {% set now = 'now'|date('U') %}
+    {% set start = item.fields.starts_at is defined ? item.fields.starts_at|date('U') : null %}
+    {% set stop = item.fields.ends_at is defined ? item.fields.ends_at|date('U') : (start ? start + 43200 : null) %}
+    {% set stream_state = start is null or (start <= now and now < stop) ? 'live' : (now < start ? 'upcoming' : 'ended') %}
+    <article class="pf">
+        {% if stream_state == 'ended' and item.fields.recording_url is defined %}
+            {% if item.fields.recording_embed is defined %}
+                <div class="pf-embed"><iframe src="{{ item.fields.recording_embed }}" title="Replay: {{ item.title }}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+            {% else %}
+                <video class="pf-player" src="{{ item.fields.recording_url }}" controls preload="metadata" playsinline{% if item.has_image %} poster="{{ item.image }}"{% endif %}></video>
+            {% endif %}
+        {% elseif stream_state != 'ended' %}
+            {% if item.fields.source == 'HLS stream' %}
+                <div class="pf-stream">
+                    <video class="pf-player" data-hls="{{ item.fields.source_url }}" controls playsinline muted autoplay{% if item.has_image %} poster="{{ item.image }}"{% endif %}></video>
+                    <p class="pf-stream-error pf-muted" hidden>The stream is not available right now. If it hasn't started yet, reload this page at start time.</p>
+                </div>
+            {% elseif item.fields.embed_src is defined %}
+                <div class="pf-embed"><iframe src="{{ item.fields.embed_src }}" title="{{ item.title }}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+            {% else %}
+                <p><a class="pf-btn" href="{{ item.fields.source_url }}" target="_blank" rel="noopener">Watch the stream</a></p>
+            {% endif %}
+        {% elseif item.has_image %}
+            <img class="pf-hero" src="{{ item.image }}" alt="">
+        {% endif %}
+
+        <header class="pf-header pf-section">
+            <p class="pf-eyebrow"><a href="{{ collection.route }}">{{ collection.labels.items }}</a></p>
+            <h1>{{ item.title }}</h1>
+            <p class="pf-meta">
+                {% include 'partials/stream-status.twig' with {item: item} %}
+                {% if item.fields.starts_at is defined %} <time datetime="{{ item.fields.starts_at }}">{{ item.fields.starts_at|date('l, M j, Y · g:i a') }}</time>{% endif %}
+                {% if item.fields.ends_at is defined %} to {{ item.fields.ends_at|date('g:i a') }}{% endif %}
+            </p>
+        </header>
+        {% if item.content %}<div class="prose pf-prose">{{ item.content|raw }}</div>{% endif %}
+    </article>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ asset('js/stream.js') }}?v={{ app_version }}" defer></script>
+{% endblock %}

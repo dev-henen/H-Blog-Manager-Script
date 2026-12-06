@@ -8,11 +8,8 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 ## Open work (in order)
 
 1. **Features (3d), remaining:**
-   - New features: **Video** (library, player, series/playlists), **Music** (artists, albums, tracks, audio player,
-     playlists), **Streaming** (live streams from an HLS URL or YouTube/Twitch embed, schedule, live/ended status).
-     Each = `shared/features/<id>.json` + optional `engines/php/src/Services/Features/Builtin/<Name>.php` (register in
-     `FeatureManager::BUILTIN`) + Default theme templates `themes/default/templates/<id>/{index,item}.twig` + add the id to
-     `themes/default/theme.json` `features`.
+   - Adding a feature = `shared/features/<id>.json` + optional `engines/php/src/Services/Features/Builtin/<Name>.php`
+     (register in `FeatureManager::BUILTIN`) + Default theme templates + the id in `themes/default/theme.json` `features`.
    - Dedicated Default-theme templates for the former site-type features (recipes, events, jobs, real-estate, podcast,
      portfolio, reviews, travel, restaurant-menu, courses, docs, changelog, case-studies, campaigns, magazine, news,
      newsletter-archive). They use the generic `feature-index.twig` / `feature-item.twig` now. Ideas: events sorted by
@@ -62,7 +59,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   (enabled list `features.enabled`, routes, nav links, starter pages, export, delete content, `features` filter),
   `FeatureItems` (table `feature_items`; list/save/delete/present/children/parent/sections/search/bump),
   `Builtin/Downloads.php` (counted `/downloads/{app}/get/{id}`, size + SHA-256), `Builtin/Images.php` (camera/lens/date from
-  `media.exif`, saved at upload by `Support/Exif`). Field system `Support/Fields` (types incl. `relation`; `parent: true`
+  `media.exif`, saved at upload by `Support/Exif`), `Builtin/Video.php` + `Builtin/Streaming.php` (player URLs via
+  `Support/Embed` into `fields.embed_src` / `recording_embed`). Default theme JS: `lightbox.js`, `audio-player.js`,
+  `stream.js` (+ vendored `js/vendor/hls.light.min.js`, Apache-2.0). Field system `Support/Fields` (types incl. `relation`; `parent: true`
   mirrors into parent_id). Public pages `Site/FeatureController`; theme vars `feature_links`, `site.features`, `site.blog`,
   home `feature_sections`, search `item_results`; API `/api/v1/items/{collection}[/{slug}]`. Dashboard: Features page
   (`views/features.ts`), sections `/dashboard/f/<feature>/<collection>` (`views/items.ts`), shared inputs `src/fields.ts`.
@@ -79,7 +78,7 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - XAMPP MariaDB (root, no password), database `dynamic_blog` (upgraded from 1.x). Start it with
   `C:/xampp/mysql/bin/mysqld.exe --defaults-file=C:/xampp/mysql/bin/my.ini --standalone`.
 - Dev server: `C:/xampp/php/php.exe -S 127.0.0.1:8000 -t . engines/php/server.php`; login `admin@webmaster.com` /
-  `Penrook2026!`. The dev site has Blog, Downloads, Recipes and Images on, with a few demo items.
+  `Penrook2026!`. The dev site has Blog, Downloads, Recipes, Images, Video, Music and Streaming on, with a few demo items.
 - XAMPP's php.ini has pdo_pgsql and gd disabled: enable per run with `-d extension=...` (don't edit php.ini).
 - Docker Desktop (`%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe`), then
   `docker compose -f docker/compose.test.yml up -d` (PostgreSQL :55432, MariaDB :53306, Redis :56379, SeaweedFS S3 :58333,

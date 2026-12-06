@@ -33,6 +33,8 @@ final class FeatureManager
     private const BUILTIN = [
         'downloads' => Builtin\Downloads::class,
         'images' => Builtin\Images::class,
+        'video' => Builtin\Video::class,
+        'streaming' => Builtin\Streaming::class,
     ];
 
     /** @var array<string, array<string, mixed>>|null */

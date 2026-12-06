@@ -1,0 +1,154 @@
+{
+    "name": "Music",
+    "description": "Artists, albums and tracks with an audio player that plays an album from start to finish.",
+    "icon": "mic",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About\n\nTell visitors about the music. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "albums",
+            "labels": {
+                "item": "Album",
+                "items": "Albums"
+            },
+            "description": "Albums, EPs and singles.",
+            "route": "/music",
+            "nav": "Music",
+            "templates": {
+                "index": "music/index.twig",
+                "item": "music/album.twig"
+            },
+            "body": "Notes",
+            "image": "Cover art",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "artist",
+                    "label": "Artist",
+                    "type": "relation",
+                    "collection": "artists",
+                    "parent": true
+                },
+                {
+                    "key": "release_type",
+                    "label": "Type",
+                    "type": "select",
+                    "options": [
+                        "Album",
+                        "EP",
+                        "Single",
+                        "Mixtape",
+                        "Live"
+                    ]
+                },
+                {
+                    "key": "year",
+                    "label": "Year",
+                    "type": "number",
+                    "min": 1900,
+                    "max": 2100
+                },
+                {
+                    "key": "genre",
+                    "label": "Genre",
+                    "type": "text"
+                },
+                {
+                    "key": "label",
+                    "label": "Record label",
+                    "type": "text"
+                },
+                {
+                    "key": "buy_url",
+                    "label": "Buy link",
+                    "type": "url"
+                },
+                {
+                    "key": "stream_url",
+                    "label": "Streaming link",
+                    "type": "url",
+                    "help": "Spotify, Apple Music, Bandcamp…"
+                }
+            ]
+        },
+        {
+            "id": "tracks",
+            "labels": {
+                "item": "Track",
+                "items": "Tracks"
+            },
+            "description": "Songs; the Position sets the track number.",
+            "body": "Lyrics or notes",
+            "image": false,
+            "order": "sort",
+            "fields": [
+                {
+                    "key": "album",
+                    "label": "Album",
+                    "type": "relation",
+                    "collection": "albums",
+                    "parent": true,
+                    "required": true
+                },
+                {
+                    "key": "audio",
+                    "label": "Audio file",
+                    "type": "media",
+                    "accept": "audio",
+                    "required": true
+                },
+                {
+                    "key": "duration",
+                    "label": "Length",
+                    "type": "text",
+                    "help": "For example 3:45."
+                },
+                {
+                    "key": "featuring",
+                    "label": "Featuring",
+                    "type": "text"
+                }
+            ]
+        },
+        {
+            "id": "artists",
+            "labels": {
+                "item": "Artist",
+                "items": "Artists"
+            },
+            "description": "The people behind the music.",
+            "route": "/artists",
+            "templates": {
+                "index": "music/artists.twig",
+                "item": "music/artist.twig"
+            },
+            "body": "Biography",
+            "image": "Photo",
+            "order": "title",
+            "per_page": 48,
+            "fields": [
+                {
+                    "key": "origin",
+                    "label": "From",
+                    "type": "text"
+                },
+                {
+                    "key": "website",
+                    "label": "Website",
+                    "type": "url"
+                }
+            ]
+        }
+    ]
+}

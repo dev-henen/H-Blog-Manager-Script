@@ -1,0 +1,24 @@
+{#
+  Video feature: one video (/videos/{slug}).
+  Context: collection, feature, item (fields.video, fields.embed_src, fields.duration, fields.episode), parent (its series).
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    <article class="pf">
+        {% if item.fields.video is defined %}
+            <video class="pf-player" src="{{ item.fields.video }}" controls preload="metadata" playsinline{% if item.has_image %} poster="{{ item.image }}"{% endif %}></video>
+        {% elseif item.fields.embed_src is defined %}
+            <div class="pf-embed"><iframe src="{{ item.fields.embed_src }}" title="{{ item.title }}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+        {% elseif item.fields.embed_url is defined %}
+            <p><a class="pf-btn" href="{{ item.fields.embed_url }}" target="_blank" rel="noopener">Watch</a></p>
+        {% endif %}
+        <header class="pf-header pf-section">
+            {% if parent %}<p class="pf-eyebrow"><a href="{{ parent.url }}">{{ parent.title }}</a>{% if item.fields.episode is defined %} · Episode {{ item.fields.episode }}{% endif %}</p>{% endif %}
+            <h1>{{ item.title }}</h1>
+            <p class="pf-meta"><time datetime="{{ item.published_at }}">{{ item.date }}</time>{% if item.fields.duration is defined %} · {{ item.fields.duration }}{% endif %}</p>
+        </header>
+        {% if item.content %}<div class="prose pf-prose">{{ item.content|raw }}</div>{% endif %}
+        <p class="pf-section"><a href="{{ collection.route }}">All videos</a></p>
+    </article>
+{% endblock %}

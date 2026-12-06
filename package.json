@@ -9,6 +9,7 @@
         "check:ts": "npm run build:ts && git diff --exit-code -- shared/dashboard/js shared/theme-runtime shared/client/js"
     },
     "devDependencies": {
+        "hls.js": "^1.7.4",
         "twig": "^3.0.0",
         "typescript": "^5.9.0"
     }
