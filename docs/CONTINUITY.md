@@ -1,6 +1,6 @@
 # Penrook rewrite — continuity notes
 
-Handoff for the next working session. Repo: **github.com/dev-henen/penrook** (renamed from H-Blog-Manager-Script on 2026-12-07; old URLs redirect). Work continues on branch `penrook-v2`; `main` was fast-forwarded to it on 2026-12-07 (commit c8f6583) and is now **behind** `penrook-v2` (README, 3c part 1, icons). Fast-forward `main` again **only when the user asks** (a push to main without a fresh request was blocked by the permission classifier).
+Handoff for the next working session. Repo: **github.com/dev-henen/penrook** (renamed from H-Blog-Manager-Script on 2026-12-07; old URLs redirect). Work continues on branch `penrook-v2`; `main` was last fast-forwarded to it on 2026-12-07 at the user's request (commit 515b175, everything up to the server-installer plan). Fast-forward `main` again **only when the user asks** (a push to main without a fresh request is blocked by the permission classifier).
 Last updated: 2026-12-07 (milestone: SVG icons, no emojis; full README).
 
 ## Where we stopped (start here)
