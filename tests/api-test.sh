@@ -59,6 +59,33 @@ out=$(curl -s -b $J -c $J "${H[@]}" -H "X-CSRF-Token: $CSRF" -F "files[]=@$IMG.p
 req PUT "/media/$MID" '{"alt":"tiny"}'; check "update alt" 200 "$CODE" "$BODY"
 req DELETE "/media/$MID"; check "delete media" 200 "$CODE" "$BODY"
 
+# Image optimisation: a 3000px JPEG is scaled to media.max_width (2400) and converted to WebP
+# when the server has GD/Imagick; otherwise it is stored untouched.
+BIG=$(cygpath -m "$(mktemp -u).jpg")
+php -d extension=gd -r '$i = imagecreatetruecolor(3000, 2000); for ($x = 0; $x < 3000; $x += 10) imagefilledrectangle($i, $x, 0, $x + 9, 1999, imagecolorallocate($i, $x % 256, ($x * 3) % 256, 120)); imagejpeg($i, $argv[1], 95);' "$BIG" 2>/dev/null
+if [ -s "$BIG" ]; then
+  req GET /settings; ENGINE=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo ($d["image_engine"] ?? "") . "|" . (!empty($d["webp"]) ? "webp" : "");')
+  out=$(curl -s -b $J -c $J "${H[@]}" -H "X-CSRF-Token: $CSRF" -F "files[]=@$BIG;type=image/jpeg" -w "\n%{http_code}" "$B/dashboard/api/media"); check "upload large jpeg" 201 "$(echo "$out" | tail -1)" "$out"
+  GOT=$(echo "$out" | sed '$d' | php -r '$m=json_decode(stream_get_contents(STDIN),true)["items"][0]; echo $m["width"] . "|" . $m["mime"] . "|" . $m["id"];')
+  case "$ENGINE" in
+    "|"*) want="3000|image/jpeg" ;;
+    *"|webp") want="2400|image/webp" ;;
+    *) want="2400|image/jpeg" ;;
+  esac
+  [ "${GOT%|*}" = "$want" ] && check "image optimised ($ENGINE)" ok ok || check "image optimised ($ENGINE)" "$want" "${GOT%|*}"
+  req DELETE "/media/${GOT##*|}"
+fi
+
+# Performance tools
+req GET /system/cache; check "GET /system/cache" 200 "$CODE" "$BODY"
+req PUT /system/cache '{"driver":"redis","host":"127.0.0.1","port":1}'; check "bad redis rejected" 422 "$CODE" "$BODY"
+req POST /system/cache/warm; check "warm cache" 200 "$CODE" "$BODY"
+echo "$BODY" | php -r 'exit(json_decode(stream_get_contents(STDIN),true)["warmed"] > 0 ? 0 : 1);' && check "pages warmed" ok ok || check "pages warmed" ok none "$BODY"
+ET=$(curl -s -D - -o /dev/null "$B/" | tr -d '\r' | sed -n 's/^[Ee][Tt]ag: //p')
+[ -n "$ET" ] && check "ETag on cached page" ok ok || check "ETag on cached page" ok missing
+nm=$(curl -s -o /dev/null -w "%{http_code}" -H "If-None-Match: $ET" "$B/"); check "304 when unchanged" 304 "$nm"
+req POST /system/database/optimize; check "optimise database" 200 "$CODE" "$BODY"
+
 req GET /subscribers; check "GET /subscribers" 200 "$CODE" "$BODY"
 req POST /subscribers '{"emails":"a@example.com, b@example.com bad-email"}'; check "add subscribers" 200 "$CODE" "$BODY"
 csv=$(curl -s -b $J "${H[@]}" "$B/dashboard/api/subscribers/export?status=all" | head -1); [ "$csv" = "email,status,subscribed_at" ] && check "export csv" ok ok || check "export csv" ok "$csv"

@@ -19,6 +19,7 @@ final class DashboardController extends AdminController
     {
         $user = $this->user();
         $auth = $this->auth();
+        $this->app->get(\App\Services\CacheWarmer::class)->rememberOrigin($request);
         // Admin traffic doubles as a cron trigger on hosts without real cron.
         if (!function_exists('fastcgi_finish_request')) {
             $this->app->get(Scheduler::class)->tick();

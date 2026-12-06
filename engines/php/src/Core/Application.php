@@ -178,6 +178,7 @@ final class Application
         if ($this->installed() && function_exists('fastcgi_finish_request')) {
             fastcgi_finish_request();
             $this->get(Scheduler::class)->tick();
+            $this->get(\App\Services\CacheWarmer::class)->runIfPending();
         }
     }
 
@@ -257,7 +258,11 @@ final class Application
                 continue;
             }
             try {
-                $boot = require $file;
+                // Require each plugin once per process (it may declare functions or
+                // classes); later Application instances, e.g. the cache warmer's,
+                // reuse its boot closure.
+                static $boots = [];
+                $boot = array_key_exists($file, $boots) ? $boots[$file] : ($boots[$file] = require $file);
                 if (is_callable($boot)) {
                     $boot($this);
                 }

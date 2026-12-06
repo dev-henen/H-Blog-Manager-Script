@@ -45,6 +45,10 @@ final class SettingsRepository
         'mail.smtp_encryption' => 'tls',
         'media.max_image_mb' => 10,
         'media.max_video_mb' => 500,
+        'media.optimize' => true,
+        'media.max_width' => 2400,
+        'media.quality' => 82,
+        'media.webp' => true,
         'plugins.enabled' => [],
         'cron.last_run' => 0,
     ];

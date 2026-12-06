@@ -12,6 +12,8 @@ use App\Core\Response;
 use App\Repositories\ActivityRepository;
 use App\Repositories\StatsRepository;
 use App\Services\Backup;
+use App\Services\CacheWarmer;
+use App\Services\Maintenance;
 use App\Services\Mailer;
 use App\Services\Scheduler;
 use App\Services\Updater;
@@ -60,6 +62,32 @@ final class SystemController extends AdminController
         $this->app->settings()->rebuild();
         $this->app->get(ActivityRepository::class)->log('tools.clear_cache');
         return $this->ok(['message' => "Cache cleared ($n entries)"]);
+    }
+
+    public function cache(): Response
+    {
+        $this->authorize('use_tools');
+        return $this->ok($this->app->get(Maintenance::class)->cacheStatus());
+    }
+
+    public function configureCache(Request $request): Response
+    {
+        $this->authorize('manage_settings');
+        $message = $this->app->get(Maintenance::class)->configureCache($request->json());
+        return $this->ok(['message' => $message] + $this->app->get(Maintenance::class)->cacheStatus());
+    }
+
+    public function warmCache(): Response
+    {
+        $this->authorize('use_tools');
+        $r = $this->app->get(CacheWarmer::class)->warm(20.0);
+        return $this->ok($r + ['message' => "Pre-rendered {$r['warmed']} page(s) in {$r['seconds']}s"]);
+    }
+
+    public function optimizeDatabase(): Response
+    {
+        $this->authorize('use_tools');
+        return $this->ok($this->app->get(Maintenance::class)->optimizeDatabase());
     }
 
     public function runScheduler(): Response

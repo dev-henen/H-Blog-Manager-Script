@@ -51,13 +51,35 @@ abstract class SiteController
         $key = $cache->key('page:' . $request->path . '?' . http_build_query($parts));
         $hit = $cache->get($key);
         if (is_array($hit) && isset($hit['body'])) {
-            return Response::html((string) $hit['body'])->header('X-Cache', 'HIT');
+            $etag = (string) ($hit['etag'] ?? self::etag((string) $hit['body']));
+            return $this->conditional($request, Response::html((string) $hit['body']), $etag)->header('X-Cache', 'HIT');
         }
         $response = $render();
-        if ($response->status() === 200) {
-            $cache->set($key, ['body' => $response->body()], $ttl);
+        if ($response->status() !== 200) {
+            return $response;
         }
-        return $response->header('X-Cache', 'MISS');
+        $etag = self::etag($response->body());
+        $cache->set($key, ['body' => $response->body(), 'etag' => $etag], $ttl);
+        return $this->conditional($request, $response, $etag)->header('X-Cache', 'MISS');
+    }
+
+    private static function etag(string $body): string
+    {
+        return '"' . substr(sha1($body), 0, 24) . '"';
+    }
+
+    /**
+     * Browsers and CDNs revalidate with If-None-Match and get an empty 304 while
+     * the page is unchanged; any edit flushes the cache and changes the ETag.
+     */
+    private function conditional(Request $request, Response $response, string $etag): Response
+    {
+        $sent = (string) $request->header('If-None-Match');
+        $matches = $sent !== '' && in_array($etag, array_map(fn ($t) => trim(preg_replace('/^W\//', '', trim($t)) ?? ''), explode(',', $sent)), true);
+        if ($matches) {
+            $response = new Response('', 304);
+        }
+        return $response->header('ETag', $etag)->header('Cache-Control', 'public, max-age=0, must-revalidate');
     }
 
     protected function perPage(): int

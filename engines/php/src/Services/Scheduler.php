@@ -44,6 +44,7 @@ final class Scheduler
             );
             $summary['update'] = $this->app->get(Updater::class)->scheduledCheck();
             $this->dailyMaintenance();
+            $summary['warmed'] = $this->app->get(CacheWarmer::class)->runIfPending()['warmed'] ?? 0;
             $this->app->hooks()->dispatch('scheduler.tick', $this->app);
         } catch (\Throwable $e) {
             $this->app->report($e);

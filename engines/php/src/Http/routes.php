@@ -177,6 +177,10 @@ return function (Router $r, Application $app): void {
 
         $r->get('/system', [SystemController::class, 'info']);
         $r->post('/system/cache/clear', [SystemController::class, 'clearCache']);
+        $r->get('/system/cache', [SystemController::class, 'cache']);
+        $r->put('/system/cache', [SystemController::class, 'configureCache']);
+        $r->post('/system/cache/warm', [SystemController::class, 'warmCache']);
+        $r->post('/system/database/optimize', [SystemController::class, 'optimizeDatabase']);
         $r->post('/system/scheduler', [SystemController::class, 'runScheduler']);
         $r->post('/system/migrate', [SystemController::class, 'migrate']);
         $r->get('/system/backup', [SystemController::class, 'exportBackup']);

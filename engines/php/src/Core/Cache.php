@@ -123,6 +123,8 @@ final class Cache
     /** Invalidate every versioned entry (pages, fragments) in O(1). */
     public function flush(): void
     {
+        // Ask the cache warmer (Services\CacheWarmer) to re-render key pages.
+        @touch($this->dir . '/warm.pending');
         try {
             $this->version = $this->store()->increment('__version');
         } catch (\Throwable) {

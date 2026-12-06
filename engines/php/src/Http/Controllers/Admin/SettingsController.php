@@ -28,6 +28,7 @@ final class SettingsController extends AdminController
         'mail.smtp_host' => 'string:190', 'mail.smtp_port' => 'int:1:65535', 'mail.smtp_user' => 'string:190',
         'mail.smtp_pass' => 'secret', 'mail.smtp_encryption' => 'enum:tls,ssl,none',
         'media.max_image_mb' => 'int:1:200', 'media.max_video_mb' => 'int:1:5000',
+        'media.optimize' => 'bool', 'media.max_width' => 'int:320:10000', 'media.quality' => 'int:40:100', 'media.webp' => 'bool',
         'updates.mode' => 'enum:manual,auto,paused', 'updates.repo' => 'repo', 'updates.prerelease' => 'bool',
     ];
 
@@ -47,6 +48,8 @@ final class SettingsController extends AdminController
             'timezones' => \DateTimeZone::listIdentifiers(),
             'cron_url' => $this->app->url('/cron/' . substr(hash_hmac('sha256', 'cron', $key), 0, 32)),
             'php' => ['upload_max_filesize' => ini_get('upload_max_filesize'), 'post_max_size' => ini_get('post_max_size')],
+            'image_engine' => \App\Services\ImageOptimizer::engine(),
+            'webp' => \App\Services\ImageOptimizer::canWebp(),
         ]);
     }
 

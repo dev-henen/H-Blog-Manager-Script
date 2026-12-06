@@ -35,7 +35,11 @@ const TABS = {
     content: { label: 'Content & media', fields: [
         ['media.max_image_mb', 'Max image size (MB)', 'number'],
         ['media.max_video_mb', 'Max video/audio size (MB)', 'number', 'The server limit also applies (see System).'],
-    ] },
+        ['media.optimize', 'Optimise images on upload', 'bool', 'Fixes phone photo rotation, removes hidden metadata such as GPS location, and shrinks the file.'],
+        ['media.max_width', 'Maximum image width (px)', 'number', 'Larger images are scaled down. 2400 suits full-width photos on high-resolution screens.'],
+        ['media.quality', 'Image quality (40–100)', 'number', '82 is visually lossless for photos at a much smaller size.'],
+        ['media.webp', 'Convert JPEG and PNG to WebP when smaller', 'bool', 'WebP works in every current browser and is usually 25–35% smaller.'],
+    ], extra: 'image-engine' },
     advanced: { label: 'Advanced', fields: [
         ['cache.page_ttl', 'Page cache (seconds)', 'number', 'Public pages are cached as HTML for this long. 0 turns caching off. Saving content clears the cache automatically.'],
         ['api.enabled', 'Public JSON API (/api/v1)', 'bool', 'Read-only access to published content for apps and other front ends.'],
@@ -133,6 +137,9 @@ export async function render(root, { params }) {
         }
         return `<div class="field"${attrs}><label for="${id}">${esc(label)}</label>${input}${helpHtml}</div>`;
     }).join('') + `<div class="row-actions"><button class="btn" type="submit">Save changes</button>${def.extra === 'test-email' ? '<button type="button" class="btn ghost" data-test>Send a test email</button>' : ''}</div>`
+        + (def.extra === 'image-engine' ? html`<div class="callout">${data.image_engine
+            ? html`Images are processed with <strong>${data.image_engine === 'gd' ? 'GD' : 'Imagick'}</strong>${data.webp ? '' : ' (this server cannot write WebP, so images keep their format)'}.`
+            : html`<strong>Image optimisation is unavailable:</strong> this server has neither the GD nor the Imagick PHP extension. Uploads are stored as they are. Ask your host to enable GD.`}</div>`.value : '')
         + (def.extra === 'cron' ? html`<div class="callout"><strong>Background jobs.</strong> Scheduled posts and newsletters are sent automatically while people use the site. For exact timing, add a cron job that runs every 5 minutes:
             <pre class="code-block">curl -s ${data.cron_url} > /dev/null</pre>or on the command line: <code>php engines/php/bin/penrook cron</code></div>`.value : '');
 

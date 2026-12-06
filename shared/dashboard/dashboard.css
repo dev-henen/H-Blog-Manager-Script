@@ -270,3 +270,11 @@ dialog.modal::backdrop { background: rgb(15 14 12 / .45); }
 .type-icon { font-size: 22px; line-height: 1; }
 .type-fields { color: var(--accent); font-size: 12px; }
 .type-current { color: var(--accent); }
+
+/* Radio segments (System → Cache storage) */
+.seg label { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 7px; color: var(--ink-2); font: 500 13px var(--sans); cursor: pointer; }
+.seg label input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cols-2.tight { gap: 0 14px; }
+form.panel .seg { margin-bottom: 14px; }

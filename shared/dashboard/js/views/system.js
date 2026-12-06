@@ -2,14 +2,69 @@
 import { api, upload, html, esc, toast, showError, confirmDialog, fmtDate, timeAgo, bytes, num, download, pager, can } from '../ui.js';
 import { setHeader } from '../app.js';
 
-const TABS = { updates: 'Updates', health: 'Health', tools: 'Tools & backups', activity: 'Activity log' };
+const TABS = { updates: 'Updates', health: 'Health', cache: 'Cache', tools: 'Tools & backups', activity: 'Activity log' };
 
 export async function render(root, { params }) {
     setHeader('System');
     const tab = TABS[params[0]] ? params[0] : 'updates';
     root.innerHTML = `<nav class="tabs">${Object.entries(TABS).map(([k, l]) => `<a href="/dashboard/system/${k}" data-nav class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav><div data-body><div class="loading">Loading…</div></div>`;
     const body = root.querySelector('[data-body]');
-    ({ updates, health, tools, activity })[tab](body);
+    ({ updates, health, cache, tools, activity })[tab](body);
+}
+
+/* Cache: driver status, warm-up and switching between files and Redis. */
+async function cache(body) {
+    let c;
+    const draw = () => {
+        const st = c.stats || {};
+        const redis = c.redis;
+        const isRedis = c.configured === 'redis';
+        body.innerHTML = html`
+            ${c.fallback_reason ? html`<div class="callout error"><strong>Redis is configured but unreachable</strong>, so the site is caching in files: ${c.fallback_reason}</div>` : ''}
+            <div class="cols-2">
+                <section class="panel"><h3>Status</h3><dl class="facts">
+                    <dt>Storage</dt><dd>${c.active === 'redis' ? 'Redis' : 'Files'}${c.active !== c.configured ? html` <span class="badge red">fallback</span>` : ''} <small class="muted">${st.location || ''}</small></dd>
+                    ${c.active === 'redis'
+                        ? html`<dt>Redis</dt><dd>${st.version ? 'v' + st.version : ''} · ${st.memory || '?'} used · ${st.client}</dd>
+                               <dt>Hit rate</dt><dd>${st.hit_rate === null || st.hit_rate === undefined ? '—' : st.hit_rate + '%'}</dd>`
+                        : html`<dt>Entries</dt><dd>${num(st.entries || 0)} · ${bytes(st.size || 0)}</dd>`}
+                    <dt>Page cache</dt><dd>${c.page_ttl > 0 ? html`${c.page_ttl}s per page` : html`<strong>off</strong>`} (<a href="/dashboard/settings/advanced" data-nav>change</a>)</dd>
+                    <dt>Warm-up</dt><dd>${c.warm_paths} key pages are pre-rendered after every change</dd></dl>
+                    <div class="row-actions"><button class="btn ghost" data-warm>Warm cache now</button><button class="btn ghost" data-clear>Clear cache</button></div></section>
+                ${can('manage_settings') ? html`<form class="panel form" data-driver novalidate><h3>Storage</h3>
+                    <p class="muted small">Files work everywhere. Redis is faster on busy sites and shares the cache between servers. If Redis ever goes down, Penrook switches to files by itself.</p>
+                    <div class="seg" role="radiogroup" aria-label="Cache storage">
+                        <label><input type="radio" name="driver" value="file" ${isRedis ? '' : 'checked'}> Files</label>
+                        <label><input type="radio" name="driver" value="redis" ${isRedis ? 'checked' : ''}> Redis</label></div>
+                    <div data-redis ${isRedis ? '' : 'hidden'}>
+                        <div class="cols-2 tight"><div class="field"><label for="r-host">Host</label><input id="r-host" name="host" value="${redis.host}"></div>
+                        <div class="field"><label for="r-port">Port</label><input id="r-port" name="port" type="number" value="${redis.port}"></div></div>
+                        <div class="cols-2 tight"><div class="field"><label for="r-pass">Password</label><input id="r-pass" name="password" type="password" value="${redis.password}" autocomplete="new-password"></div>
+                        <div class="field"><label for="r-db">Database (0–15)</label><input id="r-db" name="database" type="number" min="0" max="15" value="${redis.database}"></div></div>
+                        <div class="field"><label for="r-prefix">Key prefix</label><input id="r-prefix" name="prefix" value="${redis.prefix}"><small class="help">Use a different prefix for each site sharing one Redis server.</small></div>
+                        <p class="muted small">Client: ${c.redis_client}. The connection is tested before anything is saved.</p></div>
+                    <div class="row-actions"><button class="btn" type="submit">Save</button></div></form>` : ''}
+            </div>`.value;
+        const form = body.querySelector('[data-driver]');
+        form?.addEventListener('change', () => { form.querySelector('[data-redis]').hidden = form.driver.value !== 'redis'; });
+        form?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Testing…';
+            const v = Object.fromEntries(new FormData(form));
+            try { c = await api('/system/cache', { method: 'PUT', body: v }); toast(c.message); draw(); } catch (err) { showError(err, form); btn.disabled = false; btn.textContent = 'Save'; }
+        });
+    };
+    async function load() { try { c = await api('/system/cache'); draw(); } catch (err) { showError(err); } }
+    body.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-warm], [data-clear]');
+        if (!b) return;
+        b.disabled = true;
+        try {
+            toast((await api(b.dataset.warm !== undefined ? '/system/cache/warm' : '/system/cache/clear', { method: 'POST' })).message);
+            load();
+        } catch (err) { showError(err); b.disabled = false; }
+    });
+    load();
 }
 
 async function updates(body) {
@@ -88,7 +143,8 @@ function tools(body) {
             <div class="row-actions"><button class="btn ghost" data-act="backup">Download content backup</button><button class="btn ghost" data-act="uploads">Download media (.zip)</button></div></section>
         <section class="panel"><h3>Restore</h3><p class="muted"><strong>Replaces all content</strong> with the backup. Make a fresh backup first.</p>
             <label class="btn ghost danger">Restore from backup…<input type="file" accept=".json,application/json" hidden data-restore></label></section>
-        <section class="panel"><h3>Database</h3><p class="muted">Apply database changes from an update that was uploaded by hand.</p><button class="btn ghost" data-act="migrate">Run migrations</button></section>
+        <section class="panel"><h3>Database</h3><p class="muted">Optimise to reclaim space and keep queries fast (safe to run any time; takes a few seconds on big sites). Run migrations to apply changes from an update that was uploaded by hand.</p>
+            <div class="row-actions"><button class="btn ghost" data-act="optimize">Optimise database</button><button class="btn ghost" data-act="migrate">Run migrations</button></div></section>
         <section class="panel"><h3>Tags</h3><p class="muted">Remove tags that are no longer used by any post.</p><button class="btn ghost" data-act="tags">Clean up tags</button></section>
     </div>`;
     body.addEventListener('click', async (e) => {
@@ -99,6 +155,7 @@ function tools(body) {
             const act = b.dataset.act;
             if (act === 'cache') toast((await api('/system/cache/clear', { method: 'POST' })).message);
             if (act === 'jobs') toast((await api('/system/scheduler', { method: 'POST' })).message);
+            if (act === 'optimize') toast((await api('/system/database/optimize', { method: 'POST' })).message);
             if (act === 'migrate') toast((await api('/system/migrate', { method: 'POST' })).message);
             if (act === 'tags') toast((await api('/tags/clean', { method: 'POST' })).message);
             if (act === 'backup') await download('/system/backup', 'penrook-backup.json');

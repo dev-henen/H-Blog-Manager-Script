@@ -93,6 +93,16 @@ final class MediaUploader
             throw new HttpException(500, 'Could not save the uploaded file.');
         }
         @chmod($target, 0644);
+        $size = (int) $file['size'];
+
+        if ($type === 'image') {
+            $optimized = $this->app->get(ImageOptimizer::class)->optimize($target, $mime);
+            if ($optimized !== null) {
+                $name = basename($optimized['path']);
+                $mime = $optimized['mime'];
+                [$width, $height, $size] = [$optimized['width'], $optimized['height'], $optimized['size']];
+            }
+        }
 
         $repo = $this->app->get(MediaRepository::class);
         $id = $repo->create([
@@ -100,7 +110,7 @@ final class MediaUploader
             'path' => $dir . '/' . $name,
             'original_name' => mb_substr(basename($file['name']), 0, 255),
             'mime' => $mime,
-            'size' => (int) $file['size'],
+            'size' => $size,
             'width' => $width,
             'height' => $height,
             'uploaded_by' => $userId,

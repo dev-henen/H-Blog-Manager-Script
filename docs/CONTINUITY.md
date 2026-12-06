@@ -47,7 +47,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 
 ## Tests (all passing at last run)
 
-- `bash tests/api-test.sh` — 64 end-to-end dashboard API checks incl. site types and the AI kit (env `B=` base URL, `EMAIL=`, `PW=`). Needs `php` on PATH (`export PATH=/c/xampp/php:$PATH`). Passes on MySQL and PostgreSQL.
+- `bash tests/api-test.sh` — 73 end-to-end dashboard API checks incl. site types, AI kit, image optimisation, cache tools (env `B=` base URL, `EMAIL=`, `PW=`). Needs `php` on PATH (`export PATH=/c/xampp/php:$PATH`). Passes on MySQL and PostgreSQL.
 - `node tests/ui-test.js` — headless Chrome (puppeteer-core in `%TEMP%\penrook_icons\node_modules`):
   logs in, opens every dashboard section, fails on console/page/network errors, saves screenshots.
   Env: `B`, `OUT`, `EMAIL`, `PW`, `SCHEME=light|dark`, `PAGES`, `PUBLIC=0`. Submits login with Enter (theme login buttons differ).
@@ -99,9 +99,18 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
    Install now strips `bundled` from uploaded theme.json and copies `shared/theme-runtime` into every installed theme's `runtime/`.
    Still open: `themes/<slug>/runtime` copies go stale after a Penrook update (refresh them in the Updater); `docs/themes.md` referenced in
    Appearance doesn't exist yet (item 6). **Next: item 3.**
-3. **Efficiency tools**: image optimisation on upload (GD/Imagick optional — XAMPP lacks GD by default; resize + WebP), cache warm-up after flush,
-   DB optimise (`Dialect::optimizeSql` exists, needs endpoint + button), CDN URL rewrite setting for /uploads, ETag/304 for cached public pages,
-   System → Cache panel (driver, `Cache::stats()`, switch driver = rewrite config via `Application::writeConfig`).
+3. **Efficiency tools** — 3a done 2026-12-06, 3b in progress.
+   - 3a (done): `Services/ImageOptimizer` (GD or Imagick; EXIF rotate, strip metadata, resize to `media.max_width`, WebP when smaller;
+     settings `media.optimize|max_width|quality|webp`, shown in Settings → Content & media). `Services/CacheWarmer`: `Cache::flush()`
+     touches `storage/cache/warm.pending`; warmed after the response on FPM, by Scheduler::tick, `penrook cache:warm`, System → Cache button;
+     renders each path in a fresh `Application` (anonymous bot UA, host from `site.url` or `storage/cache/site-origin` saved by the dashboard).
+     Plugins are now `require`d once per process (boot closures cached) so extra Application instances are safe. ETag + 304 on cached
+     pages (`SiteController::cached`). `Services/Maintenance`: DB optimise (System → Tools, `penrook db:optimize`) and cache driver
+     switch (System → Cache tab, tests Redis before writing config).
+   - 3b (user request 2026-12-06): **media storage + delivery providers** so people can use cloud storage, CDNs and image APIs.
+     Storage drivers: local (default), S3-compatible (AWS S3, Cloudflare R2, Backblaze B2, DO Spaces, Wasabi, MinIO; SigV4 via curl, no SDK),
+     Cloudinary (upload API). Delivery/URL providers: none, pull CDN base URL, Cloudinary (fetch or uploaded), imgix, ImageKit,
+     Cloudflare Image Resizing. Test S3 against a MinIO service added to docker/compose.test.yml.
 4. **Repository bindings** in `Application::get()` (config-driven class map) so a Mongo implementation can be swapped in later.
 5. **One-file installer** `penrook-install.php` (downloads latest GitHub release asset `penrook-*.zip`, extracts, redirects to /install)
    and **`.github/workflows/release.yml`** (on tag: `composer install --no-dev` in engines/php, zip everything incl. vendor, attach as release asset).

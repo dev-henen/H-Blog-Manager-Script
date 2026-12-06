@@ -68,6 +68,17 @@ switch ($command) {
         $out("Cleared $n cache entries and compiled templates.");
         break;
 
+    case 'cache:warm':
+        $needInstall();
+        $r = $app->get(\App\Services\CacheWarmer::class)->warm(30.0);
+        $out("Warmed {$r['warmed']} page(s) in {$r['seconds']}s.");
+        break;
+
+    case 'db:optimize':
+        $needInstall();
+        $out($app->get(\App\Services\Maintenance::class)->optimizeDatabase()['message']);
+        break;
+
     case 'user:create':
         $needInstall();
         [$email, $name, $role] = array_pad($args, 3, null);
@@ -167,6 +178,8 @@ Penrook $version
   migrate                           Apply database migrations
   cron                              Run background jobs (add to crontab every 5 min)
   cache:clear                       Clear page cache and compiled templates
+  cache:warm                        Pre-render the home page, feed, menu pages and newest posts
+  db:optimize                       Reclaim space and refresh database statistics
   user:create <email> [name] [role] Create a user with a temporary password
   user:password <email> [password]  Reset a user's password (signs them out everywhere)
   theme:convert <dir> <slug> [name] Convert a 1.x .tpl theme folder into themes/<slug>
