@@ -185,6 +185,23 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
      **Decision (user):** React/Svelte/Vue/Angular are NOT added as template engines: they can't consume Twig templates (own
      component formats + build step). Users who want them use `headless` mode.
      Installer also asks a few more settings (timezone, language, posts per page, newsletter, cookie notice).
+3d. **Features (opt-in site modules) + dashboard redesign** (user request 2026-12-07, after 3c). User's words: people should be able
+   to use Penrook for other kinds of sites, e.g. downloading apps or games, videos, music, streaming, images; each is a feature
+   the admin enables; a **Features page** lists everything not enabled so they can enable it and start using it (or not);
+   they can **add more features** or **remove some**. Proposed design (confirm details with the user when starting):
+   - A feature = a module with a manifest (id, name, icon, description, version, dashboard sections + nav entries, routes,
+     theme templates with default-theme fallbacks, DB migrations, settings, abilities). Built-ins live in e.g. `features/<id>/`;
+     extra ones install as packages (zip, like plugins/themes) and can be removed (disable keeps data; uninstall asks first).
+     Setting `features.enabled`. Probably unify with the plugin system (a feature is a first-party plugin with a richer manifest).
+   - Built-in features: **Downloads** (apps/games: versions, platforms, file size, checksum, changelog, download counter,
+     storage via MediaStorage), **Video** (library, player, playlists/series), **Music** (tracks, albums, artists, audio
+     player, playlists), **Streaming** (live streams from an HLS/RTMP-ingest URL or YouTube/Twitch embeds, schedule, status),
+     **Images** (albums/galleries, lightbox, EXIF). Each gets dashboard screens, public pages in themes, API endpoints,
+     and site-type pairing (e.g. podcast/photography types suggest features).
+   - **Dashboard redesign** (same request): plain monochrome design, **no borders on cards, no gradients**, icons across the UI,
+     **skeleton loading** everywhere data loads, light + dark mode. Rework `shared/dashboard/dashboard.css` and every view
+     (e.g. the Appearance "AI box" gradient, card borders, theme-card shadows). Then recapture README screenshots
+     (`docs/images/`, script in the session scratchpad: README screenshots came from the :8002 demo install).
 4. **Repository bindings** in `Application::get()` (config-driven class map) so a Mongo implementation can be swapped in later.
 5. **One-file installer** `penrook-install.php` (downloads latest GitHub release asset `penrook-*.zip`, extracts, redirects to /install)
    and **`.github/workflows/release.yml`** (on tag: `composer install --no-dev` in engines/php, zip everything incl. vendor, attach as release asset).
