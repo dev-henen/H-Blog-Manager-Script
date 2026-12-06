@@ -14,15 +14,14 @@ function searchPanel() {
         content.style.display = "block";
     }
 }
-xx();
-function xx() {
-    document.getElementById('left-navigation').addEventListener('click', (event) => {
-        if(event.target == document.getElementById('left-navigation')) {
+// Clicking the dark overlay around a panel closes it. One listener for the whole page,
+// so it keeps working when the page is re-rendered in client rendering mode.
+if (!window.journalPanels) {
+    window.journalPanels = true;
+    document.addEventListener('click', (event) => {
+        if (event.target.id === 'left-navigation') {
             leftNavigation();
-        }
-    });
-    document.getElementById('search').addEventListener('click', (event) => {
-        if(event.target == document.getElementById('search')) {
+        } else if (event.target.id === 'search') {
             searchPanel();
         }
     });

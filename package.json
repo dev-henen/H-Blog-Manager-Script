@@ -4,11 +4,12 @@
     "description": "Developer tooling for Penrook. Not needed to run a site: compiled files are committed.",
     "type": "module",
     "scripts": {
-        "build:ts": "tsc -p shared/dashboard && tsc -p shared/theme-runtime",
+        "build:ts": "tsc -p shared/dashboard && tsc -p shared/theme-runtime && tsc -p shared/client",
         "watch:ts": "tsc -p shared/dashboard --watch",
-        "check:ts": "npm run build:ts && git diff --exit-code -- shared/dashboard/js shared/theme-runtime"
+        "check:ts": "npm run build:ts && git diff --exit-code -- shared/dashboard/js shared/theme-runtime shared/client/js"
     },
     "devDependencies": {
+        "twig": "^3.0.0",
         "typescript": "^5.9.0"
     }
 }

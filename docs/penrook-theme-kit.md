@@ -246,6 +246,32 @@ include them in the `.penrook` file.
 - **Font Awesome 4.7** — `runtime/font-awesome/css/font-awesome.min.css` is available if you want icon classes
   (`fa fa-…`). Inline SVG icons (as in the Default theme's `partials/icons.twig`) are lighter and preferred.
 
+### App-style rendering (client mode)
+
+A site owner can choose **App-style** rendering (Settings → Advanced). The first page comes from the server as usual;
+after that, clicking a link on the site renders the next page **in the browser** with your theme's own templates
+(Twig.js), and replaces `<body>`, the `<title>` and the meta/canonical/Open Graph tags without a reload. Write the
+theme so it works in both modes:
+
+- **Link with absolute paths**: `href="{{ post.url }}"` or `href="/read/{{ post.slug }}"`, never `href="read/…"`.
+- **External scripts run once per visit.** A script loaded on an earlier page does not run again when the body is
+  replaced, so do per-page set-up in a `penrook:load` listener (it fires after every page render, including the
+  first) and handle clicks with one delegated listener on `document`:
+
+  ```js
+  document.addEventListener('click', function (e) {
+      var toggle = e.target.closest('[data-menu-toggle]');
+      if (toggle) { /* open the menu */ }
+  });
+  document.addEventListener('penrook:load', function () { /* set up widgets on the new page */ });
+  ```
+
+  Inline `<script>` blocks run again after each render; keep them small. The runtime scripts above already work
+  this way.
+- Links with `target`, `download`, `rel="external"` or `data-no-client`, and forms with `method="post"` or
+  `data-no-client`, always load the normal way. While a page loads, `<html>` has the class `penrook-navigating`
+  (you may style a progress indicator with it).
+
 ## 8. Site types and post fields
 
 Penrook sites have a **site type** (blog, recipes, events, real estate…). The type adds structured fields to each

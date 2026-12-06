@@ -91,8 +91,9 @@ const TABS = {
         ], extra: 'storage-test' },
     advanced: { label: 'Advanced', fields: [
             ['cache.page_ttl', 'Page cache (seconds)', 'number', 'Public pages are cached as HTML for this long. 0 turns caching off. Saving content clears the cache automatically.'],
-            ['site.render_mode', 'How visitors see the site', 'select', 'Headless: Penrook only manages content and serves it through the API; your own app (React, Vue, Svelte, Next.js…) renders the site. Sign-in and newsletter pages keep working.', {
+            ['site.render_mode', 'How visitors see the site', 'select', 'App-style: the first page comes from the server (good for search engines); after that the browser renders pages itself with the theme’s templates, so moving around the site is faster. Headless: Penrook only manages content and serves it through the API; your own app (React, Vue, Svelte, Next.js…) renders the site. Sign-in and newsletter pages keep working.', {
                     server: 'Penrook renders pages with the active theme',
+                    client: 'App-style: the browser renders pages with the active theme',
                     headless: 'Headless: my own front end renders the site',
                 }],
             ['site.frontend_url', 'Front-end address', 'url', 'Visitors who open a page here are sent to the same path on this address. Leave empty to show a short notice instead.', null, 'site.render_mode=headless'],

@@ -44,7 +44,7 @@
                         <ul class="labels">
                             {% for tag in item.tags %}<li><a href="{{ tag.url }}" style="color:inherit;text-decoration:none">{{ tag.name }}</a></li>{% endfor %}
                         </ul>
-                        <a href="read/{{ item.slug }}">Read post <i class="fa fa-arrow-right"></i> </a>
+                        <a href="/read/{{ item.slug }}">Read post <i class="fa fa-arrow-right"></i> </a>
                     </div>
                 </div>
             </div>
@@ -88,7 +88,7 @@
 
     <div class="featured-posts"{% if featured_posts is empty %} style="display:none;"{% endif %}>
         {% for item in featured_posts %}
-        <a href="read/{{ item.slug }}">
+        <a href="/read/{{ item.slug }}">
             <article>
                 <img src="{{ item.image }}" alt="{{ item.title }}" width="100"/>
                 <div class="content">

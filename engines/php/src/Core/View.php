@@ -80,10 +80,21 @@ final class View
     public function contextResponse(string $template, array $context, int $status = 200): Response
     {
         $env = $this->themeEnv();
+        $context += $this->shared();
+        // Same media URLs as the server-rendered page (CDN / image service).
+        $delivery = $this->app->get(\App\Services\Media\Delivery::class);
+        if ($delivery->enabled()) {
+            array_walk_recursive($context, function (&$v) use ($delivery) {
+                if (is_string($v)) {
+                    $v = $delivery->rewrite($v);
+                }
+            });
+        }
         return Response::json([
             'template' => $this->resolve($env, $template),
             'status' => $status,
-            'context' => $context + $this->shared(),
+            'theme_version' => $this->themeVersion(),
+            'context' => $context,
         ], $status)->header('Vary', 'X-Penrook-Render')->header('Cache-Control', 'no-cache');
     }
 
@@ -111,6 +122,17 @@ final class View
      */
     public function themeSources(): array
     {
+        return array_map(fn (string $path) => (string) file_get_contents($path), $this->themeFiles());
+    }
+
+    private ?array $themeFiles = null;
+
+    /** @return array<string, string> template name => file path (theme overrides default) */
+    private function themeFiles(): array
+    {
+        if ($this->themeFiles !== null) {
+            return $this->themeFiles;
+        }
         $out = [];
         $active = $this->activeTheme();
         $dirs = [$this->app->path('themes/default/templates')];
@@ -125,12 +147,63 @@ final class View
             foreach ($it as $file) {
                 if ($file->isFile() && $file->getExtension() === 'twig') {
                     $name = substr(str_replace('\\', '/', $file->getPathname()), strlen(str_replace('\\', '/', $dir)) + 1);
-                    $out[$name] = (string) file_get_contents($file->getPathname());
+                    $out[$name] = $file->getPathname();
                 }
             }
         }
         ksort($out);
-        return $out;
+        return $this->themeFiles = $out;
+    }
+
+    /** Changes whenever the active theme or any of its templates changes (cache key for the client). */
+    public function themeVersion(): string
+    {
+        $parts = [Application::VERSION, $this->activeTheme()];
+        foreach ($this->themeFiles() as $name => $path) {
+            $parts[] = $name . ':' . (int) @filemtime($path) . ':' . (int) @filesize($path);
+        }
+        return substr(sha1(implode('|', $parts)), 0, 12);
+    }
+
+    /** Client mode is on and this request can use it (admins previewing a theme get plain pages). */
+    public function clientMode(): bool
+    {
+        return $this->app->setting('site.render_mode', 'server') === 'client'
+            && !isset($this->app->request()->query['preview_theme']);
+    }
+
+    /**
+     * Settings the client's setting() function may read. Only public, non-secret values:
+     * everything else returns the template's fallback in the browser.
+     */
+    private const CLIENT_SETTINGS = [
+        'site.name', 'site.description', 'site.url', 'site.language', 'site.timezone', 'site.date_format', 'site.logo',
+        'site.type', 'site.posts_per_page', 'site.cookie_notice', 'social.links', 'theme.active', 'newsletter.enabled',
+        'api.enabled', 'seo.noindex',
+    ];
+
+    /** Scripts and settings for the client renderer, added before </body>. */
+    private function clientScripts(): string
+    {
+        $settings = [];
+        foreach (self::CLIENT_SETTINGS as $key) {
+            $settings[$key] = $this->app->setting($key);
+        }
+        $version = $this->themeVersion();
+        $config = [
+            'theme' => $this->activeTheme(),
+            'version' => $version,
+            'templates' => '/_penrook/templates?v=' . $version,
+            'site_url' => rtrim($this->app->url('/'), '/'),
+            'timezone' => (string) $this->app->setting('site.timezone', 'UTC'),
+            'date_format' => (string) $this->app->setting('site.date_format', 'M d, Y'),
+            'settings' => $settings,
+        ];
+        $json = json_encode($config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
+        $v = rawurlencode(Application::VERSION);
+        return '<script id="penrook-client" type="application/json">' . $json . "</script>\n"
+            . '<script src="/_penrook/client/vendor/twig.min.js?v=' . $v . '" defer></script>' . "\n"
+            . '<script src="/_penrook/client/js/penrook-client.js?v=' . $v . '" defer></script>' . "\n";
     }
 
     /** @param array<string, mixed> $context */
@@ -339,6 +412,9 @@ final class View
         $foot = (string) $this->app->setting('seo.footer_code', '');
         if ($this->app->setting('seo.noindex')) {
             $head = '<meta name="robots" content="noindex, nofollow">' . $head;
+        }
+        if ($this->clientMode()) {
+            $foot .= $this->clientScripts();
         }
         if ($head !== '' && ($pos = stripos($html, '</head>')) !== false) {
             $html = substr_replace($html, $head . "\n", $pos, 0);

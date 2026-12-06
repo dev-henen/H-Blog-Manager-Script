@@ -99,4 +99,6 @@
         for (var i = 0; i < boxes.length; i++) init(boxes[i]);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+    // Client rendering mode: a new page was rendered without a reload.
+    document.addEventListener('penrook:load', start);
 })();

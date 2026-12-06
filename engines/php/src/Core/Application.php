@@ -289,7 +289,10 @@ final class Application
             $message = get_class($original) . ': ' . $original->getMessage()
                 . ' in ' . $original->getFile() . ':' . $original->getLine();
         }
-        if ($request->wantsJson()) {
+        // The client renderer asks for JSON too, but wants the themed error page's context.
+        $themedContext = $request->header('X-Penrook-Render') === 'context' && !str_starts_with($request->path, '/api/')
+            && !str_starts_with($request->path, '/dashboard');
+        if ($request->wantsJson() && !$themedContext) {
             $payload = ['error' => $message];
             if ($e->errors !== []) {
                 $payload['errors'] = $e->errors;

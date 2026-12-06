@@ -27,4 +27,6 @@
     } else {
         window.cookiesNotification();
     }
+    // Client rendering mode: the banner is part of each newly rendered page.
+    document.addEventListener('penrook:load', function () { window.cookiesNotification(); });
 })();

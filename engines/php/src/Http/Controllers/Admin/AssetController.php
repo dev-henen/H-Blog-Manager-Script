@@ -10,9 +10,11 @@ use App\Core\Request;
 use App\Core\Response;
 
 /**
- * Serves the dashboard front end from shared/dashboard at /dashboard/assets/*.
- * The files are shared by every engine; URLs carry ?v=<version> so they can
- * be cached for a year, and ETags make revalidation cheap.
+ * Serves built front-end files shared by every engine:
+ *  - the dashboard (shared/dashboard) at /dashboard/assets/*
+ *  - the client renderer (shared/client: js/ and vendor/) at /_penrook/client/*
+ * URLs carry ?v=<version> so they can be cached for a year, and ETags make
+ * revalidation cheap. TypeScript sources and compiler configs stay private.
  */
 final class AssetController
 {
@@ -24,6 +26,7 @@ final class AssetController
         'png' => 'image/png',
         'woff2' => 'font/woff2',
         'json' => 'application/json',
+        'txt' => 'text/plain; charset=UTF-8',
     ];
 
     public function __construct(private readonly Application $app)
@@ -32,15 +35,26 @@ final class AssetController
 
     public function dashboard(Request $request): Response
     {
-        $base = realpath($this->app->path('shared/dashboard'));
-        $file = realpath($this->app->path('shared/dashboard/' . $request->param('path')));
+        return $this->serve($request, 'shared/dashboard', null);
+    }
+
+    public function client(Request $request): Response
+    {
+        return $this->serve($request, 'shared/client', ['js/', 'vendor/']);
+    }
+
+    /** @param list<string>|null $only allowed folder prefixes (null = any built file) */
+    private function serve(Request $request, string $folder, ?array $only): Response
+    {
+        $base = realpath($this->app->path($folder));
+        $file = realpath($this->app->path($folder . '/' . $request->param('path')));
         if ($base === false || $file === false || !is_file($file) || !str_starts_with($file, $base . DIRECTORY_SEPARATOR)) {
             throw HttpException::notFound();
         }
         $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
-        // Only built files: TypeScript sources and the compiler config stay private.
         $rel = str_replace('\\', '/', substr($file, strlen($base) + 1));
-        if (!isset(self::TYPES[$ext]) || str_starts_with($rel, 'src/') || $rel === 'tsconfig.json') {
+        $allowed = $only === null || array_filter($only, fn ($p) => str_starts_with($rel, $p)) !== [];
+        if (!$allowed || !isset(self::TYPES[$ext]) || str_starts_with($rel, 'src/') || $rel === 'tsconfig.json') {
             throw HttpException::notFound();
         }
         $etag = '"' . dechex((int) filemtime($file)) . '-' . dechex((int) filesize($file)) . '"';

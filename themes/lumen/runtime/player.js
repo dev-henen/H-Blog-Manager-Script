@@ -136,4 +136,6 @@
         document.addEventListener('DOMContentLoaded', start);
     else
         start();
+    // Client rendering mode: a new page was rendered without a reload.
+    document.addEventListener('penrook:load', start);
 })();

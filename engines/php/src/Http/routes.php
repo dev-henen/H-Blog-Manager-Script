@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\UsersController;
 use App\Http\Controllers\Api\PublicApiController;
 use App\Http\Controllers\Site\AuthController;
 use App\Http\Controllers\Site\BlogController;
+use App\Http\Controllers\Site\ClientController;
 use App\Http\Controllers\Site\FeedController;
 use App\Http\Controllers\Site\NewsletterController;
 
@@ -90,6 +91,10 @@ return function (Router $r, Application $app): void {
     $r->get('/sitemap.pages.txt', [FeedController::class, 'legacySitemap']);
     $r->get('/robots.txt', [FeedController::class, 'robots']);
     $r->get('/cron/{key}', [FeedController::class, 'cron']);
+
+    // Client renderer (site.render_mode = client): theme templates + the Twig.js runtime.
+    $r->get('/_penrook/templates', [ClientController::class, 'templates']);
+    $r->get('/_penrook/client/{path:.+}', [AssetController::class, 'client']);
 
     // ---- Public JSON API (read-only, published content) -----------------
     $r->group('/api/v1', [$apiEnabled], function (Router $r) {
