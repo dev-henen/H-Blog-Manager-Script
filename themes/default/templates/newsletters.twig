@@ -1,0 +1,9 @@
+{% extends 'base.twig' %}
+
+{% block content %}
+    <div class="narrow">
+        <h1>{{ success ? 'You are on the list' : 'Newsletter' }}</h1>
+        <p class="lede">{{ message }}</p>
+        <p><a class="btn" href="/">Back to the homepage</a></p>
+    </div>
+{% endblock %}

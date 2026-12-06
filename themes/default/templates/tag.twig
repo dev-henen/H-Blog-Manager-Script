@@ -1,0 +1,15 @@
+{% extends 'base.twig' %}
+
+{% block content %}
+    <header class="page-header">
+        <p class="eyebrow">Tag</p>
+        <h1>{{ tag.name }}</h1>
+        <p class="muted">{{ pagination.total }} post{{ pagination.total == 1 ? '' : 's' }}</p>
+    </header>
+    <div class="grid">
+        {% for post in posts %}
+            {% include 'partials/post-card.twig' %}
+        {% endfor %}
+    </div>
+    {% include 'partials/pagination.twig' %}
+{% endblock %}

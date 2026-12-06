@@ -1,0 +1,17 @@
+{% extends 'base.twig' %}
+
+{% block content %}
+    <header class="page-header">
+        <p class="eyebrow">Editor's picks</p>
+        <h1>Featured posts</h1>
+    </header>
+    {% if featured_posts is empty %}
+        <div class="empty"><p>Nothing is featured yet. Star a post in the dashboard to show it here.</p></div>
+    {% else %}
+        <div class="grid">
+            {% for post in featured_posts %}
+                {% include 'partials/post-card.twig' %}
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

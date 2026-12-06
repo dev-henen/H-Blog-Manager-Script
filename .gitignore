@@ -1,4 +1,5 @@
 # Dependencies (release zips include them; developers run `composer install`)
+/engines/*/vendor/
 /vendor/
 /node_modules/
 

@@ -1,0 +1,20 @@
+{% extends 'base.twig' %}
+
+{% block content %}
+    <header class="page-header">
+        <p class="eyebrow">Search</p>
+        <h1>“{{ query }}”</h1>
+    </header>
+    {% if results is empty %}
+        <div class="empty">
+            <p>Nothing matched your search. Try fewer or different words.</p>
+        </div>
+    {% else %}
+        <div class="grid">
+            {% for post in results %}
+                {% include 'partials/post-card.twig' %}
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% include 'partials/pagination.twig' %}
+{% endblock %}

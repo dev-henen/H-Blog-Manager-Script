@@ -1,0 +1,20 @@
+{% extends 'base.twig' %}
+{% block body_class %}page{% endblock %}
+
+{% block content %}
+    <article class="article">
+        <header class="article-header">
+            <h1>{{ page.title }}</h1>
+        </header>
+        <div class="prose">
+            {{ page.content|raw }}
+        </div>
+    </article>
+{% endblock %}
+
+{% block scripts %}
+    {% if 'class="video"' in page.content %}
+        <link rel="stylesheet" href="{{ asset('runtime/player.css') }}">
+        <script src="{{ asset('runtime/player.js') }}" defer></script>
+    {% endif %}
+{% endblock %}

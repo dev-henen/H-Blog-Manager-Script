@@ -1,0 +1,40 @@
+# Penrook — Apache configuration
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Private folders and files are never served directly.
+    RewriteRule ^(config|engines|shared|storage|docs|node_modules)(/|$) - [F,L]
+    RewriteRule \.(twig|tpl|lock|sql|ini|env|md|penrook)$ - [F,L,NC]
+    RewriteRule ^(composer\.json|package\.json|server\.php)$ - [F,L]
+
+    # Optional: force HTTPS (uncomment after installing an SSL certificate).
+    # RewriteCond %{HTTPS} !=on
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Everything that is not a real file goes to the application.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    ErrorDocument 404 /index.php
+</IfModule>
+
+# Long-lived caching for static assets.
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 30 days"
+    ExpiresByType application/javascript "access plus 30 days"
+    ExpiresByType image/jpeg "access plus 90 days"
+    ExpiresByType image/png "access plus 90 days"
+    ExpiresByType image/webp "access plus 90 days"
+    ExpiresByType image/svg+xml "access plus 90 days"
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json application/xml application/rss+xml image/svg+xml
+</IfModule>

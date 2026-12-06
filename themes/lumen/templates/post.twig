@@ -1,0 +1,81 @@
+{% include 'post_header.twig' %}
+
+
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+
+<main class="page-content">
+        
+        {% for item in [post] %}
+        <article>
+            <div class="content">
+                <h1 class="title" style="font-size:2em;">{{ item.title }}</h1>
+                <h2 class="date" style="font-size: 1.1em;"><time>Posted on {{ item.date }}</time></h2>
+                <hr/>
+                <p class="text"style="line-height:30px;">{{ item.content|raw }}</p>
+                <br/>
+                <br/>
+                <ul class="labels">
+                    {% for tag in item.tags %}<li><a href="{{ tag.url }}" style="color:inherit;text-decoration:none">{{ tag.name }}</a></li>{% endfor %}
+                </ul><br/><br/>
+                <div class="footer-content">
+                    <a href="#" target="_blank" class="button bordered" title="Share to Facebook"><i class="fa fa-facebook"></i></a>
+                    <a href="#" class="button bordered" title="Share to Pinterest"><i class="fa fa-pinterest"></i></a>
+                    <a href="#" class="button bordered" title="Share to Instagram"><i class="fa fa-instagram"></i></a>
+                    <a href="#" class="button bordered" title="Share to Reddit"><i class="fa fa-reddit"></i></a>
+                    <a href="#" class="button bordered" title="Share to Quora"><i class="fa fa-quora"></i></a>
+                    <button class="button" Share><i class="fa fa-share"></i></button>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+        
+
+
+</main>
+
+
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+
+
+<section>
+
+    <h3 class="gradient-text">Recent posts</h3><br/><br/>
+    <div class="posts">
+
+        {% for item in recent_posts %}
+        <article class="post">
+            <a href="/read/{{ item.slug }}">
+                <div class="header-cover">
+                    <img src="{{ item.image }}" alt="{{ item.title }}" width="100"/>
+                    <div class="content">
+                        <time>{{ item.date }}</time>
+                        <ul class="labels">
+                            {% for tag in item.tags %}<li><a href="{{ tag.url }}" style="color:inherit;text-decoration:none">{{ tag.name }}</a></li>{% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                <div class="main">
+                    <h3>{{ item.title }}</h3>
+                    <p>{{ item.excerpt }}</p>
+                    <b>Read post <i class="fa fa-arrow-right"></i> </b>
+                </div>
+            </a>
+        </article>
+         {% endfor %}
+
+    </div>
+
+</section>
+
+
+{% include 'footer.twig' %}

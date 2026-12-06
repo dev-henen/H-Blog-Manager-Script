@@ -1,0 +1,46 @@
+{% include 'header.twig' %}
+
+
+<div class="main-section">
+
+    <br/>
+    <br/>
+    <br/>
+
+    <main class="main-content">
+
+        <div class="top">
+            
+            {% for item in [page] %}
+            <div>
+                <h1 class="title underline">{{ item.title }}</h2>
+                <br/>
+                <br/>
+                <div class="text-content">
+
+                    {{ item.content|raw }}
+
+                </div>
+                
+
+            </div>
+            {% endfor %}
+
+            
+        </div>
+        <div class="bottom">
+            {% include 'side_content.twig' %}
+
+
+            <br/>
+            <br/>
+        </div>
+
+    </main>
+
+
+
+</div>
+
+
+{% include 'footer.twig' %}

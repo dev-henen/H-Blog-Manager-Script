@@ -1,0 +1,36 @@
+{% include 'header.twig' %}
+
+
+<header>
+    
+    <div class="hero-section">
+        <br/>
+        <br/>
+        <br/>
+
+        <div class="content">
+            <h1>{{ site.name|upper }}</h1>
+            <p class="description">{{ site.description|upper }}</p>
+        </div>
+
+    </div>
+
+</header>
+
+
+<main>
+
+    <h2>Recent news</h2>
+
+    <div class="articles">
+        {% include 'home-recent-posts-container.twig' %}
+    </div>
+
+    <div class="view-more">
+        <a href="/view-more-posts">View more <i class="bi bi-search"></i> </a>
+    </div>
+    
+</main>
+
+
+{% include 'footer.twig' %}

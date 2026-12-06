@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:0;background:#f4f3ef;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1b19">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f3ef;padding:32px 12px">
+    <tr><td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+            <tr><td style="padding:0 4px 16px;font-size:18px;font-weight:700">
+                <a href="{{ site.url }}" style="color:#1c1b19;text-decoration:none">{{ site.name }}</a>
+            </td></tr>
+            <tr><td style="background:#ffffff;border:1px solid #e6e3dd;border-radius:12px;padding:28px;font-size:15px;line-height:1.6">
+                {{ message|raw }}
+            </td></tr>
+            <tr><td style="padding:16px 4px;font-size:12px;color:#6b6760;text-align:center">
+                {% for link in social_links %}<a href="{{ link.url }}" style="color:#6b6760;margin:0 6px;text-transform:capitalize">{{ link.name }}</a>{% endfor %}
+                <div style="margin-top:8px">Sent by <a href="{{ site.url }}" style="color:#6b6760">{{ site.name }}</a> to {{ to }}</div>
+            </td></tr>
+        </table>
+    </td></tr>
+</table>
+</body>
+</html>

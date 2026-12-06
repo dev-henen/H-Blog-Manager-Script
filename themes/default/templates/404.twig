@@ -1,0 +1,15 @@
+{% extends 'base.twig' %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <div class="narrow center">
+        <p class="big-number">404</p>
+        <h1>This page wandered off</h1>
+        <p class="muted">The link may be old, or the post was moved. Try searching instead.</p>
+        <form class="search inline" action="/search" method="get" role="search">
+            <input name="q" type="search" placeholder="Search posts" aria-label="Search posts">
+            <button class="btn" type="submit">Search</button>
+        </form>
+        <p><a href="/">Go to the homepage</a></p>
+    </div>
+{% endblock %}

@@ -1,0 +1,4 @@
+{# Bare list of post cards. Also returned on its own for infinite scroll (/view-more-posts?offset=N). #}
+{% for post in posts %}
+    {% include 'partials/post-card.twig' %}
+{% endfor %}

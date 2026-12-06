@@ -1,0 +1,19 @@
+{% for item in posts %}
+<div class="column v3 pad">
+    <article class="small-article">
+        <div class="left">
+            <span class="image small">
+                <img src="{{ item.image }}" alt="{{ item.title }}" width="50"/>
+            </span>
+        </div>
+        <div class="right">
+            <h3>{{ item.title }}</h3>
+            <a href="/read/{{ item.slug }}">
+                <span>read article</span>
+                &gt;
+                <time>{{ item.date }}</time> 
+            </a>
+        </div>
+    </article>
+</div>
+{% endfor %}

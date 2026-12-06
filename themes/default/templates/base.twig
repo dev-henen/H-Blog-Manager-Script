@@ -1,0 +1,103 @@
+{#
+  Base layout. Every page extends this and fills these blocks:
+    title, meta, hero, content, scripts
+#}
+{% import 'partials/icons.twig' as icons %}
+<!doctype html>
+<html lang="{{ site.language|default('en') }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ page_title|default(site.name) }}{% endblock %}</title>
+    {% block meta %}
+        {% if og is defined %}
+            <meta name="description" content="{{ og.description }}">
+            <link rel="canonical" href="{{ og.url }}">
+            <meta property="og:site_name" content="{{ site.name }}">
+            <meta property="og:type" content="{{ og.type }}">
+            <meta property="og:title" content="{{ og.title }}">
+            <meta property="og:description" content="{{ og.description }}">
+            <meta property="og:url" content="{{ og.url }}">
+            {% if og.image %}<meta property="og:image" content="{{ og.image }}"><meta name="twitter:card" content="summary_large_image">{% endif %}
+        {% else %}
+            <meta name="description" content="{{ site.description }}">
+        {% endif %}
+    {% endblock %}
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ app_version }}">
+    <link rel="alternate" type="application/rss+xml" title="{{ site.name }}" href="/rss.xml">
+    <link rel="icon" href="/favicon.ico">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+    <div class="wrap header-inner">
+        <a class="brand" href="/">
+            {% if site.logo %}<img src="{{ site.logo }}" alt="" height="32">{% endif %}
+            <span>{{ site.name }}</span>
+        </a>
+        <button class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>
+            {{ icons.icon('menu', 22) }}<span class="sr">Menu</span>
+        </button>
+        <nav id="site-nav" class="site-nav" aria-label="Main">
+            <ul>
+                <li><a href="/" {% if current_path == '/' %}aria-current="page"{% endif %}>Home</a></li>
+                <li><a href="/trends" {% if current_path == '/trends' %}aria-current="page"{% endif %}>Featured</a></li>
+                {% for p in menu_pages %}
+                    <li><a href="{{ p.url }}" {% if current_path == p.url %}aria-current="page"{% endif %}>{{ p.title }}</a></li>
+                {% endfor %}
+            </ul>
+            <form class="search" action="/search" method="get" role="search">
+                <label class="sr" for="q">Search</label>
+                <input id="q" name="q" type="search" placeholder="Search…" value="{{ query|default('') }}">
+                <button type="submit" class="icon-btn" aria-label="Search">{{ icons.icon('search') }}</button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+{% block hero %}{% endblock %}
+
+<main id="main" class="wrap main">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <div class="wrap footer-grid">
+        <div>
+            <a class="brand" href="/"><span>{{ site.name }}</span></a>
+            <p class="muted">{{ site.description }}</p>
+            <ul class="social">
+                {% for link in social_links %}
+                    <li><a href="{{ link.url }}" rel="me noopener" target="_blank" title="{{ link.name|capitalize }}">{{ icons.icon(link.name) }}<span class="sr">{{ link.name }}</span></a></li>
+                {% endfor %}
+                <li><a href="/rss.xml" title="RSS feed">{{ icons.icon('rss') }}<span class="sr">RSS</span></a></li>
+            </ul>
+        </div>
+        {% if site.newsletter %}
+            <div>
+                {% include 'partials/newsletter.twig' %}
+            </div>
+        {% endif %}
+    </div>
+    <div class="wrap footer-bottom">
+        <span>© {{ site.year }} {{ site.name }}</span>
+        <nav aria-label="Footer">
+            {% for p in menu_pages %}<a href="{{ p.url }}">{{ p.title }}</a>{% endfor %}
+            <a href="/p/privacy-policy">Privacy</a>
+            <a href="/login">Log in</a>
+        </nav>
+    </div>
+</footer>
+
+{% if site.cookie_notice %}
+    <div class="cookies" id="cookies" role="dialog" aria-label="Cookie notice" hidden>
+        <p>We use cookies to keep you signed in and to understand what readers enjoy. <a href="/p/privacy-policy">Learn more</a>.</p>
+        <button type="button" class="btn small" onclick="cookiesNotification(true)">OK</button>
+    </div>
+    <script src="{{ asset('runtime/cookies.js') }}" defer></script>
+{% endif %}
+<script src="{{ asset('js/theme.js') }}?v={{ app_version }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

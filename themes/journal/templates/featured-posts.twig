@@ -1,0 +1,39 @@
+{% include 'header.twig' %}
+
+<br/>
+<br/>
+<br/>
+<br/>
+<main class="page-view">
+
+    <h1>Most Important News!</h1><br/><br/>
+    <div class="articles">
+
+        {% for item in featured_posts %}
+        <article>
+            <div class="cover">
+                <img src="{{ item.image }}" width="100" alt="{{ item.title }}"/>
+            </div>
+            <div class="content">
+                <time> <i class="bi bi-clock"></i> {{ item.date }} </time>
+                <h3 class="title">{{ item.title }}</h3>
+            </div>
+            <div class="foot">
+                <a href="/read/{{ item.slug }}" class="read">Read More <i class="bi bi-arrow-right"></i> </a>
+            </div>
+        </article>
+        {% endfor %}
+
+    </div>
+
+
+    <br/>
+    <br/>
+    <br/>
+ 
+
+</main>
+
+
+
+{% include 'footer.twig' %}

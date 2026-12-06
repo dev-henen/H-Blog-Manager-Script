@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api;
+
+use App\Core\Application;
+use App\Core\HttpException;
+use App\Core\Request;
+use App\Core\Response;
+use App\Repositories\PageRepository;
+use App\Repositories\PostRepository;
+use App\Repositories\TagRepository;
+use App\Support\Presenter;
+
+/**
+ * Read-only JSON API (/api/v1/...) for headless use: mobile apps, static
+ * site generators, other front-ends. Only published content is exposed.
+ * Toggle in Settings > Advanced.
+ */
+final class PublicApiController
+{
+    public function __construct(private readonly Application $app)
+    {
+        Presenter::configure((string) $app->setting('site.date_format', 'M j, Y'), (string) $app->setting('site.timezone', 'UTC'));
+    }
+
+    public function site(): Response
+    {
+        return $this->json([
+            'name' => $this->app->setting('site.name'),
+            'description' => $this->app->setting('site.description'),
+            'url' => rtrim($this->app->url('/'), '/'),
+            'language' => $this->app->setting('site.language'),
+            'menu' => array_map(fn ($p) => ['title' => $p['title'], 'slug' => $p['slug'], 'url' => $p['url']], $this->app->get(PageRepository::class)->menu()),
+            'social_links' => $this->app->setting('social.links', []),
+            'generator' => 'Penrook ' . Application::VERSION,
+        ]);
+    }
+
+    public function posts(Request $request): Response
+    {
+        $page = max(1, $request->int('page', 1));
+        $perPage = max(1, min(50, $request->int('per_page', 10)));
+        $q = mb_substr($request->string('q'), 0, 100);
+        $repo = $this->app->get(PostRepository::class);
+        if ($q !== '') {
+            $items = $repo->search($q, $perPage, ($page - 1) * $perPage);
+            return $this->json(['data' => Presenter::posts($items), 'meta' => ['page' => $page, 'per_page' => $perPage]]);
+        }
+        $filters = ['visible' => true];
+        if ($request->string('tag') !== '') {
+            $filters['tag'] = $request->string('tag');
+        }
+        if ($request->has('featured')) {
+            $filters['featured'] = $request->bool('featured');
+            $filters['order'] = 'featured';
+        }
+        if ($request->string('order') === 'popular') {
+            $filters['order'] = 'views';
+        }
+        $result = $repo->paginate($filters, $page, $perPage);
+        return $this->json([
+            'data' => Presenter::posts($result['items']),
+            'meta' => ['page' => $result['page'], 'per_page' => $perPage, 'total' => $result['total'], 'pages' => $result['pages']],
+        ]);
+    }
+
+    public function post(Request $request): Response
+    {
+        $row = $this->app->get(PostRepository::class)->findBySlug($request->param('slug'));
+        if ($row === null) {
+            throw HttpException::notFound('Post not found');
+        }
+        return $this->json(['data' => Presenter::post($row, true)]);
+    }
+
+    public function pages(): Response
+    {
+        $rows = $this->app->db()->all("SELECT * FROM pages WHERE status = 'published' ORDER BY menu_order, id");
+        return $this->json(['data' => array_map(fn ($r) => Presenter::page($r, false), $rows)]);
+    }
+
+    public function page(Request $request): Response
+    {
+        $row = $this->app->get(PageRepository::class)->findBySlug($request->param('slug'));
+        if ($row === null) {
+            throw HttpException::notFound('Page not found');
+        }
+        return $this->json(['data' => Presenter::page($row)]);
+    }
+
+    public function tags(): Response
+    {
+        return $this->json(['data' => array_map(
+            fn ($t) => ['name' => $t['name'], 'slug' => $t['slug'], 'posts' => (int) $t['posts'], 'url' => '/tag/' . $t['slug']],
+            $this->app->get(TagRepository::class)->all(true)
+        )]);
+    }
+
+    private function json(array $data): Response
+    {
+        return Response::json($data)
+            ->header('Access-Control-Allow-Origin', '*')
+            ->header('Cache-Control', 'public, max-age=60');
+    }
+}

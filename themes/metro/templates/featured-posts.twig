@@ -1,0 +1,53 @@
+{% include 'header.twig' %}
+
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<main class="section">
+
+    <h1 class="title underline">Featured posts</h1><br/><br/>
+    <div class="column-view article">
+
+        {% for item in featured_posts %}
+        <div class="column v3 pad">
+
+            <article class="article">
+                <span class="image hd-x">
+                    <img src="{{ item.image }}" alt="{{ item.title }}" width="100"/>
+                </span>
+                <br/>
+                <br/>
+                <div class="column-view">
+                    <div class="column">
+                        <time>{{ item.date }}</time>
+                    </div>
+                </div>
+                <h3>{{ item.title }}</h3>
+                <div>
+                    <p class="text">{{ item.excerpt }}</p>
+                    <a href="/read/{{ item.slug }}">Read more</a>
+                </div>
+            </article>
+
+        </div>
+        {% endfor %}
+
+    </div>
+
+
+
+    <br/>
+    <br/>
+    <br/>
+ 
+
+</main>
+
+
+
+{% include 'footer.twig' %}

@@ -1,0 +1,11 @@
+{% extends 'base.twig' %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <div class="narrow center">
+        <p class="big-number">{{ status|default(500) }}</p>
+        <h1>Something went wrong</h1>
+        <p class="muted">{{ message|default('Please try again in a moment.') }}</p>
+        <p><a class="btn" href="/">Go to the homepage</a></p>
+    </div>
+{% endblock %}

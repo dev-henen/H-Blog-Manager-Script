@@ -1,0 +1,89 @@
+{% include 'header.twig' %}
+
+
+<header>
+    
+    <div class="hero-section">
+        <br/>
+        <br/>
+        <br/>
+
+        <div class="content">
+            <h1>{{ site.name|upper }}</h1>
+            <p id="hero-description">{{ site.description|upper }}</p>
+        </div>
+
+    </div>
+
+</header>
+
+
+<article class="section article">
+
+    {% for item in (popular_post ? [popular_post] : []) %}
+    <div class="column-view">
+        <div class="column v2 pad">
+            <span class="image">
+                <img src="{{ item.image }}" alt="{{ item.title }}" width="100"/>
+            </span>
+        </div>
+        <div class="column v2 pad">
+            <div class="tags">
+                {% for tag in item.tags %}<li><a href="{{ tag.url }}" style="color:inherit;text-decoration:none">{{ tag.name }}</a></li>{% endfor %}
+            </div>
+            <h2>{{ item.title }}</h2>
+            <p class="text">{{ item.excerpt }}</p>
+            <a class="button" href="read/{{ item.slug }}">Read more</a>
+        </div>
+    </div>
+    {% endfor %}
+    
+</article>
+
+<main class="section">
+
+    <div class="column-view"{% if featured_posts is empty %} style="display:none;"{% endif %}>
+        {% for item in featured_posts %}
+        <div class="column v3 pad">
+
+            <article class="article">
+                <span class="image hd-x">
+                    <img src="{{ item.image }}" alt="{{ item.title }}" width="100"/>
+                </span>
+                <br/>
+                <br/>
+                <div class="column-view">
+                    <div class="column">
+                        <time>{{ item.date }}</time>
+                    </div>
+                </div>
+                <h3>{{ item.title }}</h3>
+                <div>
+                    <p class="text">{{ item.excerpt }}</p>
+                    <a href="/read/{{ item.slug }}">Read more</a>
+                </div>
+            </article>
+
+        </div>
+        {% endfor %}
+    </div>
+
+    
+    <div class="column-view article">
+
+        {% include 'home-recent-posts-container.twig' %}
+        
+    </div>
+
+    <br/>
+    <br/>
+    <br/>
+    
+    <div class="load-more-section" style="text-align: center;">
+        <a href="/view-more-posts" class="button"> Load more <i class="fa fa-search"></i> </a>
+    </div>
+
+</main>
+
+
+{% include 'footer.twig' %}

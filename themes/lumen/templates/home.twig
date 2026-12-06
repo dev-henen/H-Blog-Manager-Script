@@ -1,0 +1,107 @@
+{% include 'header.twig' %}
+
+
+<header class="hero-section">
+
+    <div class="left">
+        <h1>{{ site.name|upper }}</h1>
+        <form class="form newsletters" method="post" action="/subscribe">
+            <input type="email" placeholder="Email address" name="email" autocomplete="off"/>
+            <input type="submit" name="submit" value="Subscribe" class="button"/>
+        </form>
+    </div>
+    <div class="right">
+        <p class="hero-text">{{ site.description|upper }}</p>
+    </div>
+    
+</header>
+
+<br/>
+<br/>
+<br/>
+
+<main>
+
+
+    {% for item in (popular_post ? [popular_post] : []) %}
+    <div class="popular-post">
+        <article>
+            <div class="left">
+                <div class="feature-image">
+                    <div class="inner">
+                        <img src="{{ item.image }}" alt="{{ item.title }}" width="100"/>
+                    </div>
+                </div>
+            </div>
+            <div class="right">
+                <div class="content">
+                    <div class="post-time">
+                        Posted on <time>{{ item.date }}</time>
+                    </div>
+                    <h2 class="heading gradient-text">{{ item.title }}</h2>
+                    <div class="snippit">
+                        <p class="text">{{ item.excerpt }}</p>
+                        <ul class="labels">
+                            {% for tag in item.tags %}<li><a href="{{ tag.url }}" style="color:inherit;text-decoration:none">{{ tag.name }}</a></li>{% endfor %}
+                        </ul>
+                        <a href="read/{{ item.slug }}">Read post <i class="fa fa-arrow-right"></i> </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </div>
+    {% endfor %}
+
+        
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+
+
+    <h3 class="gradient-text">Recent posts</h3><br/><br/>
+    <div class="posts">
+
+        {% include 'home-recent-posts-container.twig' %}
+
+    </div>
+
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+
+    <div style="text-align: center;">
+        <a href="/view-more-posts">View more <i class="fa fa-search"></i> </a>
+    </div>
+
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+
+    <h4 class="gradient-text">FEATURED POSTS</h4>
+
+    <div class="featured-posts"{% if featured_posts is empty %} style="display:none;"{% endif %}>
+        {% for item in featured_posts %}
+        <a href="read/{{ item.slug }}">
+            <article>
+                <img src="{{ item.image }}" alt="{{ item.title }}" width="100"/>
+                <div class="content">
+                    <h4 class="title">{{ item.title }}</h4>
+                </div>
+            </article>
+        </a>
+        {% endfor %}
+    </div>
+
+
+
+</main>
+
+
+{% include 'footer.twig' %}

@@ -1,0 +1,24 @@
+{
+    "name": "dev-henen/penrook",
+    "description": "Penrook: a fast, secure, themeable PHP blog and CMS with a modern dashboard, JSON API and one-click updates.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.1",
+        "ext-fileinfo": "*",
+        "ext-json": "*",
+        "ext-pdo": "*",
+        "league/commonmark": "^2.4",
+        "phpmailer/phpmailer": "^6.9",
+        "symfony/html-sanitizer": "^6.4 || ^7.0",
+        "twig/twig": "^3.10"
+    },
+    "autoload": {
+        "psr-4": { "App\\": "src/" }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "platform": { "php": "8.1.0" }
+    }
+}

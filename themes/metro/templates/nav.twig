@@ -1,0 +1,46 @@
+
+<nav class="top-navigation">
+    <div class="nav-content">
+        <div class="left">
+            <span class="logo">
+                <img src="/themes/metro/hbt-2-assets/images/logo.png" width="30" alt="Logo"/>
+            </span>
+            <span>
+                <a href="/">Home</a>
+            </span>
+            <span>
+                <a href="/trends">Featured</a>
+            </span>
+            <span>
+                <a href="/view-more-posts">Feed</a>
+            </span>
+            <span>
+                <a href="javascript:void(0)" onclick="openSearch();"><i class="fa fa-search"></i> Search</a>
+            </span>
+        </div>
+        <div class="right">
+            {% for item in social_links %}
+            <span> <a href="{{ item.url }}" title="{{ item.name }}" target="_blank"> <i class="fa fa-{{ item.name }}"></i> </a> </span>
+            {% endfor %}
+            <span class="menu">
+                <a onclick="layoutMenu();" href="javascript:void(0)" title="Menu" role="button"> <i class="fa fa-navicon"></i> </a>
+            </span>
+        </div>
+    </div>
+</nav>
+
+
+<aside class="menu-navigation" id="layout-menu-navigation">
+    <nav>
+        <ul>
+            <li> <a href="/"> Home </a> </li>
+            <li> <a href="/login"> <i class="fa fa-user"></i> Login </a> </li>
+            <li> <a href="/trends"> Featured posts </a> </li>
+            {% for item in menu_pages %}
+            <li> <a href="/p/{{ item.slug }}"> {{ item.title }} </a> </li>
+            {% endfor %}
+        </ul>
+    </nav>
+</aside>
+
+{% include 'search_form.twig' %}

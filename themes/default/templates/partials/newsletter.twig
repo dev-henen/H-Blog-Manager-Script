@@ -1,0 +1,11 @@
+{# Newsletter sign-up. Posts to /subscribe; the hidden "website" field is a spam trap. #}
+<form class="newsletter" method="post" action="/subscribe">
+    <h3>Get new posts by email</h3>
+    <p class="muted">No spam. Unsubscribe with one click.</p>
+    <div class="newsletter-row">
+        <label class="sr" for="nl-email">Email address</label>
+        <input id="nl-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" class="trap" aria-hidden="true">
+        <button class="btn" type="submit">Subscribe</button>
+    </div>
+</form>

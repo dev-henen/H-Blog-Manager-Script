@@ -1,0 +1,43 @@
+{% include 'post_header.twig' %}
+
+<main class="page-view">
+    {% for item in [post] %}
+    <article>
+        <div class="content">
+            <br/>
+            <br/>
+            <span style="font-size: 2em;">News! News!!</span>
+            <h1 class="title" style="font-size:2em;">{{ item.title }}</h1>
+            <h2 class="date" style="font-size: 1.1em;"><time>Posted on {{ item.date }}</time></h2>
+            <br/>
+            
+            <div class="text-content">{{ item.content|raw }}</div>
+            <br/>
+            <br/>
+        </div>
+    </article>
+    {% endfor %}
+    
+    <h5 style="font-size: 20px;">Recent news</h5>
+    <div class="articles">
+        {% for item in recent_posts %}
+        <article>
+            <div class="cover">
+                <img src="{{ item.image }}" width="100" alt="{{ item.title }}"/>
+            </div>
+            <div class="content">
+                <time> <i class="bi bi-clock"></i> {{ item.date }} </time>
+                <h5 class="title">{{ item.title }}</h5>
+                <div class="snipit"> {{ item.excerpt }} </div>
+            </div>
+            <div class="foot">
+                <a href="/read/{{ item.slug }}" class="read">Read More <i class="bi bi-arrow-right"></i> </a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</main>
+
+
+
+{% include 'footer.twig' %}

@@ -1,0 +1,62 @@
+<div class="cookies" id="cookies">
+    <h6>Cookies</h6>
+    <button class="cancel" onclick="cookiesNotification(true)">&times;</button>
+    <p>
+        We use cookies and similar technologies to help personalize
+        content, tailor and measure ads, and provide a better experience.
+        While using this site, you agree to this, as outlined in our
+        <a href="/p/privacy-policy">Cookie Policy</a>.
+    </p>
+</div>
+
+<footer>
+
+    <div class="newsletters">
+        <h5>NEWSLETTERS</h5>
+        <p class="description">Subscribe now to our newsletters.</p>
+        <form method="post" action="/subscribe" class="form">
+
+            <input type="email" name="email" placeholder="Email address"/>
+            <input type="submit" name="submit" value="SUBSCRIBE"/>
+
+        </form>
+    </div>
+
+    <div class="main">
+        <div>
+            <h6> {{ site.name|upper }} </h6>
+            <div class="description"> {{ site.description|upper }} </div>
+        </div>
+        <div>
+            <ul>
+                <li> <a href="/">Home</a> </li>
+                <li> <a href="/p/contact">Contact</a> </li>
+                <li> <a href="/p/privacy-policy">Privacy policy</a> </li>
+                <li> <a href="/p/about">About</a> </li>
+                <li> <a href="/login">Login</a> </li>
+                <li> <a href="/trends">Latest Posts</a> </li>
+                <li> <a href="/view-more-posts">Feed</a> </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="copyright">
+        <div>
+            All contents &copy; copyright {{ site.year }} {{ site.name|upper }}. All rights reserved
+        </div>
+        <div>
+            <ul>
+                {% for item in social_links %}
+                <li> <a href="{{ item.url }}" title="{{ item.name }}" target="_blank"> <i class="bi bi-{{ item.name }}"></i> </a> </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+</footer>
+    
+<script type="text/javascript" src="/themes/journal/htc-assets/js/main.js"></script>
+<script type="text/javascript" src="/themes/journal/runtime/player.js"></script>
+<script type="text/javascript" src="/themes/journal/runtime/cookies.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{% include 'header.twig' %}
+
+
+
+
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+
+<div class="main-section">
+
+
+    <main class="main-content">
+
+        <div class="top">
+
+            <h1 class="title"><b class="title underline">Search result for:</b> {{ query }}</h1>
+            <br/>
+            <br/>
+            <div{% if results is not empty %} style="display:none;"{% endif %}>
+                <span style="font-size: 1.2em;">{% if results is empty %}No match found{% endif %}</span>
+            </div>
+            <div class="column-view article">
+
+                {% for item in results %}
+                <div class="column v3 pad">
+                    <article class="small-article small-space">
+                        <div class="left">
+                            <span class="image small">
+                                <img src="{{ item.image }}" alt="{{ item.title }}" width="50"/>
+                            </span>
+                        </div>
+                        <div class="right">
+                            <h5 style="margin: 0;">{{ item.title }}</h5>
+                            <a href="/read/{{ item.slug }}">
+                                <span>read article</span>
+                                &gt;
+                                <time>{{ item.date }}</time> 
+                            </a>
+                        </div>
+                    </article>
+                </div>
+                {% endfor %}
+
+
+            </div>
+            
+        </div>
+
+    </main>
+
+
+
+</div>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+
+{% include 'footer.twig' %}

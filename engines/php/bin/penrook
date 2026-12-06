@@ -1,0 +1,178 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Penrook command line.  Run `php bin/penrook help` for the command list.
+ */
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+$root = dirname(__DIR__, 3);
+require $root . '/engines/php/vendor/autoload.php';
+
+use App\Core\Application;
+use App\Core\Migrator;
+use App\Repositories\UserRepository;
+use App\Services\Auth;
+use App\Services\LegacyThemeConverter;
+use App\Services\Scheduler;
+use App\Services\ThemeBundle;
+use App\Services\Updater;
+
+$app = new Application($root);
+ini_set("display_errors", "stderr");
+$args = array_slice($argv, 1);
+$command = array_shift($args) ?? 'help';
+
+$out = fn (string $s) => fwrite(STDOUT, $s . PHP_EOL);
+$fail = function (string $s): never {
+    fwrite(STDERR, "Error: $s" . PHP_EOL);
+    exit(1);
+};
+$needInstall = function () use ($app, $fail): void {
+    if (!$app->installed()) {
+        $fail('Penrook is not installed yet. Open the site in a browser to run the installer.');
+    }
+};
+
+switch ($command) {
+    case 'serve':
+        $host = $args[0] ?? '127.0.0.1:8000';
+        $out("Penrook dev server on http://$host (Ctrl+C to stop)");
+        passthru(escapeshellarg(PHP_BINARY) . ' -S ' . escapeshellarg($host) . ' -t ' . escapeshellarg($root) . ' ' . escapeshellarg($root . '/server.php'));
+        break;
+
+    case 'migrate':
+        $needInstall();
+        $ran = $app->get(Migrator::class)->migrate();
+        $app->settings()->rebuild();
+        $out($ran ? 'Applied: ' . implode(', ', $ran) : 'Nothing to migrate.');
+        break;
+
+    case 'cron':
+        $needInstall();
+        $summary = $app->get(Scheduler::class)->tick(true);
+        $out(json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '');
+        break;
+
+    case 'cache:clear':
+        $needInstall();
+        $app->cache()->flush();
+        $n = $app->cache()->clear();
+        $app->view()->clearCompiled();
+        $app->settings()->rebuild();
+        $out("Cleared $n cache entries and compiled templates.");
+        break;
+
+    case 'user:create':
+        $needInstall();
+        [$email, $name, $role] = array_pad($args, 3, null);
+        if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $fail('Usage: user:create <email> [name] [admin|editor|author]');
+        }
+        $password = bin2hex(random_bytes(6)) . 'A1';
+        $app->get(UserRepository::class)->create([
+            'email' => $email, 'name' => $name ?: 'Admin', 'role' => in_array($role, ['admin', 'editor', 'author'], true) ? $role : 'admin',
+            'password_hash' => password_hash($password, PASSWORD_BCRYPT), 'status' => 'active',
+        ]);
+        $out("Created $email with temporary password: $password");
+        break;
+
+    case 'user:password':
+        $needInstall();
+        $email = $args[0] ?? $fail('Usage: user:password <email> [new-password]');
+        $users = $app->get(UserRepository::class);
+        $user = $users->findByEmail($email) ?? $fail("No user with email $email");
+        $password = $args[1] ?? bin2hex(random_bytes(6)) . 'A1';
+        if (($msg = Auth::validatePassword($password)) !== null) {
+            $fail($msg);
+        }
+        $users->update((int) $user['id'], ['password_hash' => password_hash($password, PASSWORD_BCRYPT), 'status' => 'active']);
+        $app->auth()->revokeAllSessions((int) $user['id']);
+        $out("Password for $email set to: $password");
+        break;
+
+    case 'theme:convert':
+        [$src, $slug, $name] = array_pad($args, 3, null);
+        if (!$src || !$slug || !is_dir($src)) {
+            $fail('Usage: theme:convert <legacy-theme-folder> <slug> ["Display Name"]');
+        }
+        $dest = $root . '/themes/' . preg_replace('/[^a-z0-9_-]/i', '', $slug);
+        if (is_dir($dest)) {
+            $fail("themes/$slug already exists");
+        }
+        $warnings = (new LegacyThemeConverter())->convert(rtrim($src, '/\\'), $dest, $slug, $name ?: ucfirst($slug));
+        foreach ($warnings as $w) {
+            $out("  warning: $w");
+        }
+        $errors = $app->view()->lintDirectory($dest . '/templates');
+        foreach ($errors as $where => $msg) {
+            $out("  template error: $where $msg");
+        }
+        $out("Converted to themes/$slug" . ($errors ? ' (with errors, see above)' : ''));
+        break;
+
+    case 'theme:pack':
+        [$dir, $file] = array_pad($args, 2, null);
+        if (!$dir || !is_dir($dir . '/templates')) {
+            $fail('Usage: theme:pack <theme-folder> [output.penrook]');
+        }
+        $errors = $app->view()->lintDirectory($dir . '/templates');
+        if ($errors) {
+            foreach ($errors as $where => $msg) {
+                $out("  $where: $msg");
+            }
+            $fail('Fix the template errors above first.');
+        }
+        $file = $file ?: basename(rtrim($dir, '/\\')) . '.penrook';
+        file_put_contents($file, (new ThemeBundle())->pack($dir));
+        $out("Wrote $file (" . number_format((float) filesize($file) / 1024, 1) . ' KB)');
+        break;
+
+    case 'theme:lint':
+        $dir = $args[0] ?? $fail('Usage: theme:lint <theme-folder>');
+        $errors = $app->view()->lintDirectory(rtrim($dir, '/\\') . '/templates');
+        foreach ($errors as $where => $msg) {
+            $out("$where: $msg");
+        }
+        $errors ? exit(1) : $out('All templates compile.');
+        break;
+
+    case 'update:check':
+        $needInstall();
+        $s = $app->get(Updater::class)->check();
+        $out('Current ' . $s['current'] . ', latest ' . ($s['latest']['version'] ?? 'none') . ($s['available'] ? ' (update available)' : ''));
+        break;
+
+    case 'update:install':
+        $needInstall();
+        $r = $app->get(Updater::class)->install();
+        $out("Updated {$r['from']} -> {$r['to']}. Run `php bin/penrook migrate`.");
+        break;
+
+    case 'version':
+        $out('Penrook ' . Application::VERSION);
+        break;
+
+    default:
+        $version = Application::VERSION;
+        $out(<<<TXT
+Penrook $version
+
+  serve [host:port]                 Run the local dev server (default 127.0.0.1:8000)
+  migrate                           Apply database migrations
+  cron                              Run background jobs (add to crontab every 5 min)
+  cache:clear                       Clear page cache and compiled templates
+  user:create <email> [name] [role] Create a user with a temporary password
+  user:password <email> [password]  Reset a user's password (signs them out everywhere)
+  theme:convert <dir> <slug> [name] Convert a 1.x .tpl theme folder into themes/<slug>
+  theme:pack <dir> [file]           Bundle a theme folder into a .penrook file
+  theme:lint <dir>                  Check that a theme's templates compile
+  update:check | update:install     Check for / install a release from GitHub
+  version                           Show the installed version
+TXT);
+}

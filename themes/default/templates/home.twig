@@ -1,0 +1,60 @@
+{% extends 'base.twig' %}
+{% block body_class %}home{% endblock %}
+
+{% block hero %}
+    {% if pagination.page == 1 %}
+        <section class="hero">
+            <div class="wrap">
+                <h1>{{ site.name }}</h1>
+                <p class="lede">{{ site.description }}</p>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if pagination.page == 1 and featured_posts is not empty %}
+        <section class="featured" aria-labelledby="featured-title">
+            <h2 id="featured-title" class="section-title">Featured</h2>
+            <div class="featured-grid">
+                {% set lead = featured_posts|first %}
+                <article class="feature-lead">
+                    <a href="{{ lead.url }}" class="feature-media"><img src="{{ lead.image }}" alt="" decoding="async"></a>
+                    <div>
+                        {% if lead.tags is not empty %}<a class="eyebrow" href="{{ lead.tags[0].url }}">{{ lead.tags[0].name }}</a>{% endif %}
+                        <h3><a href="{{ lead.url }}">{{ lead.title }}</a></h3>
+                        <p>{{ lead.excerpt|excerpt(220) }}</p>
+                        <p class="meta"><time datetime="{{ lead.published_at }}">{{ lead.date }}</time></p>
+                    </div>
+                </article>
+                <ul class="feature-list">
+                    {% for post in featured_posts|slice(1, 4) %}
+                        <li>
+                            <a href="{{ post.url }}">
+                                <img src="{{ post.image }}" alt="" loading="lazy">
+                                <span><strong>{{ post.title }}</strong><small>{{ post.date }}</small></span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+    {% endif %}
+
+    <section aria-labelledby="latest-title">
+        <h2 id="latest-title" class="section-title">{{ pagination.page == 1 ? 'Latest posts' : 'Page ' ~ pagination.page }}</h2>
+        {% if posts is empty %}
+            <div class="empty">
+                <p>No posts yet.</p>
+                <a class="btn" href="/dashboard">Write the first one</a>
+            </div>
+        {% else %}
+            <div class="grid">
+                {% for post in posts %}
+                    {% include 'partials/post-card.twig' %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% include 'partials/pagination.twig' %}
+    </section>
+{% endblock %}

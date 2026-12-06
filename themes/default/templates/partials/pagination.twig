@@ -1,0 +1,8 @@
+{% import 'partials/icons.twig' as icons %}
+{% if pagination is defined and (pagination.previous or pagination.next) %}
+    <nav class="pagination" aria-label="Pagination">
+        {% if pagination.previous %}<a class="btn ghost" href="{{ pagination.previous }}" rel="prev">{{ icons.icon('arrow-left') }} Newer</a>{% else %}<span></span>{% endif %}
+        {% if pagination.pages is defined and pagination.pages > 1 %}<span class="muted">Page {{ pagination.page }} of {{ pagination.pages }}</span>{% endif %}
+        {% if pagination.next %}<a class="btn ghost" href="{{ pagination.next }}" rel="next">Older {{ icons.icon('arrow-right') }}</a>{% else %}<span></span>{% endif %}
+    </nav>
+{% endif %}

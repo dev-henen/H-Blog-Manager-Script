@@ -1,0 +1,37 @@
+{% include 'header.twig' %}
+
+
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<h1>Search result for: {{ query }}</h1>
+<br/>
+<br/>
+<div class="section">
+    <div{% if results is not empty %} style="display:none;"{% endif %}>
+        <span style="font-size: 1.2em;">{% if results is empty %}No match found{% endif %}</span>
+    </div>
+    <div class="posts">
+        {% for item in results %}
+        <article class="post">
+            <a href="read/{{ item.slug }}">
+                <div class="header-cover">
+                    <img src="{{ item.image }}" alt="{{ item.title }}" width="100"/>
+                </div>
+                <div class="main">
+                    <h3>{{ item.title }}</h3>
+                    <p>{{ item.excerpt }}</p>
+                    <b>View post <i class="fa fa-arrow-right"></i> </b>
+                </div>
+            </a>
+        </article>
+        {% endfor %}
+    </div>
+
+</div>
+
+
+{% include 'footer.twig' %}

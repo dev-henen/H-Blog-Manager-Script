@@ -1,0 +1,32 @@
+{% include 'header.twig' %}
+
+<br/>
+<br/>
+<br/>
+<br/>
+<br/>
+<main>
+    
+    <h1>Featured posts</h1>
+    <br/>
+    <br/>
+    <div class="featured-posts"{% if featured_posts is empty %} style="display:none;"{% endif %}>
+     {% for item in featured_posts %}
+     <a href="read/{{ item.slug }}">
+         <article>
+             <img src="{{ item.image }}" alt="{{ item.title }}" width="100"/>
+             <div class="content">
+                 <h4 class="title">{{ item.title }}</h4>
+             </div>
+         </article>
+     </a>
+     {% endfor %}
+     </div>
+
+    <br/>
+    <br/>
+
+</main>
+
+
+{% include 'footer.twig' %}

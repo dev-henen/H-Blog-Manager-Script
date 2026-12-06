@@ -1,0 +1,19 @@
+{% include 'header.twig' %}
+
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+
+    <main class="page-content">
+
+         {% for item in [page] %}
+        <div>
+            {{ item.content|raw }}
+        </div>
+        {% endfor %}
+        
+    </main>
+
+{% include 'footer.twig' %}

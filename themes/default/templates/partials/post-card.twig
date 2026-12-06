@@ -1,0 +1,14 @@
+{# One post in a grid. Expects `post` (list shape: title, url, image, excerpt, date, tags, ...). #}
+<article class="card">
+    <a class="card-media" href="{{ post.url }}" tabindex="-1" aria-hidden="true">
+        <img src="{{ post.image }}" alt="" loading="lazy" decoding="async">
+    </a>
+    <div class="card-body">
+        {% if post.tags is not empty %}
+            <a class="eyebrow" href="{{ post.tags[0].url }}">{{ post.tags[0].name }}</a>
+        {% endif %}
+        <h3 class="card-title"><a href="{{ post.url }}">{{ post.title }}</a></h3>
+        <p class="card-excerpt">{{ post.excerpt|excerpt(140) }}</p>
+        <p class="meta"><time datetime="{{ post.published_at }}">{{ post.date }}</time>{% if post.author.name %} · {{ post.author.name }}{% endif %}</p>
+    </div>
+</article>
