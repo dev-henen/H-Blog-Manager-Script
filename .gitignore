@@ -1,0 +1,24 @@
+# Dependencies (release zips include them; developers run `composer install`)
+/vendor/
+/node_modules/
+
+# Per-install configuration: contains database credentials and the app key
+/config/config.php
+
+# Runtime data
+/storage/*
+!/storage/.htaccess
+!/storage/README.md
+
+# Uploaded media from local testing (sample uploads that ship with the repo stay tracked)
+/uploads/[0-9][0-9][0-9][0-9]/
+
+# Build output
+/build/
+/dist/
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
