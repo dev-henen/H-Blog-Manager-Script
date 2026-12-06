@@ -10,9 +10,12 @@ export async function render(root, { params, query }) {
     return list(root, query);
 }
 
+const siteType = boot.site_type || { labels: { post: 'Post', posts: 'Posts' }, fields: [] };
+const L = siteType.labels;
+
 /* ---------------- List ---------------- */
 async function list(root, query) {
-    setHeader('Posts', '<a class="btn" href="/dashboard/posts/new" data-nav>New post</a>');
+    setHeader(L.posts, `<a class="btn" href="/dashboard/posts/new" data-nav>New ${esc(L.post.toLowerCase())}</a>`);
     const state = { q: query.get('q') || '', status: query.get('status') || '', tag: query.get('tag') || '', featured: query.get('featured') || '', order: 'newest', page: 1 };
     root.innerHTML = `
         <div class="panel">
@@ -56,7 +59,7 @@ async function list(root, query) {
         root.querySelector('[data-all]').checked = false;
         try {
             const res = await api('/posts', { query: { ...state, per_page: 25 } });
-            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No posts found. <a href="/dashboard/posts/new" data-nav>Write one</a>.</div></td></tr>`;
+            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No ${esc(L.posts.toLowerCase())} found. <a href="/dashboard/posts/new" data-nav>Add one</a>.</div></td></tr>`;
             root.querySelector('[data-pager]').replaceChildren(pager(res, (p) => { state.page = p; load(); }));
         } catch (err) { showError(err); }
     }
@@ -117,9 +120,48 @@ async function list(root, query) {
     load();
 }
 
+/* ---------------- Site-type fields ---------------- */
+function mediaThumbs(urls, accept) {
+    return urls.map((u, i) => `<span class="media-thumb">${accept === 'image' || /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(u)
+        ? `<img src="${esc(u)}" alt="">` : `<span class="small">${esc(u.split('/').pop())}</span>`}<button type="button" data-rm-media="${i}" aria-label="Remove">×</button></span>`).join('');
+}
+
+/** One input for a site-type field; named "fields.<key>" so server errors land next to it. */
+function fieldHtml(f, value) {
+    const name = `fields.${f.key}`;
+    const id = `fld-${f.key}`;
+    const req = f.required ? ' <small>(required)</small>' : '';
+    const help = f.help ? `<small class="help">${esc(f.help)}</small>` : '';
+    const v = value ?? '';
+    let input;
+    switch (f.type) {
+        case 'bool':
+            return `<div class="field"><label class="check-row"><input type="checkbox" id="${id}" name="${name}" ${value ? 'checked' : ''}> ${esc(f.label)}</label>${help}</div>`;
+        case 'textarea': input = `<textarea id="${id}" name="${name}" rows="4">${esc(v)}</textarea>`; break;
+        case 'list': input = `<textarea id="${id}" name="${name}" rows="5" placeholder="One per line">${esc(Array.isArray(v) ? v.join('\n') : v)}</textarea>`; break;
+        case 'number': input = `<input id="${id}" name="${name}" type="number" step="any" value="${esc(v)}"${f.min !== undefined ? ` min="${f.min}"` : ''}${f.max !== undefined ? ` max="${f.max}"` : ''}>`; break;
+        case 'url': input = `<input id="${id}" name="${name}" type="url" placeholder="https://…" value="${esc(v)}">`; break;
+        case 'date': input = `<input id="${id}" name="${name}" type="date" value="${esc(v)}">`; break;
+        case 'datetime': input = `<input id="${id}" name="${name}" type="datetime-local" value="${esc(v)}">`; break;
+        case 'select': input = `<select id="${id}" name="${name}"><option value="">—</option>${(f.options || []).map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; break;
+        case 'media':
+        case 'gallery': {
+            const urls = f.type === 'gallery' ? (Array.isArray(v) ? v : []) : (v ? [v] : []);
+            const stored = f.type === 'gallery' ? JSON.stringify(urls) : (urls[0] || '');
+            return `<div class="field" data-media-field="${esc(f.key)}"><label>${esc(f.label)}${req}</label>
+                <input type="hidden" name="${name}" value="${esc(stored)}">
+                <div class="media-thumbs" data-thumbs>${mediaThumbs(urls, f.accept)}</div>
+                <button type="button" class="btn ghost small" data-pick>${f.type === 'gallery' ? 'Add…' : 'Choose…'}</button>${help}</div>`;
+        }
+        default: input = `<input id="${id}" name="${name}" value="${esc(v)}" autocomplete="off">`;
+    }
+    return `<div class="field"><label for="${id}">${esc(f.label)}${req}</label>${input}${help}</div>`;
+}
+
 /* ---------------- Editor ---------------- */
 async function editor(root, id) {
-    setHeader(id ? 'Edit post' : 'New post');
+    const typeFields = siteType.fields || [];
+    setHeader(id ? `Edit ${siteType.labels.post.toLowerCase()}` : `New ${siteType.labels.post.toLowerCase()}`);
     let post = { title: '', slug: '', editor_content: '', excerpt: '', image: '', status: 'draft', tags: [], meta_description: '', featured: false, notify_subscribers: false, published_at_local: '' };
     if (id) {
         root.innerHTML = '<div class="loading">Loading…</div>';
@@ -127,11 +169,13 @@ async function editor(root, id) {
     }
     const draftKey = `penrook-draft-${id || 'new'}`;
     let dirty = false;
+    const fieldValues = { ...(post.fields || {}) };
+    if (!id) typeFields.forEach((f) => { if (f.default !== undefined) fieldValues[f.key] = f.default; });
 
     root.innerHTML = `
         <form class="post-editor" novalidate>
             <div class="post-main">
-                <div class="field"><input name="title" class="title-input" placeholder="Post title" maxlength="255" value="${esc(post.title)}" aria-label="Title" autocomplete="off"></div>
+                <div class="field"><input name="title" class="title-input" placeholder="${esc(siteType.labels.post)} title" maxlength="255" value="${esc(post.title)}" aria-label="Title" autocomplete="off"></div>
                 <div class="field" data-editor></div>
             </div>
             <aside class="post-side">
@@ -152,6 +196,10 @@ async function editor(root, id) {
                     </div>
                     <p class="muted small" data-saved>${id ? 'Last saved ' + esc(timeAgo(post.updated_at)) : 'Not saved yet'}</p>
                 </section>
+                ${typeFields.length ? `<section class="panel" data-details>
+                    <h3>${esc(siteType.labels.post)} details</h3>
+                    ${typeFields.map((f) => fieldHtml(f, fieldValues[f.key])).join('')}
+                </section>` : ''}
                 <section class="panel">
                     <h3>Featured image</h3>
                     <div class="cover" data-cover>${post.image ? `<img src="${esc(post.image)}" alt="">` : '<span class="muted small">Uses the first image in the post if empty.</span>'}</div>
@@ -211,6 +259,37 @@ async function editor(root, id) {
     });
     root.querySelector('[data-clear-cover]').addEventListener('click', () => { form.image.value = ''; cover.innerHTML = '<span class="muted small">Uses the first image in the post if empty.</span>'; markDirty(); });
 
+    // Site-type media/gallery fields
+    const details = root.querySelector('[data-details]');
+    details?.addEventListener('click', async (e) => {
+        const box = e.target.closest('[data-media-field]');
+        if (!box) return;
+        const f = typeFields.find((x) => x.key === box.dataset.mediaField);
+        const hidden = box.querySelector('input[type=hidden]');
+        const urls = f.type === 'gallery' ? JSON.parse(hidden.value || '[]') : (hidden.value ? [hidden.value] : []);
+        if (e.target.closest('[data-pick]')) {
+            const m = await pickMedia({ type: f.accept === 'any' ? '' : f.accept });
+            if (!m) return;
+            if (f.type === 'gallery') urls.push(m.url); else urls.splice(0, urls.length, m.url);
+        } else if (e.target.closest('[data-rm-media]')) {
+            urls.splice(Number(e.target.closest('[data-rm-media]').dataset.rmMedia), 1);
+        } else return;
+        hidden.value = f.type === 'gallery' ? JSON.stringify(urls) : (urls[0] || '');
+        box.querySelector('[data-thumbs]').innerHTML = mediaThumbs(urls, f.accept);
+        markDirty();
+    });
+    function collectFields() {
+        const out = {};
+        typeFields.forEach((f) => {
+            const el = form.elements[`fields.${f.key}`];
+            if (!el) return;
+            if (f.type === 'bool') out[f.key] = el.checked;
+            else if (f.type === 'gallery') out[f.key] = JSON.parse(el.value || '[]');
+            else out[f.key] = el.value;
+        });
+        return out;
+    }
+
     const metaCount = root.querySelector('[data-meta-count]');
     const syncMeta = () => { metaCount.textContent = `(${form.meta_description.value.length}/160 ideal)`; };
     form.meta_description.addEventListener('input', syncMeta); syncMeta();
@@ -257,6 +336,7 @@ async function editor(root, id) {
             notify_subscribers: form.notify_subscribers.checked,
         };
         if (form.featured) body.featured = form.featured.checked;
+        if (typeFields.length) body.fields = collectFields();
         try {
             const res = id ? await api(`/posts/${id}`, { method: 'PUT', body }) : await api('/posts', { method: 'POST', body });
             dirty = false;

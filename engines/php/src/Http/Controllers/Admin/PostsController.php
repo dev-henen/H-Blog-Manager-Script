@@ -45,6 +45,7 @@ final class PostsController extends AdminController
         $post['published_at_local'] = $this->toLocal($post['published_at']);
         // The editor edits Markdown; 1.x posts have only HTML, which is valid Markdown input.
         $post['editor_content'] = $post['content_md'] ?? $post['content'];
+        $post['fields'] = (object) PostService::decodeFields($post['fields'] ?? null);
         return $this->ok(['post' => $post]);
     }
 
@@ -58,6 +59,7 @@ final class PostsController extends AdminController
     {
         $post = $this->app->get(PostService::class)->save($request->json(), $this->id($request));
         $post['published_at_local'] = $this->toLocal($post['published_at']);
+        $post['fields'] = (object) PostService::decodeFields($post['fields'] ?? null);
         return $this->ok(['post' => $post, 'message' => $this->savedMessage($post)]);
     }
 

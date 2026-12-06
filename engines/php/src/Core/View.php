@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\Repositories\PageRepository;
+use App\Services\SiteTypes;
 use App\Support\Str;
 use Twig\Environment;
 use Twig\Extension\CoreExtension;
@@ -208,6 +209,7 @@ final class View
             (array) $s->get('social.links', []),
             fn ($l) => is_array($l) && !empty($l['url'])
         ));
+        $siteType = $this->app->get(SiteTypes::class)->current();
         return $this->shared = [
             'site' => [
                 'name' => (string) $s->get('site.name'),
@@ -219,7 +221,10 @@ final class View
                 'cookie_notice' => (bool) $s->get('site.cookie_notice', true),
                 'newsletter' => (bool) $s->get('newsletter.enabled', true),
                 'noindex' => (bool) $s->get('seo.noindex', false),
+                'type' => $siteType['slug'],
             ],
+            // Active site type: labels and field definitions (key, label, type, options…).
+            'site_type' => array_diff_key($siteType, ['pages' => true]),
             'menu_pages' => $this->app->get(PageRepository::class)->menu(),
             'social_links' => $social,
             'theme' => ['name' => $this->activeTheme(), 'url' => '/themes/' . $this->activeTheme()],

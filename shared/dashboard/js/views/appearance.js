@@ -30,10 +30,14 @@ export async function render(root) {
     async function loadThemes() {
         try {
             const { items } = await api('/themes');
+            // Themes made for the current site type first (declared by the theme or recommended by the type).
+            const type = boot.site_type || { slug: 'blog', name: 'Blog', recommended_themes: [] };
+            const suits = (t) => (t.site_types || []).includes(type.slug) || (type.recommended_themes || []).includes(t.slug);
+            items.sort((x, y) => (y.active - x.active) || (suits(y) - suits(x)));
             grid.innerHTML = items.map((t) => html`<article class="theme-card ${t.active ? 'active' : ''}">
                 <div class="theme-shot">${t.screenshot ? html`<img src="${t.screenshot}" alt="" loading="lazy">` : html`<span>${t.name}</span>`}</div>
                 <div class="theme-body">
-                    <h3>${t.name} ${t.active ? html`<span class="badge green">active</span>` : ''} ${t.legacy ? html`<span class="badge">converted</span>` : ''}</h3>
+                    <h3>${t.name} ${t.active ? html`<span class="badge green">active</span>` : ''} ${t.legacy ? html`<span class="badge">converted</span>` : ''} ${suits(t) ? html`<span class="badge blue" title="Suits your site type">${type.name}</span>` : ''}</h3>
                     <p class="muted small">${t.description || ''} ${t.version ? html`· v${t.version}` : ''}</p>
                     <div class="row-actions">
                         ${t.active ? '' : html`<button class="btn small" data-activate="${t.slug}">Activate</button>`}

@@ -15,6 +15,7 @@
                 <h1 class="title" style="font-size:2em;">{{ item.title }}</h1>
                 <h2 class="date" style="font-size: 1.1em;"><time>Posted on {{ item.date }}</time></h2>
                 <hr/>
+                {% include 'partials/post-fields.twig' with {post: item} %}
                 <p class="text"style="line-height:30px;">{{ item.content|raw }}</p>
                 <br/>
                 <br/>

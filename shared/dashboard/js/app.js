@@ -22,7 +22,7 @@ export const icon = (name, size = 18) =>
 /** Sections: path prefix, label, icon, module, required ability. */
 const SECTIONS = [
     { path: '', label: 'Overview', icon: 'home', module: 'overview', ability: 'access_dashboard' },
-    { path: 'posts', label: 'Posts', icon: 'posts', module: 'posts', ability: 'publish_posts' },
+    { path: 'posts', label: boot.site_type?.labels?.posts || 'Posts', icon: 'posts', module: 'posts', ability: 'publish_posts' },
     { path: 'pages', label: 'Pages', icon: 'pages', module: 'pages', ability: 'manage_pages' },
     { path: 'media', label: 'Media', icon: 'media', module: 'media', ability: 'upload_media' },
     { path: 'subscribers', label: 'Subscribers', icon: 'subscribers', module: 'subscribers', ability: 'manage_subscribers' },
@@ -51,7 +51,7 @@ function layout() {
             </a>
             <nav class="nav" aria-label="Dashboard">
                 ${SECTIONS.filter((s) => !s.hidden && can(s.ability)).map((s) => `
-                    <a href="/dashboard${s.path ? '/' + s.path : ''}" data-nav data-section="${s.path}">${icon(s.icon)}<span>${s.label}</span>
+                    <a href="/dashboard${s.path ? '/' + s.path : ''}" data-nav data-section="${s.path}">${icon(s.icon)}<span>${esc(s.label)}</span>
                     ${s.path === 'system' && boot.update_available ? '<span class="dot" title="Update available"></span>' : ''}</a>`).join('')}
             </nav>
             <div class="sidebar-foot">

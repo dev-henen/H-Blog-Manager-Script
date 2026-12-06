@@ -10,6 +10,7 @@ use App\Core\Response;
 use App\Repositories\ActivityRepository;
 use App\Repositories\SettingsRepository;
 use App\Services\Mailer;
+use App\Services\SiteTypes;
 
 final class SettingsController extends AdminController
 {
@@ -76,6 +77,25 @@ final class SettingsController extends AdminController
         $this->app->cache()->flush();
         $this->app->get(ActivityRepository::class)->log('settings.update', implode(', ', array_keys($clean)));
         return $this->ok(['message' => 'Settings saved']);
+    }
+
+    public function siteTypes(): Response
+    {
+        $this->authorize('manage_settings');
+        $types = $this->app->get(SiteTypes::class);
+        return $this->ok(['items' => $types->summaries(), 'current' => $types->current()['slug']]);
+    }
+
+    /** Switch the site type; optionally create its starter pages. */
+    public function applySiteType(Request $request): Response
+    {
+        $this->authorize('manage_settings');
+        $result = $this->app->get(SiteTypes::class)->apply($request->string('type'), $request->bool('create_pages', true));
+        $message = 'Site type set to ' . $result['type']['name'];
+        if ($result['created'] !== []) {
+            $message .= '; added pages: ' . implode(', ', $result['created']);
+        }
+        return $this->ok(['message' => $message, 'type' => $result['type']['slug'], 'created' => $result['created']]);
     }
 
     public function testEmail(Request $request): Response

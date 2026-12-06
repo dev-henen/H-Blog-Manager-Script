@@ -1,7 +1,7 @@
 # Penrook rewrite — continuity notes
 
 Handoff for the next working session. Branch: `penrook-v2` (pushed to GitHub, `main` untouched).
-Last updated: 2026-12-06.
+Last updated: 2026-12-06 (site types wired in).
 
 ## What Penrook is
 
@@ -47,12 +47,35 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 
 ## Tests (all passing at last run)
 
-- `bash <scratchpad>/api-test.sh` — 49 end-to-end dashboard API checks (env `B=` for base URL). Passes on MySQL, PostgreSQL, PostgreSQL+Redis.
-- `node <scratchpad>/ui-test.js` — headless Chrome (puppeteer-core in `%TEMP%\penrook_icons\node_modules`):
+- `bash tests/api-test.sh` — 61 end-to-end dashboard API checks incl. site types (env `B=` base URL, `EMAIL=`, `PW=`). Needs `php` on PATH (`export PATH=/c/xampp/php:$PATH`). Passes on MySQL and PostgreSQL.
+- `node tests/ui-test.js` — headless Chrome (puppeteer-core in `%TEMP%\penrook_icons\node_modules`):
   logs in, opens every dashboard section, fails on console/page/network errors, saves screenshots.
-  Env: `B`, `OUT`, `SCHEME=light|dark`, `PAGES`, `PUBLIC=0`.
+  Env: `B`, `OUT`, `EMAIL`, `PW`, `SCHEME=light|dark`, `PAGES`, `PUBLIC=0`. Submits login with Enter (theme login buttons differ).
 - `php engines/php/bin/penrook theme:lint themes/<name>`; JS syntax: copy to .mjs and `node --check`.
 - Copies of these scripts are in `tests/` (api-test.sh, ui-test.js, gen-site-types.php). ui-test.js expects puppeteer-core: `npm i puppeteer-core` and adjust its require path.
+
+- Fresh-install test copy: `%TEMP%penrook-fresh` (installed via the web installer as a **Recipes** site, Lumen theme) on :8002 with
+  pdo_pgsql, DB `penrook_fresh` in Docker Postgres, login `admin@example.com` / `Penrook2026!`. Re-sync code with `cp -r` before testing.
+- After a reboot: start XAMPP MariaDB (`C:/xampp/mysql/bin/mysqld.exe --defaults-file=C:/xampp/mysql/bin/my.ini --standalone`),
+  Docker Desktop, then `docker compose -f docker/compose.test.yml up -d`, then the dev server(s).
+
+## Site types (how they work)
+
+- Definitions: `shared/site-types/*.json` (20). Loaded and normalised by `Services/SiteTypes`; plugins can change them with the `site_types` filter.
+  Active type = setting `site.type` (default `blog`). Field types: text, textarea, number(min/max), url, date, datetime (site-local `YYYY-MM-DDTHH:MM`),
+  select(options), list, bool, media(accept image|video|audio|any), gallery. `required` is enforced except on drafts.
+- Storage: `posts.fields` JSON (migration 000004). On save, values for the active type's keys are replaced; keys from other types are **kept**
+  so switching types never loses data. Empty values are dropped.
+- Exposed as: `post.fields` (Presenter, array in Twig, `{}` object in the public API), `site.type` + `site_type` (labels, fields) in theme
+  context, `type` in `/api/v1/site`, `boot.site_type` in the dashboard.
+- Dashboard: nav/headers/buttons use the type's labels; editor sidebar "<Label> details" panel (inputs named `fields.<key>` so 422 errors land
+  next to them); Settings → General picker (`GET /site-types`, `POST /site-types/apply {type, create_pages}`, then reloads);
+  Appearance sorts themes suited to the type first with a badge.
+- Installer: "What kind of site?" + "Starting theme" selects; starter pages come from the type (+ Privacy Policy).
+- Themes: `themes/default/templates/partials/post-fields.twig` renders the details (Twig.js-safe); included by all four bundled themes
+  (others fall back to it via the default theme path). CSS appended to each theme's stylesheet.
+- Not done / ideas: type-specific listing pages (e.g. upcoming events sorted by `starts_at`), filtering posts by field in the API,
+  JSON-LD (Recipe, Event, JobPosting) from fields.
 
 ## Decisions already made by the user
 
@@ -60,7 +83,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
   at the end, then update the git remote (user approved me doing it). `Updater::DEFAULT_REPO` already says `dev-henen/penrook`.
 - Twig templates (replacing .tpl); `.penrook` single-file theme bundles; AI theme kit.
 - Own Markdown editor (no Jodit/medium-editor). Content stored as `content_md` + rendered `content`.
-- Engines architecture; Node engine is a **later milestone** — keep themes to Twig.js-compatible features, logic behind the API.
+- Engines architecture; Node engine is a **later milestone** and must be written in **TypeScript** — keep themes to Twig.js-compatible features, logic behind the API.
 - PostgreSQL + Redis now; **MongoDB later** (add repository bindings so it can slot in).
 - Logo colours: navy `#0d1426`, blue `#3a6ff0`/`#4a8dff`, cyan `#16d8f5`.
 - Commits: no `Co-Authored-By` lines. Commit milestones often and push.
@@ -68,14 +91,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 
 ## Backlog (in rough priority order)
 
-1. **Site types (data done, wiring not started)**
-   - Migration `2026_01_01_000004_add_post_fields.sql` for mysql (`ALTER TABLE posts ADD COLUMN fields MEDIUMTEXT NULL`) and pgsql (`TEXT`).
-   - `Services/SiteTypes`: list/get/current (`site.type` setting, default `blog`), validate fields by type
-     (text, textarea, number(min/max), url, date, datetime, select(options), list, bool, media, gallery), `apply()` creates missing pages.
-   - `PostService::save` accepts `fields`; `Presenter::post` exposes `fields`; site/theme context gets `site.type` and `site_type`.
-   - Dashboard: boot payload includes current type; post editor sidebar "Details" panel renders the fields; Settings → General site-type picker; Appearance filters/labels themes by `site_types`.
-   - Installer: site-type picker + starting theme picker (Default preselected).
-   - Use the type's labels (e.g. "Recipes") in the dashboard nav/buttons.
+1. ~~Site types~~ **done 2026-12-06** — see "Site types (how they work)" above. **Next: item 2.**
 2. **AI theme kit**: write `docs/penrook-theme-kit.md` (endpoint `/dashboard/api/themes/ai-kit` returns 500 until it exists).
    Placeholders `{{SITE_NAME}}`, `{{VERSION}}`, `{{DEFAULT_THEME_BUNDLE}}`. Include the full template contract, site-type fields, `.penrook` format rules, Twig.js-safe subset.
 3. **Efficiency tools**: image optimisation on upload (GD/Imagick optional — XAMPP lacks GD by default; resize + WebP), cache warm-up after flush,

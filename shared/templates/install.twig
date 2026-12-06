@@ -69,6 +69,27 @@
         {% if errors.site_name is defined %}<div class="err">{{ errors.site_name }}</div>{% endif %}
         <label for="site_description">Tagline</label>
         <input id="site_description" name="site_description" value="{{ values.site_description }}">
+        <div class="row">
+            <div>
+                <label for="site_type">What kind of site?</label>
+                <select id="site_type" name="site_type">
+                    {% for t in site_types %}
+                        <option value="{{ t.slug }}" {{ values.site_type == t.slug ? 'selected' }} data-themes="{{ t.recommended_themes|join(',') }}" title="{{ t.description }}">{{ t.icon }} {{ t.name }}</option>
+                    {% endfor %}
+                </select>
+                {% if errors.site_type is defined %}<div class="err">{{ errors.site_type }}</div>{% endif %}
+            </div>
+            <div>
+                <label for="theme">Starting theme</label>
+                <select id="theme" name="theme">
+                    {% for slug, name in themes %}
+                        <option value="{{ slug }}" {{ values.theme == slug ? 'selected' }}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+                {% if errors.theme is defined %}<div class="err">{{ errors.theme }}</div>{% endif %}
+            </div>
+        </div>
+        <small id="site_type_help">Adds fields that suit your content (for example prep time for recipes, dates for events) and starter pages. You can change both later.</small>
 
         <h2>4 · Admin account</h2>
         <label for="admin_name">Your name</label>

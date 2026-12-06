@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\StatsRepository;
 use App\Services\Scheduler;
+use App\Services\SiteTypes;
 use App\Services\Updater;
 
 final class DashboardController extends AdminController
@@ -32,6 +33,7 @@ final class DashboardController extends AdminController
                     'url' => rtrim($this->app->url('/'), '/'),
                     'timezone' => $this->app->setting('site.timezone'),
                 ],
+                'site_type' => array_diff_key($this->app->get(SiteTypes::class)->current(), ['pages' => true]),
                 'version' => Application::VERSION,
                 'update_available' => $auth->can('manage_updates') ? $this->app->get(Updater::class)->status()['available'] : false,
             ],

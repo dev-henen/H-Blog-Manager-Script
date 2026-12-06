@@ -162,6 +162,13 @@ a.stat:hover { border-color: var(--accent); }
 .title-input:focus { outline: none; border-bottom: 2px solid var(--accent); border-radius: 0; }
 .cover { min-height: 60px; display: grid; place-items: center; background: var(--surface-2); border-radius: 8px; overflow: hidden; }
 .cover img { width: 100%; display: block; }
+/* Site-type media/gallery fields */
+.media-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.media-thumbs:empty { display: none; }
+.media-thumb { position: relative; width: 64px; height: 64px; border-radius: 6px; overflow: hidden; background: var(--surface-2); display: grid; place-items: center; border: 1px solid var(--line); }
+.media-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.media-thumb .small { padding: 4px; word-break: break-all; text-align: center; }
+.media-thumb button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: rgb(0 0 0 / .6); color: #fff; cursor: pointer; line-height: 1; }
 .tag-input { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .tag-input input { border: 0; padding: 4px; flex: 1; min-width: 90px; width: auto; }
 .tag-input input:focus { outline: none; }
@@ -252,3 +259,14 @@ dialog.modal::backdrop { background: rgb(15 14 12 / .45); }
 .toast.error { background: var(--danger); color: #fff; } .toast.info { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
 .toast.out { opacity: 0; transform: translateY(6px); transition: .25s; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+
+/* Settings → General: site type picker */
+.site-types { margin-bottom: 16px; }
+.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+.type-card { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.type-card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.type-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.type-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); cursor: default; }
+.type-icon { font-size: 22px; line-height: 1; }
+.type-fields { color: var(--accent); font-size: 12px; }
+.type-current { color: var(--accent); }

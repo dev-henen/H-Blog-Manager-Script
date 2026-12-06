@@ -16,7 +16,7 @@ req() { # method path [json]
 }
 
 curl -s -c $J -b $J -o /dev/null "$B/login"
-code=$(curl -s -c $J -b $J -o /dev/null -w "%{http_code}" -H "Origin: $B" --data-urlencode "email=admin@webmaster.com" --data-urlencode "password=${PW:-Penrook2026!}" --data "login=1" "$B/login")
+code=$(curl -s -c $J -b $J -o /dev/null -w "%{http_code}" -H "Origin: $B" --data-urlencode "email=${EMAIL:-admin@webmaster.com}" --data-urlencode "password=${PW:-Penrook2026!}" --data "login=1" "$B/login")
 check "login redirect" 302 "$code"
 SHELL_HTML=$(curl -s -b $J -c $J "$B/dashboard")
 CSRF=$(echo "$SHELL_HTML" | grep -o 'name="csrf-token" content="[^"]*"' | sed 's/.*content="//; s/"$//')
@@ -67,6 +67,28 @@ req GET /settings; check "GET /settings" 200 "$CODE" "$BODY"
 req PUT /settings '{"site.posts_per_page":12,"social.links":[{"name":"github","url":"https://github.com/dev-henen"}]}'; check "save settings" 200 "$CODE" "$BODY"
 req PUT /settings '{"site.posts_per_page":9999}'; check "settings validation" 422 "$CODE" "$BODY"
 req GET /themes; check "GET /themes" 200 "$CODE" "$BODY"
+
+# Site types: switch to recipes, save structured fields, read them back, switch back.
+req GET /site-types; check "GET /site-types" 200 "$CODE" "$BODY"
+ORIG_TYPE=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo $d["current"] ?? "blog";')
+req POST /site-types/apply '{"type":"nope"}'; check "unknown site type" 422 "$CODE" "$BODY"
+req POST /site-types/apply '{"type":"recipes","create_pages":false}'; check "apply recipes type" 200 "$CODE" "$BODY"
+req POST /posts '{"title":"Field test","content":"Soup","status":"published","fields":{"difficulty":"Impossible"}}'; check "invalid select field" 422 "$CODE" "$BODY"
+echo "$BODY" | grep -q 'fields.difficulty' && check "field error keyed" ok ok || check "field error keyed" ok no "$BODY"
+req POST /posts '{"title":"Field test","content":"Soup","status":"published","fields":{"prep_time":"15","difficulty":"Easy","ingredients":"2 cups water\n1 onion","bogus":"x"}}'
+check "create post with fields" 201 "$CODE" "$BODY"
+FID=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo $d["post"]["id"] ?? "";')
+req GET "/posts/$FID"
+echo "$BODY" | php -r '$f=json_decode(stream_get_contents(STDIN),true)["post"]["fields"]; exit(($f["prep_time"]===15 && $f["ingredients"]===["2 cups water","1 onion"] && !isset($f["bogus"])) ? 0 : 1);' \
+  && check "fields stored + cleaned" ok ok || check "fields stored + cleaned" ok no "$BODY"
+apij=$(curl -s "$B/api/v1/posts/field-test")
+echo "$apij" | grep -q '"difficulty":"Easy"' && check "fields in public API" ok ok || check "fields in public API" ok no "$apij"
+curl -s "$B/api/v1/site" | grep -q '"slug":"recipes"' && check "site type in /api/v1/site" ok ok || check "site type in /api/v1/site" ok no
+req PUT "/posts/$FID" '{"title":"Field test","content":"Soup","status":"published","fields":{"servings":4}}'
+req GET "/posts/$FID"
+echo "$BODY" | grep -q '"servings":4' && ! echo "$BODY" | grep -q '"prep_time"' && check "fields replaced for active type" ok ok || check "fields replaced for active type" ok no "$BODY"
+req DELETE "/posts/$FID"; check "delete field post" 200 "$CODE" "$BODY"
+req POST /site-types/apply "{\"type\":\"$ORIG_TYPE\",\"create_pages\":false}"; check "restore site type" 200 "$CODE" "$BODY"
 code=$(curl -s -b $J -o /tmp/theme.penrook -w "%{http_code}" "${H[@]}" "$B/dashboard/api/themes/metro/export"); check "export theme .penrook" 200 "$code"
 req POST /themes '{"bundle":"PENROOK-THEME 1\nname: Broken AI\n\n@@@ FILE templates/home.twig @@@\n{% if %}\n@@@ END @@@\n"}'; check "reject broken AI theme" 422 "$CODE" "$BODY"
 req POST /themes '{"bundle":"PENROOK-THEME 1\nname: Tiny AI\n\n@@@ FILE templates/home.twig @@@\n<h1>{{ site.name }}</h1>{% for post in posts %}<a href=\"{{ post.url }}\">{{ post.title }}</a>{% endfor %}\n@@@ FILE css/x.css @@@\nbody{}\n@@@ FILE evil.php @@@\n<?php echo 1;\n@@@ END @@@\n"}'; check "install AI theme" 201 "$CODE" "$BODY"

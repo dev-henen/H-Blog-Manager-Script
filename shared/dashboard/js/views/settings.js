@@ -1,5 +1,5 @@
 /* Settings: tabbed form generated from a field list. */
-import { api, html, esc, toast, showError, formData } from '../ui.js';
+import { api, html, esc, toast, showError, formData, modal } from '../ui.js';
 import { setHeader } from '../app.js';
 
 const TABS = {
@@ -46,6 +46,43 @@ const TABS = {
         ['updates.prerelease', 'Include pre-releases', 'bool'],
     ], extra: 'cron' },
 };
+
+/** "What kind of site is this?" — switches the site type (fields, labels, starter pages). */
+async function siteTypePicker(root, before) {
+    const box = document.createElement('section');
+    box.className = 'panel site-types';
+    box.innerHTML = '<div class="loading">Loading site types…</div>';
+    before.before(box);
+    let data;
+    try { data = await api('/site-types'); } catch (err) { box.remove(); showError(err); return; }
+    const draw = () => {
+        const cur = data.items.find((t) => t.slug === data.current);
+        box.innerHTML = html`<h3>Site type${cur ? html`: <span class="type-current">${cur.icon} ${cur.name}</span>` : ''}</h3>
+            <p class="muted small">Adds fields that suit your content (for example prep time for recipes, price for real estate) and renames posts in the dashboard. Switching never deletes data: fields from other types are kept and come back if you switch again.</p>
+            <div class="type-grid" role="radiogroup" aria-label="Site type">${data.items.map((t) => html`<button type="button" role="radio" aria-checked="${t.slug === data.current}" class="type-card ${t.slug === data.current ? 'on' : ''}" data-type="${t.slug}">
+                <span class="type-icon" aria-hidden="true">${t.icon}</span><strong>${t.name}</strong>
+                <small class="muted">${t.description}</small>
+                ${t.fields.length ? html`<small class="type-fields">${t.fields.slice(0, 4).join(' · ')}${t.fields.length > 4 ? ' …' : ''}</small>` : ''}
+            </button>`)}</div>`.value;
+    };
+    draw();
+    box.addEventListener('click', async (e) => {
+        const card = e.target.closest('[data-type]');
+        if (!card || card.dataset.type === data.current) return;
+        const t = data.items.find((x) => x.slug === card.dataset.type);
+        const choice = await modal({
+            title: `Switch to ${t.name}?`,
+            body: html`<p>${t.description}</p><p class="muted small">The dashboard will reload. Starter pages that don't exist yet can be added for you (you can edit or delete them later).</p>`,
+            actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: 'Switch only', value: 'switch', class: 'ghost' }, { label: 'Switch and add pages', value: 'pages' }],
+        });
+        if (choice !== 'switch' && choice !== 'pages') return;
+        try {
+            const r = await api('/site-types/apply', { method: 'POST', body: { type: t.slug, create_pages: choice === 'pages' } });
+            toast(r.message);
+            setTimeout(() => location.reload(), 900); // labels and fields come from the boot payload
+        } catch (err) { showError(err); }
+    });
+}
 
 export async function render(root, { params }) {
     setHeader('Settings');
@@ -98,6 +135,8 @@ export async function render(root, { params }) {
     }).join('') + `<div class="row-actions"><button class="btn" type="submit">Save changes</button>${def.extra === 'test-email' ? '<button type="button" class="btn ghost" data-test>Send a test email</button>' : ''}</div>`
         + (def.extra === 'cron' ? html`<div class="callout"><strong>Background jobs.</strong> Scheduled posts and newsletters are sent automatically while people use the site. For exact timing, add a cron job that runs every 5 minutes:
             <pre class="code-block">curl -s ${data.cron_url} > /dev/null</pre>or on the command line: <code>php engines/php/bin/penrook cron</code></div>`.value : '');
+
+    if (tab === 'general') siteTypePicker(root, form);
 
     const syncGroups = () => {
         const smtp = form.querySelector('[name="mail.transport"]')?.value === 'smtp';

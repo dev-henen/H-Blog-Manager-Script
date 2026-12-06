@@ -35,6 +35,7 @@ final class Installer
         $values = [
             'db_driver' => 'mysql', 'db_host' => '127.0.0.1', 'db_port' => '', 'db_name' => '', 'db_user' => '', 'db_pass' => '',
             'site_name' => 'My Blog', 'site_description' => 'Thoughts, stories and ideas.',
+            'site_type' => SiteTypes::DEFAULT, 'theme' => 'default',
             'admin_name' => '', 'admin_email' => '', 'admin_password' => '',
         ];
         $errors = [];
@@ -73,6 +74,8 @@ final class Installer
             'ready' => $ready,
             'values' => $values,
             'errors' => $errors,
+            'site_types' => $this->app->get(SiteTypes::class)->summaries(),
+            'themes' => $this->themes(),
         ], $errors !== [] ? 422 : 200);
     }
 
@@ -113,6 +116,12 @@ final class Installer
         }
         if ($v['site_name'] === '') {
             $e['site_name'] = 'Required';
+        }
+        if ($this->app->get(SiteTypes::class)->get($v['site_type']) === null) {
+            $e['site_type'] = 'Choose a site type';
+        }
+        if (!array_key_exists($v['theme'], $this->themes())) {
+            $e['theme'] = 'Choose a theme';
         }
         if ($v['admin_name'] === '') {
             $e['admin_name'] = 'Required';
@@ -175,7 +184,11 @@ final class Installer
             'mail.from_address' => $current['mail.from_address'] ?: '',
             'updates.repo' => Updater::DEFAULT_REPO,
             'updates.mode' => 'manual',
+            'site.type' => $v['site_type'],
         ];
+        if (!$upgraded) {
+            $toSave['theme.active'] = $v['theme'];
+        }
         if (!$upgraded || $current['site.name'] === \App\Repositories\SettingsRepository::DEFAULTS['site.name']) {
             $toSave['site.name'] = $v['site_name'];
             $toSave['site.description'] = $v['site_description'];
@@ -183,7 +196,7 @@ final class Installer
         $settings->setMany($toSave);
 
         if (!$upgraded && (int) $db->value('SELECT COUNT(*) FROM pages') === 0) {
-            $this->seedContent($v['site_name']);
+            $this->seedContent($v['site_name'], $v['site_type']);
         }
 
         $this->writeConfig($config);
@@ -216,17 +229,34 @@ final class Installer
         }
     }
 
-    private function seedContent(string $siteName): void
+    /** Installed themes for the picker: slug => name (read from disk; settings don't exist yet). @return array<string, string> */
+    private function themes(): array
+    {
+        $out = [];
+        foreach (glob($this->app->path('themes/*/templates'), GLOB_ONLYDIR) ?: [] as $dir) {
+            $slug = basename(dirname($dir));
+            $meta = json_decode((string) @file_get_contents(dirname($dir) . '/theme.json'), true);
+            $out[$slug] = (string) ((is_array($meta) ? $meta['name'] ?? null : null) ?? ucfirst($slug));
+        }
+        uksort($out, fn ($a, $b) => [$a !== 'default', $a] <=> [$b !== 'default', $b]);
+        return $out;
+    }
+
+    private function seedContent(string $siteName, string $siteType = SiteTypes::DEFAULT): void
     {
         $md = $this->app->get(Markdown::class);
         $page = fn (string $text) => ['content_md' => $text, 'content' => $md->toHtml($text)];
         $pages = $this->app->get(\App\Repositories\PageRepository::class);
-        $name = str_replace(['*', '_', '#'], '', $siteName);
-        $pages->create(['title' => 'About', 'slug' => 'about', 'is_system' => 1, 'menu_order' => 0]
-            + $page("## About $name\n\nTell your readers who you are and what this site is about. Edit this page in **Dashboard → Pages**."));
-        $pages->create(['title' => 'Contact', 'slug' => 'contact', 'is_system' => 1, 'menu_order' => 1]
-            + $page("## Get in touch\n\nAdd your email address or social links here."));
-        $pages->create(['title' => 'Privacy Policy', 'slug' => 'privacy-policy', 'is_system' => 1, 'menu_order' => 2, 'show_in_menu' => 0]
+        // Starter pages come from the site type (About, Contact, Menu, Services…).
+        $siteTypes = $this->app->get(SiteTypes::class);
+        $type = $siteTypes->get($siteType) ?? $siteTypes->current();
+        $order = 0;
+        foreach ($type['pages'] as $p) {
+            if ($p['slug'] !== 'privacy-policy') {
+                $pages->create(['title' => $p['title'], 'slug' => $p['slug'], 'is_system' => 1, 'menu_order' => $order++] + $page($p['content']));
+            }
+        }
+        $pages->create(['title' => 'Privacy Policy', 'slug' => 'privacy-policy', 'is_system' => 1, 'menu_order' => $order, 'show_in_menu' => 0]
             + $page("## Privacy Policy\n\nDescribe what data you collect (for example newsletter emails) and how you use it."));
 
         $this->app->get(\App\Repositories\PostRepository::class)->create([

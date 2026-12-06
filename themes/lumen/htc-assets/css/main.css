@@ -1228,3 +1228,13 @@ blockquote {
 .cookies p {
     font-size: 0.9em;
 }
+/* Penrook site-type details (partials/post-fields.twig from the default theme) */
+.post-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 20px; margin: 0 0 24px; padding: 14px 18px; border: 1px solid rgba(127, 127, 127, .25); border-radius: 10px; }
+.post-field dt { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .65; margin-bottom: 2px; }
+.post-field dd { margin: 0; overflow-wrap: anywhere; }
+.post-field ul { margin: 4px 0 0; padding-left: 18px; }
+.post-field:has(ul), .post-field:has(video), .post-field:has(img), .post-field:has(audio) { grid-column: 1 / -1; }
+.post-field img, .post-field video { max-width: 100%; border-radius: 8px; }
+.post-field audio { width: 100%; }
+.post-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 0 0 24px; }
+.post-gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; }

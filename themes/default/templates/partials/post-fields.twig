@@ -1,0 +1,45 @@
+{#
+  Site-type details for a post (prep time, venue, price…), rendered from the
+  active type's field definitions. Any theme can include it, since themes fall
+  back to the default theme's templates:
+      {% include 'partials/post-fields.twig' with {post: post} %}
+  Gallery fields render separately below the list.
+#}
+{% set _fields = site_type.fields|default([]) %}
+{% set _values = post.fields|default({}) %}
+{% set _shown = [] %}
+{% for f in _fields %}
+    {% set v = _values[f.key] ?? null %}
+    {% if v is not null and v is not same as('') and v is not same as([]) and f.type != 'gallery' %}{% set _shown = _shown|merge([f]) %}{% endif %}
+{% endfor %}
+{% if _shown is not empty %}
+<dl class="post-fields post-fields--{{ site_type.slug }}">
+    {% for f in _shown %}
+        {% set v = _values[f.key] %}
+        <div class="post-field post-field--{{ f.key }}">
+            <dt>{{ f.label }}</dt>
+            <dd>
+                {% if f.type == 'bool' %}{{ v ? 'Yes' : 'No' }}
+                {% elseif f.type == 'list' %}<ul>{% for item in v %}<li>{{ item }}</li>{% endfor %}</ul>
+                {% elseif f.type == 'url' %}<a href="{{ v }}" rel="noopener nofollow" target="_blank">{{ v|replace({'https://': '', 'http://': '', 'mailto:': ''}) }}</a>
+                {% elseif f.type == 'media' %}
+                    {% if f.accept == 'video' %}<video src="{{ v }}" controls preload="metadata"></video>
+                    {% elseif f.accept == 'audio' %}<audio src="{{ v }}" controls preload="metadata"></audio>
+                    {% elseif f.accept == 'image' %}<img src="{{ v }}" alt="" loading="lazy">
+                    {% else %}<a href="{{ v }}">Download</a>{% endif %}
+                {% elseif f.type == 'date' %}{{ v|date('M j, Y') }}
+                {% elseif f.type == 'datetime' %}{{ v|date('M j, Y · g:i a') }}
+                {% elseif f.type == 'textarea' %}{{ v|nl2br }}
+                {% else %}{{ v }}{% endif %}
+            </dd>
+        </div>
+    {% endfor %}
+</dl>
+{% endif %}
+{% for f in _fields %}
+    {% if f.type == 'gallery' and (_values[f.key] ?? []) is not empty %}
+        <div class="post-gallery post-gallery--{{ f.key }}" aria-label="{{ f.label }}">
+            {% for src in _values[f.key] %}<a href="{{ src }}" target="_blank" rel="noopener"><img src="{{ src }}" alt="" loading="lazy"></a>{% endfor %}
+        </div>
+    {% endif %}
+{% endfor %}

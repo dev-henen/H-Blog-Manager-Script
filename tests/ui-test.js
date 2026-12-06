@@ -22,7 +22,7 @@ const SCHEME = process.env.SCHEME || 'light';
     await page.goto(BASE + '/login', { waitUntil: 'networkidle0' });
     await page.type('form[action="/login"] input[name=email]', process.env.EMAIL || 'admin@webmaster.com');
     await page.type('form[action="/login"] input[name=password]', process.env.PW || 'Penrook2026!');
-    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('form[action="/login"] button[type=submit]')]);
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.focus('form[action="/login"] input[name=password]').then(() => page.keyboard.press('Enter'))]); // themes differ in their button markup
 
     for (const p of PAGES) {
         await page.goto(`${BASE}/${p}`, { waitUntil: 'networkidle0' });
