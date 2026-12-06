@@ -23,12 +23,17 @@
                     {% for tag in item.tags %}<li><a href="{{ tag.url }}" style="color:inherit;text-decoration:none">{{ tag.name }}</a></li>{% endfor %}
                 </ul><br/><br/>
                 <div class="footer-content">
-                    <a href="#" target="_blank" class="button bordered" title="Share to Facebook"><i class="fa fa-facebook"></i></a>
-                    <a href="#" class="button bordered" title="Share to Pinterest"><i class="fa fa-pinterest"></i></a>
-                    <a href="#" class="button bordered" title="Share to Instagram"><i class="fa fa-instagram"></i></a>
-                    <a href="#" class="button bordered" title="Share to Reddit"><i class="fa fa-reddit"></i></a>
-                    <a href="#" class="button bordered" title="Share to Quora"><i class="fa fa-quora"></i></a>
                     <button class="button" Share><i class="fa fa-share"></i></button>
+                        <script>
+                            /* Share: the device share sheet when available, otherwise copy the link. */
+                            document.querySelectorAll("[share]").forEach(function (b) {
+                                b.addEventListener("click", function () {
+                                    var data = { title: document.title, url: location.href };
+                                    if (navigator.share) { navigator.share(data).catch(function () {}); }
+                                    else if (navigator.clipboard) { navigator.clipboard.writeText(location.href).then(function () { b.title = "Link copied"; }); }
+                                });
+                            });
+                        </script>
                 </div>
             </div>
         </article>
