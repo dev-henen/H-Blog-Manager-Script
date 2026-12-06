@@ -1,6 +1,6 @@
 # Penrook rewrite — continuity notes
 
-Handoff for the next working session. Repo: **github.com/dev-henen/penrook** (renamed from H-Blog-Manager-Script on 2026-12-07; old URLs redirect). Work continues on branch `penrook-v2`; `main` was last fast-forwarded to it on 2026-12-07 at the user's request (commit 515b175, everything up to the server-installer plan). Fast-forward `main` again **only when the user asks** (a push to main without a fresh request is blocked by the permission classifier).
+Handoff for the next working session. Repo: **github.com/dev-henen/penrook** (renamed from H-Blog-Manager-Script on 2026-12-07; old URLs redirect). Work continues on branch `penrook-v2`; `main` was last fast-forwarded to it on 2026-12-07 at the user's request (after the features dashboard UI and docs split). Fast-forward `main` again **only when the user asks** (a push to main without a fresh request is blocked by the permission classifier).
 Last updated: 2026-12-07 (3c rendering modes done: client renderer + installer questions).
 
 ## Where we stopped (start here)
@@ -9,8 +9,11 @@ Done and pushed: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisatio
 cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**, repo rename, **full README** (with screenshots in
 `docs/images/` from the :8002 demo install), **3c (all of it, below)**, and the **icons milestone** (below).
 
-**Order from here:** 3d (see backlog 3d "Decisions (revised)" and "Progress"): dashboard UI for features → installer
-step → Appearance theme support → Video, Music, Images, Streaming → dashboard redesign → items 4+.
+**README rule (user, 2026-12-07):** README.md is app information only: no code, commands or folder layouts. Developer
+material goes in docs/ (installation, configuration, features, themes, api, plugins, cli, development) and
+.github/CONTRIBUTING.md.
+
+**Order from here:** 3d (see backlog 3d "Decisions (revised)" and "Progress"): installer step → Appearance theme support → Video, Music, Images, Streaming → dashboard redesign → items 4+.
 
 ### Features framework (3d, in progress)
 
@@ -254,8 +257,9 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
    Streaming) → dashboard redesign. **Turning a feature off keeps its data**; deleting content is a separate confirmed
    action with a JSON export offered first.
    **Progress:** framework done (see "Features framework" at the top), Downloads done (backend + Default templates);
-   next: dashboard UI (Features page + collection screens), installer step, theme.json support in Appearance, then
-   Video, Music, Images, Streaming.
+   dashboard UI done (Features page `views/features.ts`, generic `views/items.ts` at /dashboard/f/<feature>/<collection>,
+   shared `src/fields.ts`); next: installer step (choose features), theme.json `features` support in Appearance (warn when
+   uncovered), add `feature_links` to Metro/Lumen/Journal menus, then Video, Music, Images, Streaming.
    Design notes:
    - A feature = a module with a manifest (id, name, icon, description, version, dashboard sections + nav entries, routes,
      theme templates with default-theme fallbacks, DB migrations, settings, abilities). Built-ins live in e.g. `features/<id>/`;

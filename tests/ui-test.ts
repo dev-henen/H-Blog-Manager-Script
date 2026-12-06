@@ -72,7 +72,7 @@ try {
         const title = await page.$eval('#page-title', (el) => el.textContent).catch(() => '(no title)');
         const errorBox = await page.$('.empty.error');
         if (errorBox) problems.push(`[view error] ${p} :: ${await page.evaluate((el) => el.textContent, errorBox)}`);
-        await page.screenshot({ path: join(OUT, `${SCHEME}-${p.replace(/\//g, '_')}.png`) });
+        await page.screenshot({ path: join(OUT, `${SCHEME}-${p.replace(/[^a-z0-9-]+/gi, '_')}.png`) });
         console.log(`ok  ${p.padEnd(28)} title="${title}"`);
     }
     if (process.env.PUBLIC !== '0') {
