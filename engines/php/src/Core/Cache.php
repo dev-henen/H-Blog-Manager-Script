@@ -34,14 +34,26 @@ final class Cache
             return $this->store;
         }
         if (($this->config['driver'] ?? 'file') === 'redis') {
-            try {
-                $redis = new RedisStore((array) ($this->config['redis'] ?? []));
-                $redis->client();
-                return $this->store = $redis;
-            } catch (\Throwable $e) {
-                $this->fallbackReason = $e->getMessage();
-                if ($this->onError) {
-                    ($this->onError)($e);
+            // Circuit breaker: after a failed connection, skip Redis for a minute
+            // instead of making every request wait for the connect timeout.
+            $marker = $this->dir . '/redis-down';
+            $recentlyDown = is_file($marker) && filemtime($marker) > time() - 60;
+            if ($recentlyDown) {
+                $this->fallbackReason = 'Redis was unreachable less than a minute ago: ' . (string) @file_get_contents($marker);
+            } else {
+                try {
+                    $redis = new RedisStore((array) ($this->config['redis'] ?? []));
+                    $redis->client();
+                    if (is_file($marker)) {
+                        @unlink($marker);
+                    }
+                    return $this->store = $redis;
+                } catch (\Throwable $e) {
+                    $this->fallbackReason = $e->getMessage();
+                    @file_put_contents($marker, mb_substr($e->getMessage(), 0, 300));
+                    if ($this->onError) {
+                        ($this->onError)($e);
+                    }
                 }
             }
         }

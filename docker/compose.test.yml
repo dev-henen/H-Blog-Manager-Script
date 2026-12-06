@@ -1,0 +1,59 @@
+# Penrook test services: PostgreSQL, MariaDB and Redis on non-default ports
+# so they never clash with databases already running on the machine.
+#
+#   docker compose -f docker/compose.test.yml up -d      # start (data persists in volumes)
+#   docker compose -f docker/compose.test.yml stop       # stop, keep everything
+#
+# Connection details (also used by docs/development.md):
+#   PostgreSQL  127.0.0.1:55432  db penrook  user penrook  password penrook
+#   MariaDB     127.0.0.1:53306  db penrook  user penrook  password penrook
+#   Redis       127.0.0.1:56379  (no password)
+name: penrook-test
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: penrook-postgres
+    environment:
+      POSTGRES_DB: penrook
+      POSTGRES_USER: penrook
+      POSTGRES_PASSWORD: penrook
+    ports: ["55432:5432"]
+    volumes: ["penrook-postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U penrook -d penrook"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  mariadb:
+    image: mariadb:11
+    container_name: penrook-mariadb
+    environment:
+      MARIADB_DATABASE: penrook
+      MARIADB_USER: penrook
+      MARIADB_PASSWORD: penrook
+      MARIADB_ROOT_PASSWORD: penrook-root
+    ports: ["53306:3306"]
+    volumes: ["penrook-mariadb:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: penrook-redis
+    ports: ["56379:6379"]
+    volumes: ["penrook-redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  penrook-postgres:
+  penrook-mariadb:
+  penrook-redis:
