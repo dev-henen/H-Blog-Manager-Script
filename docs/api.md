@@ -5,9 +5,9 @@ Read-only access to published content. Turn it off or restrict which sites may c
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/v1/site` | Site name, description, URL, language, menu, social links, site type and its fields |
+| `GET /api/v1/site` | Site name, description, URL, language, menu, social links and the enabled features |
 | `GET /api/v1/posts` | Published posts. Query: `page`, `per_page` (max 50), `tag`, `q` (search), `featured`, `order` |
-| `GET /api/v1/posts/{slug}` | One post with its HTML content and site-type `fields` |
+| `GET /api/v1/posts/{slug}` | One post with its HTML content |
 | `GET /api/v1/pages` | Published pages |
 | `GET /api/v1/pages/{slug}` | One page with its content |
 | `GET /api/v1/tags` | Tags |

@@ -48,7 +48,7 @@ people use the site.
      ```
 
 3. **Open the site in a browser.** The installer checks the server and asks for the database, what the site is for
-   (site type and features), a starting theme, a few settings (how pages are rendered, time zone, language, posts per page,
+   (the features: blog, recipes, events, downloads and so on), a starting theme, a few settings (how pages are rendered, time zone, language, posts per page,
    newsletter, cookie notice) and your admin account, then creates everything.
 
 4. **Optional:** add a cron job for exact timing of scheduled posts and newsletters (the URL is shown in

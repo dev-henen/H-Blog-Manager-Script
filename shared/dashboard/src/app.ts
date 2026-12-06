@@ -11,10 +11,11 @@ interface Section { path: string; label: string; icon: string; module: string; a
 /** Sections: path prefix, label, icon, module, required ability. */
 const SECTIONS: Section[] = [
     { path: '', label: 'Overview', icon: 'home', module: 'overview', ability: 'access_dashboard' },
-    { path: 'posts', label: boot.site_type?.labels?.posts || 'Posts', icon: 'posts', module: 'posts', ability: 'publish_posts' },
+    // Posts belong to the Blog feature.
+    ...((boot.features || []).some((f) => f.id === 'blog') ? [{ path: 'posts', label: 'Posts', icon: 'posts', module: 'posts', ability: 'publish_posts' }] : []),
     { path: 'pages', label: 'Pages', icon: 'pages', module: 'pages', ability: 'manage_pages' },
     // One section per enabled feature (Downloads, Video…): views/items.ts.
-    ...(boot.features || []).map((f) => ({ path: `f/${f.id}`, label: f.name, icon: f.icon, module: 'items', ability: 'edit_feature_items' })),
+    ...(boot.features || []).filter((f) => f.kind !== 'posts').map((f) => ({ path: `f/${f.id}`, label: f.name, icon: f.icon, module: 'items', ability: 'edit_feature_items' })),
     { path: 'media', label: 'Media', icon: 'media', module: 'media', ability: 'upload_media' },
     { path: 'subscribers', label: 'Subscribers', icon: 'subscribers', module: 'subscribers', ability: 'manage_subscribers' },
     { path: 'features', label: 'Features', icon: 'layers', module: 'features', ability: 'manage_features' },

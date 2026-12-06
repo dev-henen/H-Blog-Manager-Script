@@ -1,12 +1,12 @@
 # Themes
 
-A theme is one folder of Twig templates. It can cover posts and pages and any of the [features](features.md)
-(Downloads, Video, Music, Images, Streaming). Templates a theme does not have fall back to the Default theme, which has
+A theme is one folder of Twig templates. It can cover any of the [features](features.md) the site
+uses (Blog, Recipes, Events, Downloads and the rest). Templates a theme does not have fall back to the Default theme, which has
 every template and is the best example to start from.
 
 ```text
 themes/my-theme/
-├── theme.json          name, version, author, description, screenshot, site_types, features
+├── theme.json          name, version, author, description, screenshot, features
 ├── templates/          home, post, page, search, tag, featured-posts, view-more-posts,
 │   ├── partials/       login, newsletters, 404, error
 │   └── downloads/      feature pages, e.g. downloads/index.twig and downloads/item.twig

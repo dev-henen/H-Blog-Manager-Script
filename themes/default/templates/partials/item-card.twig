@@ -1,0 +1,11 @@
+{# One feature item in a grid (recipes, events, listings…). Expects `item` (list shape: title, url, image, excerpt, date). #}
+<article class="card">
+    <a class="card-media" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+        <img src="{{ item.image }}" alt="" loading="lazy" decoding="async">
+    </a>
+    <div class="card-body">
+        <h3 class="card-title"><a href="{{ item.url }}">{{ item.title }}</a></h3>
+        {% if item.excerpt %}<p class="card-excerpt">{{ item.excerpt|excerpt(140) }}</p>{% endif %}
+        <p class="meta"><time datetime="{{ item.published_at }}">{{ item.date }}</time></p>
+    </div>
+</article>

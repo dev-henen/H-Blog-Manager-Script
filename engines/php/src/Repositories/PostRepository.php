@@ -15,7 +15,7 @@ final class PostRepository
 
     private const LIST_COLUMNS = 'p.id, p.author_id, p.title, p.slug, p.excerpt, p.image, p.status, p.featured,
         p.featured_at, p.views, p.published_at, p.created_at, p.updated_at, p.meta_description,
-        p.notify_subscribers, p.fields, SUBSTRING(p.content, 1, 4000) AS content_head, u.name AS author_name';
+        p.notify_subscribers, SUBSTRING(p.content, 1, 4000) AS content_head, u.name AS author_name';
 
     public function __construct(private readonly Application $app)
     {

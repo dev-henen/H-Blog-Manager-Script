@@ -7,7 +7,6 @@ import { icon } from '../icons.js';
 /** [setting key, label, input type, help, select options, shown only when "otherKey=value1|value2"] */
 type FieldDef = [key: string, label: string, type: string, help?: string, options?: Record<string, string> | null, group?: string];
 interface TabDef { label: string; fields?: FieldDef[]; custom?: 'social'; extra?: 'test-email' | 'image-engine' | 'storage-test' | 'cron' }
-interface SiteTypeSummary { slug: string; name: string; icon: string; description: string; fields: string[] }
 interface SocialLink { name: string; url: string }
 
 const TABS: Record<string, TabDef> = {
@@ -115,44 +114,6 @@ const TABS: Record<string, TabDef> = {
     ], extra: 'cron' },
 };
 
-/** "What kind of site is this?" — switches the site type (fields, labels, starter pages). */
-async function siteTypePicker(before: HTMLElement): Promise<void> {
-    const box = document.createElement('section');
-    box.className = 'panel site-types';
-    box.innerHTML = '<div class="loading">Loading site types…</div>';
-    before.before(box);
-    let data: { items: SiteTypeSummary[]; current: string };
-    try { data = await api('/site-types'); } catch (err) { box.remove(); showError(err); return; }
-    const draw = () => {
-        const cur = data.items.find((t) => t.slug === data.current);
-        box.innerHTML = html`<h3>Site type${cur ? html`: <span class="type-current">${raw(icon(cur.icon, 18))} ${cur.name}</span>` : ''}</h3>
-            <p class="muted small">Adds fields that suit your content (for example prep time for recipes, price for real estate) and renames posts in the dashboard. Switching never deletes data: fields from other types are kept and come back if you switch again.</p>
-            <div class="type-grid" role="radiogroup" aria-label="Site type">${data.items.map((t) => html`<button type="button" role="radio" aria-checked="${t.slug === data.current}" class="type-card ${t.slug === data.current ? 'on' : ''}" data-type="${t.slug}">
-                <span class="type-icon" aria-hidden="true">${raw(icon(t.icon, 22))}</span><strong>${t.name}</strong>
-                <small class="muted">${t.description}</small>
-                ${t.fields.length ? html`<small class="type-fields">${t.fields.slice(0, 4).join(' · ')}${t.fields.length > 4 ? ' …' : ''}</small>` : ''}
-            </button>`)}</div>`.value;
-    };
-    draw();
-    box.addEventListener('click', async (e) => {
-        const card = target(e).closest<HTMLElement>('[data-type]');
-        if (!card || card.dataset.type === data.current) return;
-        const t = data.items.find((x) => x.slug === card.dataset.type);
-        if (!t) return;
-        const choice = await modal({
-            title: `Switch to ${t.name}?`,
-            body: html`<p>${t.description}</p><p class="muted small">The dashboard will reload. Starter pages that don't exist yet can be added for you (you can edit or delete them later).</p>`,
-            actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: 'Switch only', value: 'switch', class: 'ghost' }, { label: 'Switch and add pages', value: 'pages' }],
-        });
-        if (choice !== 'switch' && choice !== 'pages') return;
-        try {
-            const r = await api<{ message: string }>('/site-types/apply', { method: 'POST', body: { type: t.slug, create_pages: choice === 'pages' } });
-            toast(r.message);
-            setTimeout(() => location.reload(), 900); // labels and fields come from the boot payload
-        } catch (err) { showError(err); }
-    });
-}
-
 export async function render(root: HTMLElement, { params }: ViewContext): Promise<void> {
     setHeader('Settings');
     const tab = params[0] && TABS[params[0]] ? params[0] : 'general';
@@ -211,7 +172,6 @@ export async function render(root: HTMLElement, { params }: ViewContext): Promis
         + (def.extra === 'cron' ? html`<div class="callout"><strong>Background jobs.</strong> Scheduled posts and newsletters are sent automatically while people use the site. For exact timing, add a cron job that runs every 5 minutes:
             <pre class="code-block">curl -s ${data.cron_url} > /dev/null</pre>or on the command line: <code>php engines/php/bin/penrook cron</code></div>`.value : '');
 
-    if (tab === 'general') siteTypePicker(form);
 
     // S3-compatible provider presets: [endpoint, region, path-style].
     const S3_PRESETS: Record<string, [string | null, string | null, boolean]> = {

@@ -4,11 +4,9 @@
     "author": "Penrook",
     "description": "A bold city-style theme with a full-width hero image, a featured post spotlight and a rich footer.",
     "screenshot": "HBMS-template-1-preview.png",
-    "site_types": [
-        "blog",
-        "magazine",
-        "news"
-    ],
     "bundled": true,
-    "converted_from_legacy": true
+    "converted_from_legacy": true,
+    "features": [
+        "blog"
+    ]
 }

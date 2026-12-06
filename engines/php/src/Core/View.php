@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\Repositories\PageRepository;
-use App\Services\SiteTypes;
 use App\Support\Str;
 use Twig\Environment;
 use Twig\Extension\CoreExtension;
@@ -361,7 +360,7 @@ final class View
             (array) $s->get('social.links', []),
             fn ($l) => is_array($l) && !empty($l['url'])
         ));
-        $siteType = $this->app->get(SiteTypes::class)->current();
+        $features = $this->app->get(\App\Services\Features\FeatureManager::class);
         return $this->shared = [
             'site' => [
                 'name' => (string) $s->get('site.name'),
@@ -373,13 +372,13 @@ final class View
                 'cookie_notice' => (bool) $s->get('site.cookie_notice', true),
                 'newsletter' => (bool) $s->get('newsletter.enabled', true),
                 'noindex' => (bool) $s->get('seo.noindex', false),
-                'type' => $siteType['slug'],
+                // What the site is used for: ids of the enabled features ("blog", "recipes"…).
+                'features' => $features->enabledIds(),
+                'blog' => $features->blogEnabled(),
             ],
-            // Active site type: labels and field definitions (key, label, type, options…).
-            'site_type' => array_diff_key($siteType, ['pages' => true]),
             'menu_pages' => $this->app->get(PageRepository::class)->menu(),
             // Enabled features' sections for the main menu, e.g. [{title: 'Downloads', url: '/downloads'}].
-            'feature_links' => $this->app->get(\App\Services\Features\FeatureManager::class)->navLinks(),
+            'feature_links' => $features->navLinks(),
             'social_links' => $social,
             'theme' => ['name' => $this->activeTheme(), 'url' => '/themes/' . $this->activeTheme()],
             'current_path' => $this->app->request()->path,

@@ -41,7 +41,7 @@ final class ThemeManager
                 'screenshot' => !empty($meta['screenshot']) ? "/themes/$slug/" . ltrim((string) $meta['screenshot'], '/') : null,
                 'active' => $slug === $active,
                 'protected' => $slug === 'default' || !empty($meta['bundled']),
-                'site_types' => array_values((array) ($meta['site_types'] ?? [])),
+                'features' => array_values(array_map('strval', (array) ($meta['features'] ?? []))),
                 'legacy' => (bool) ($meta['converted_from_legacy'] ?? false) && empty($meta['bundled']),
                 // Enabled features this theme has no pages for (they use the Default theme's pages).
                 'missing_features' => $slug === 'default' ? [] : array_values(array_map(

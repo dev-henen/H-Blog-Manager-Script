@@ -1,21 +1,21 @@
 # Features
 
-Besides posts and pages, a Penrook site can be used for more things. Each is a **feature** the owner turns on in the
-installer or on the dashboard's *Features* page. A feature adds its own section to the dashboard and its own pages to the
-site. Turning a feature off hides it and keeps its content; deleting the content is a separate, confirmed action, and the
-content can be downloaded as JSON first.
+A feature is something a site is used for: Blog, Recipes, Events, Jobs, Real estate, Podcast, Portfolio, Reviews,
+Travel, Restaurant menu, Courses, Documentation, Changelog, Case studies, Campaigns, Magazine, News, Newsletter
+archive, Images and Downloads (video, music and streaming are coming). The owner picks one or more in the installer and
+can change them on the dashboard's *Features* page. Each feature adds its own dashboard section, its own pages on the
+site, starter pages (About, Contact and so on) and a link in the site menu. Turning a feature off hides it and keeps its
+content; deleting the content is a separate, confirmed action, and the content can be downloaded as JSON first.
 
-| Feature | What it adds | Public pages |
-|---|---|---|
-| Downloads | Apps, games or files with releases per platform, changelogs, file size, SHA-256 checksum and download counts | `/downloads`, `/downloads/{app}` |
-
-(Video, Music, Images and Streaming are being added.)
+The **Blog** feature is the classic posts system (posts, tags, featured posts, RSS, newsletter announcements). With
+the Blog off, post pages, tags, the featured page and the RSS feed are not available and the home page shows the other
+features.
 
 ## How features work
 
 - Each feature is defined in `shared/features/<id>.json`: its **collections** (for Downloads: apps and releases), their
-  labels, fields (the same field types as site types, plus `relation` to link items, such as a release to its app), the
-  public address and the template names.
+  labels, fields (text, number, date, choices, lists, media, galleries, and `relation` to link items, such as a release
+  to its app), the public address, the template names and its starter pages.
 - Items of every feature are stored in one table (`feature_items`); extra behaviour lives in the engine
   (`engines/php/src/Services/Features/`).
 - Pages are rendered by the **theme**. A theme lists the features it supports in `theme.json` (`"features"`); the Default

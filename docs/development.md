@@ -38,7 +38,7 @@ the committed output is out of date.
 index.php                 entry point
 engines/php/              PHP engine: src/ (App\ namespace), bin/penrook, database/migrations (1.x upgrade)
 shared/                   engine-neutral: SQL migrations, core templates, dashboard (TS), theme runtime (TS),
-                          client renderer (TS), site types, features
+                          client renderer (TS), feature definitions
 themes/                   installed themes (default, metro, lumen, journal)
 plugins/                  plugins
 images/                   brand assets and placeholders

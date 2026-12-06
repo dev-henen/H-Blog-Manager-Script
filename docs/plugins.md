@@ -15,6 +15,6 @@ return function (App\Core\Application $app): void {
 
 | Events (`on`) | Filters (`filter`) |
 |---|---|
-| `post.saved`, `post.published`, `post.deleted`, `page.saved`, `media.uploaded`, `subscriber.added`, `scheduler.tick`, `routes.register`, `twig.theme`, `twig.core`, `markdown.environment`, `feature_item.saved`, `feature_item.deleted` | `post.content`, `markdown.html`, `render.html`, `site_types`, `features`, `feature_item.content` |
+| `post.saved`, `post.published`, `post.deleted`, `page.saved`, `media.uploaded`, `subscriber.added`, `scheduler.tick`, `routes.register`, `twig.theme`, `twig.core`, `markdown.environment`, `feature_item.saved`, `feature_item.deleted` | `post.content`, `markdown.html`, `render.html`, `features`, `feature_item.content` |
 
 The `features` filter receives the feature definitions (`shared/features/*.json`, keyed by id) and may add or change them.

@@ -33,7 +33,7 @@ Test service addresses and credentials are listed in [docs/development.md](../do
 
 - `engines/php/` is the PHP engine (`App\` namespace in `src/`, CLI in `bin/penrook`).
 - `shared/` is engine-neutral and used by every engine: SQL migrations for MySQL and PostgreSQL, core templates, the
-  dashboard, the theme runtime, the client renderer, site types and features. A future Node.js engine will use the same files.
+  dashboard, the theme runtime, the client renderer and the feature definitions. A future Node.js engine will use the same files.
 - `themes/` holds the bundled themes. The Default theme has every template and is the reference for theme authors.
 - Full layout: [docs/development.md](../docs/development.md#project-layout).
 

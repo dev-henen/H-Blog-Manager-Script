@@ -66,10 +66,14 @@ return function (Router $r, Application $app): void {
 
     // ---- Public site (rendered by the active theme) ----------------------
     $r->get('/', [BlogController::class, 'home']);
-    $r->get('/read/{slug}', [BlogController::class, 'post']);
-    $r->get('/view-more-posts', [BlogController::class, 'feed']);
-    $r->get('/trends', [BlogController::class, 'featured']);
-    $r->get('/tag/{slug}', [BlogController::class, 'tag']);
+    // Posts exist only while the Blog feature is on.
+    $blog = $app->installed() && $app->get(FeatureManager::class)->blogEnabled();
+    if ($blog) {
+        $r->get('/read/{slug}', [BlogController::class, 'post']);
+        $r->get('/view-more-posts', [BlogController::class, 'feed']);
+        $r->get('/trends', [BlogController::class, 'featured']);
+        $r->get('/tag/{slug}', [BlogController::class, 'tag']);
+    }
     $r->get('/search', [BlogController::class, 'search']);
     $r->get('/p/{slug}', [BlogController::class, 'page']);
     $r->get('/404', [BlogController::class, 'notFound']);
@@ -89,8 +93,10 @@ return function (Router $r, Application $app): void {
     $r->get('/reset-password/new', [AuthController::class, 'newPassword']);
     $r->post('/reset-password/new', [AuthController::class, 'newPassword']);
 
-    $r->get('/rss.xml', [FeedController::class, 'rss']);
-    $r->get('/feed', [FeedController::class, 'rss']);
+    if ($blog) {
+        $r->get('/rss.xml', [FeedController::class, 'rss']);
+        $r->get('/feed', [FeedController::class, 'rss']);
+    }
     $r->get('/sitemap.xml', [FeedController::class, 'sitemap']);
     $r->get('/sitemap.posts.txt', [FeedController::class, 'legacySitemap']);
     $r->get('/sitemap.pages.txt', [FeedController::class, 'legacySitemap']);
@@ -169,8 +175,6 @@ return function (Router $r, Application $app): void {
         $r->put('/settings', [SettingsController::class, 'update']);
         $r->post('/settings/test-email', [SettingsController::class, 'testEmail']);
         $r->post('/settings/storage/test', [SettingsController::class, 'testStorage']);
-        $r->get('/site-types', [SettingsController::class, 'siteTypes']);
-        $r->post('/site-types/apply', [SettingsController::class, 'applySiteType']);
 
         $r->get('/themes', [AppearanceController::class, 'themes']);
         $r->post('/themes', [AppearanceController::class, 'install']);

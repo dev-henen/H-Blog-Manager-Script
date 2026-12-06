@@ -9,6 +9,19 @@ Done and pushed: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisatio
 cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**, repo rename, **full README** (with screenshots in
 `docs/images/` from the :8002 demo install), **3c (all of it, below)**, and the **icons milestone** (below).
 
+**Site types are gone (user, 2026-12-07): they are features.** "What the site is used for" is one concept: features,
+several at once. `shared/features/*.json` holds Blog (`"kind": "posts"`, the posts system, on by default, can be turned
+off) plus one feature per former site type (recipes /recipes, events, jobs, real-estate /listings, podcast,
+portfolio /work, reviews, travel /trips, restaurant-menu /menu, courses, docs, changelog, case-studies, campaigns,
+magazine /stories, news, newsletter-archive /issues; personal folded into Blog; photography became `images` /gallery)
+and downloads. Features carry starter `pages` (created when turned on). Removed: SiteTypes service, shared/site-types,
+settings picker + /site-types API, post fields (migration 000008 drops posts.fields; user said "just remove them"),
+post-fields partial, `site.type`/`site_type` theme vars (now `site.features`, `site.blog`), theme.json `site_types`
+(now `features`). Migration 000007 turns the old site type into its feature and keeps Blog on. Blog off: no /read,
+/trends, /tag, /view-more-posts, RSS; home shows `feature_sections`; search adds `item_results`. Installer: "What will
+the site do?" checkboxes (Blog ticked). Next: dedicated Default-theme templates for the converted features (they use
+generic feature-index/feature-item now), then Video, Music, Streaming, then the redesign.
+
 **README rule (user, 2026-12-07):** README.md is app information only: no code, commands or folder layouts. Developer
 material goes in docs/ (installation, configuration, features, themes, api, plugins, cli, development) and
 .github/CONTRIBUTING.md.

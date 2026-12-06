@@ -19,18 +19,33 @@ final class BlogController extends SiteController
     {
         return $this->cached($request, function () use ($request) {
             $page = $this->pageNumber($request);
+            $site = (string) $this->app->setting('site.name');
+            $features = $this->app->get(\App\Services\Features\FeatureItems::class);
+            $context = [
+                'page_title' => $page > 1 ? "$site – Page $page" : $site,
+                // Newest items of each enabled feature, e.g. recipes and events, for the home page.
+                'feature_sections' => $page === 1 ? $features->sections(6) : [],
+                'og' => $this->og($site, (string) $this->app->setting('site.description')),
+            ];
+            if (!$this->app->get(\App\Services\Features\FeatureManager::class)->blogEnabled()) {
+                if ($page > 1) {
+                    throw HttpException::notFound();
+                }
+                // No blog: the home page shows the features only.
+                return $this->render('home', $context + [
+                    'posts' => [], 'featured_posts' => [], 'recent_posts' => [], 'popular_post' => null,
+                    'pagination' => Presenter::pagination(1, 1, 0, '/'),
+                ]);
+            }
             $result = $this->posts()->paginate(['visible' => true], $page, $this->perPage());
             if ($page > 1 && $result['items'] === []) {
                 throw HttpException::notFound();
             }
             $popular = $this->posts()->list(['visible' => true, 'order' => 'views'], 1);
-            $site = (string) $this->app->setting('site.name');
-            return $this->render('home', $this->common() + [
-                'page_title' => $page > 1 ? "$site – Page $page" : $site,
+            return $this->render('home', $this->common() + $context + [
                 'posts' => Presenter::posts($result['items']),
                 'popular_post' => isset($popular[0]) && (int) $popular[0]['views'] > 0 ? Presenter::post($popular[0]) : null,
                 'pagination' => Presenter::pagination($page, $result['pages'], $result['total'], '/'),
-                'og' => $this->og($site, (string) $this->app->setting('site.description')),
             ]);
         }, ['page']);
     }
@@ -145,7 +160,8 @@ final class BlogController extends SiteController
         }
         $page = $this->pageNumber($request);
         $perPage = $this->perPage();
-        $results = $this->posts()->search($query, $perPage + 1, ($page - 1) * $perPage);
+        $blog = $this->app->get(\App\Services\Features\FeatureManager::class)->blogEnabled();
+        $results = $blog ? $this->posts()->search($query, $perPage + 1, ($page - 1) * $perPage) : [];
         $hasMore = count($results) > $perPage;
         $results = Presenter::posts(array_slice($results, 0, $perPage));
         $base = '/search?q=' . rawurlencode($query);
@@ -153,6 +169,8 @@ final class BlogController extends SiteController
             'page_title' => 'Search: ' . $query,
             'query' => $query,
             'results' => $results,
+            // Matching items of enabled features (first page only), each with `collection` labels.
+            'item_results' => $page === 1 ? $this->app->get(\App\Services\Features\FeatureItems::class)->search($query, 30) : [],
             'pagination' => [
                 'page' => $page,
                 'previous' => $page > 1 ? $base . '&page=' . ($page - 1) : null,

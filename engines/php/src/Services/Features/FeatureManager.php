@@ -12,9 +12,11 @@ use App\Repositories\ActivityRepository;
 use App\Support\Fields;
 
 /**
- * Features: what the site can be used for, besides posts and pages (Downloads,
- * Video, Music, Images, Streaming). Part of Penrook itself: the owner picks them
- * in the installer or on the Features page; setting `features.enabled` lists them.
+ * Features: what the site is used for (Blog, Recipes, Events, Jobs, Downloads,
+ * Images…). Part of Penrook itself: the owner picks them in the installer or on
+ * the Features page, several at once; setting `features.enabled` lists them.
+ * The Blog feature ("kind": "posts") is the classic posts system; every other
+ * feature has collections of items with their own fields and pages.
  *
  *   shared/features/<id>.json    definition (collections of items, their fields,
  *                                public routes, template names); shared by every engine
@@ -160,17 +162,31 @@ final class FeatureManager
         }
     }
 
-    /** Turn a feature on or off. */
-    public function setEnabled(string $id, bool $on): void
+    /** Whether posts (the Blog feature) are in use: Posts section, /read pages, tags, RSS. */
+    public function blogEnabled(): bool
+    {
+        return $this->isEnabled('blog');
+    }
+
+    /**
+     * Turn a feature on or off. Turning one on creates its starter pages (About, Contact…)
+     * that don't exist yet. Returns the titles of the pages created.
+     *
+     * @return list<string>
+     */
+    public function setEnabled(string $id, bool $on): array
     {
         $feature = $this->get($id) ?? throw HttpException::notFound('Feature not found');
         $list = array_values(array_filter($this->enabledIds(), fn ($x) => $x !== $id));
+        $created = [];
         if ($on) {
             $this->assertRoutesFree($feature);
             $list[] = $id;
+            $created = $this->createPages($feature);
         }
         $this->setEnabledList($list);
         $this->app->get(ActivityRepository::class)->log($on ? 'feature.enable' : 'feature.disable', $feature['name']);
+        return $created;
     }
 
     /** Save the whole list (installer). @param list<string> $ids */
@@ -178,7 +194,33 @@ final class FeatureManager
     {
         $ids = array_values(array_unique(array_filter($ids, fn ($id) => isset($this->all()[$id]))));
         $this->app->settings()->set('features.enabled', $ids);
+        $this->all = null;
         $this->app->cache()->flush();
+    }
+
+    /**
+     * A feature's starter pages that don't exist yet (matched by slug).
+     *
+     * @return list<string> titles created
+     */
+    public function createPages(array $feature): array
+    {
+        $pages = $this->app->get(\App\Repositories\PageRepository::class);
+        $md = $this->app->get(\App\Services\Markdown::class);
+        $created = [];
+        foreach ($feature['pages'] as $page) {
+            if ($pages->findBySlug($page['slug'], false) !== null) {
+                continue;
+            }
+            $pages->create([
+                'title' => $page['title'],
+                'slug' => $page['slug'],
+                'content_md' => $page['content'],
+                'content' => $md->toHtml($page['content']),
+            ]);
+            $created[] = $page['title'];
+        }
+        return $created;
     }
 
     /** Number of items each feature holds. @return array<string, int> */
@@ -297,15 +339,23 @@ final class FeatureManager
                 'fields' => $fields,
             ];
         }
-        if ($collections === []) {
+        $kind = ($raw['kind'] ?? '') === 'posts' ? 'posts' : 'items';
+        if ($collections === [] && $kind === 'items') {
             throw HttpException::badRequest("Feature \"$id\" defines no collections.");
+        }
+        $pages = [];
+        foreach ((array) ($raw['pages'] ?? []) as $p) {
+            if (is_array($p) && !empty($p['title']) && preg_match('/^[a-z0-9-]{1,120}$/', (string) ($p['slug'] ?? ''))) {
+                $pages[] = ['title' => (string) $p['title'], 'slug' => (string) $p['slug'], 'content' => (string) ($p['content'] ?? '')];
+            }
         }
         return [
             'id' => $id,
             'name' => (string) ($raw['name'] ?? ucfirst($id)),
             'description' => (string) ($raw['description'] ?? ''),
             'icon' => (string) ($raw['icon'] ?? 'layers'),
-            'site_types' => array_values(array_map('strval', (array) ($raw['site_types'] ?? []))),
+            'kind' => $kind,
+            'pages' => $pages,
             'collections' => $collections,
         ];
     }

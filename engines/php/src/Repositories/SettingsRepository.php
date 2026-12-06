@@ -21,7 +21,7 @@ final class SettingsRepository
         'site.timezone' => 'UTC',
         'site.date_format' => 'M d, Y',
         'site.logo' => '',
-        'site.type' => 'blog',
+        'features.enabled' => ['blog'],
         'site.posts_per_page' => 20,
         'site.cookie_notice' => true,
         'site.maintenance' => false,

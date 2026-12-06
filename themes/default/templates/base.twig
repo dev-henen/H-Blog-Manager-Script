@@ -25,7 +25,7 @@
     {% endblock %}
     <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ app_version }}">
     {% if collection is defined %}<link rel="stylesheet" href="{{ asset('css/features.css') }}?v={{ app_version }}">{% endif %}
-    <link rel="alternate" type="application/rss+xml" title="{{ site.name }}" href="/rss.xml">
+    {% if site.blog is not defined or site.blog %}<link rel="alternate" type="application/rss+xml" title="{{ site.name }}" href="/rss.xml">{% endif %}
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/images/brand/penrook-mark.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/images/brand/icon-180.png">
@@ -45,7 +45,7 @@
         <nav id="site-nav" class="site-nav" aria-label="Main">
             <ul>
                 <li><a href="/" {% if current_path == '/' %}aria-current="page"{% endif %}>Home</a></li>
-                <li><a href="/trends" {% if current_path == '/trends' %}aria-current="page"{% endif %}>Featured</a></li>
+                {% if site.blog is not defined or site.blog %}<li><a href="/trends" {% if current_path == '/trends' %}aria-current="page"{% endif %}>Featured</a></li>{% endif %}
                 {% for f in feature_links|default([]) %}
                     <li><a href="{{ f.url }}" {% if current_path == f.url or current_path starts with f.url ~ '/' %}aria-current="page"{% endif %}>{{ f.title }}</a></li>
                 {% endfor %}
@@ -77,7 +77,7 @@
                 {% for link in social_links %}
                     <li><a href="{{ link.url }}" rel="me noopener" target="_blank" title="{{ link.name|capitalize }}">{{ icons.icon(link.name) }}<span class="sr">{{ link.name }}</span></a></li>
                 {% endfor %}
-                <li><a href="/rss.xml" title="RSS feed">{{ icons.icon('rss') }}<span class="sr">RSS</span></a></li>
+                {% if site.blog is not defined or site.blog %}<li><a href="/rss.xml" title="RSS feed">{{ icons.icon('rss') }}<span class="sr">RSS</span></a></li>{% endif %}
             </ul>
         </div>
         {% if site.newsletter %}

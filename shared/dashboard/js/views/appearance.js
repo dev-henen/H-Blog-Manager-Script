@@ -30,13 +30,13 @@ export async function render(root) {
         try {
             const { items } = await api('/themes');
             // Themes made for the current site type first (declared by the theme or recommended by the type).
-            const type = boot.site_type || { slug: 'blog', name: 'Blog', recommended_themes: [] };
-            const suits = (t) => (t.site_types || []).includes(type.slug) || (type.recommended_themes || []).includes(t.slug);
+            // Themes with pages for every feature the site uses first.
+            const suits = (t) => (boot.features || []).length > 0 && !(t.missing_features || []).length;
             items.sort((x, y) => (Number(y.active) - Number(x.active)) || (Number(suits(y)) - Number(suits(x))));
             grid.innerHTML = items.map((t) => html `<article class="theme-card ${t.active ? 'active' : ''}">
                 <div class="theme-shot">${t.screenshot ? html `<img src="${t.screenshot}" alt="" loading="lazy">` : html `<span>${t.name}</span>`}</div>
                 <div class="theme-body">
-                    <h3>${t.name} ${t.active ? html `<span class="badge green">active</span>` : ''} ${t.legacy ? html `<span class="badge">converted</span>` : ''} ${suits(t) ? html `<span class="badge blue" title="Suits your site type">${type.name}</span>` : ''}</h3>
+                    <h3>${t.name} ${t.active ? html `<span class="badge green">active</span>` : ''} ${t.legacy ? html `<span class="badge">converted</span>` : ''} ${suits(t) && !t.active ? html `<span class="badge blue" title="Has pages for every feature this site uses">fits your site</span>` : ''}</h3>
                     <p class="muted small">${t.description || ''} ${t.version ? html `· v${t.version}` : ''}</p>
                     ${(t.missing_features || []).length ? html `<p class="small warn-note">${raw(icon('layers', 14))} No pages for ${(t.missing_features || []).join(', ')}: the Default theme's pages are used.</p>` : ''}
                     <div class="row-actions">

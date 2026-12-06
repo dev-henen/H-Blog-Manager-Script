@@ -61,9 +61,6 @@ final class Presenter
                 $row['tags'] ?? []
             ),
             'meta_description' => (string) ($row['meta_description'] ?? '') ?: Str::excerpt($content, 160),
-            // Site-type values keyed by field key (e.g. prep_time, price). An array so
-            // Twig can loop over it; the public API sends it as a JSON object.
-            'fields' => \App\Services\PostService::decodeFields($row['fields'] ?? null),
         ];
         if ($full) {
             $out['content'] = $content;

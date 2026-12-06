@@ -261,15 +261,6 @@ dialog.modal::backdrop { background: rgb(15 14 12 / .45); }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
 
 /* Settings → General: site type picker */
-.site-types { margin-bottom: 16px; }
-.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
-.type-card { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
-.type-card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
-.type-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.type-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); cursor: default; }
-.type-icon { font-size: 22px; line-height: 1; }
-.type-fields { color: var(--accent); font-size: 12px; }
-.type-current { color: var(--accent); }
 
 /* Radio segments (System → Cache storage) */
 .seg label { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 7px; color: var(--ink-2); font: 500 13px var(--sans); cursor: pointer; }
@@ -283,7 +274,6 @@ form.panel .seg { margin-bottom: 14px; }
 .icon { display: inline-block; vertical-align: -0.2em; flex: none; }
 .btn .icon, .seg .icon, .pager .icon { margin: 0 2px; }
 .tool .icon { vertical-align: middle; }
-.type-icon .icon, .type-current .icon { vertical-align: -0.25em; }
 .checklist .icon { vertical-align: -0.25em; margin-right: 4px; }
 .checklist li.ok .icon { color: var(--ok); }
 .checklist li.bad .icon { color: var(--danger); }

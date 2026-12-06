@@ -1,12 +1,11 @@
 /* Posts: list (search, filters, bulk actions) and the editor (/dashboard/posts/new, /dashboard/posts/:id). */
 import { api, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, short, debounce, pager, can, statusBadge, boot, $, field, target } from '../ui.js';
-import type { PageMeta, SiteType, SiteTypeField, ViewContext, Cleanup } from '../ui.js';
+import type { PageMeta, ViewContext, Cleanup } from '../ui.js';
 import { setHeader, navigate, setLeaveGuard } from '../app.js';
 import { icon } from '../icons.js';
 import { createEditor } from '../editor.js';
 import type { Editor } from '../editor.js';
 import { pickMedia } from './media.js';
-import { fieldHtml, bindFields, collectFields } from '../fields.js';
 
 type Status = 'draft' | 'published' | 'scheduled';
 
@@ -43,7 +42,6 @@ interface Post {
     published_at?: string | null;
     published_at_local: string | null;
     updated_at?: string;
-    fields?: Record<string, unknown>;
 }
 
 export async function render(root: HTMLElement, { params, query }: ViewContext): Promise<Cleanup | void> {
@@ -52,8 +50,7 @@ export async function render(root: HTMLElement, { params, query }: ViewContext):
     return list(root, query);
 }
 
-const siteType: SiteType = boot.site_type || { slug: 'blog', name: 'Blog', icon: '', description: '', labels: { post: 'Post', posts: 'Posts' }, fields: [], recommended_themes: [] };
-const L = siteType.labels;
+const L = { post: 'Post', posts: 'Posts' };
 
 /* ---------------- List ---------------- */
 async function list(root: HTMLElement, query: URLSearchParams): Promise<void> {
@@ -170,8 +167,7 @@ async function list(root: HTMLElement, query: URLSearchParams): Promise<void> {
 
 /* ---------------- Editor ---------------- */
 async function editor(root: HTMLElement, id: number | null): Promise<Cleanup | void> {
-    const typeFields = siteType.fields || [];
-    setHeader(id ? `Edit ${siteType.labels.post.toLowerCase()}` : `New ${siteType.labels.post.toLowerCase()}`);
+    setHeader(id ? 'Edit post' : 'New post');
     let post: Post = { title: '', slug: '', editor_content: '', excerpt: '', image: '', status: 'draft', tags: [], meta_description: '', featured: false, notify_subscribers: false, published_at_local: '' };
     if (id) {
         root.innerHTML = '<div class="loading">Loading…</div>';
@@ -179,13 +175,11 @@ async function editor(root: HTMLElement, id: number | null): Promise<Cleanup | v
     }
     const draftKey = `penrook-draft-${id || 'new'}`;
     let dirty = false;
-    const fieldValues: Record<string, unknown> = { ...(post.fields || {}) };
-    if (!id) typeFields.forEach((f) => { if (f.default !== undefined) fieldValues[f.key] = f.default; });
 
     root.innerHTML = `
         <form class="post-editor" novalidate>
             <div class="post-main">
-                <div class="field"><input name="title" class="title-input" placeholder="${esc(siteType.labels.post)} title" maxlength="255" value="${esc(post.title)}" aria-label="Title" autocomplete="off"></div>
+                <div class="field"><input name="title" class="title-input" placeholder="Post title" maxlength="255" value="${esc(post.title)}" aria-label="Title" autocomplete="off"></div>
                 <div class="field" data-editor></div>
             </div>
             <aside class="post-side">
@@ -206,10 +200,6 @@ async function editor(root: HTMLElement, id: number | null): Promise<Cleanup | v
                     </div>
                     <p class="muted small" data-saved>${id ? 'Last saved ' + esc(timeAgo(post.updated_at)) : 'Not saved yet'}</p>
                 </section>
-                ${typeFields.length ? `<section class="panel" data-details>
-                    <h3>${esc(siteType.labels.post)} details</h3>
-                    ${typeFields.map((f) => fieldHtml(f, fieldValues[f.key])).join('')}
-                </section>` : ''}
                 <section class="panel">
                     <h3>Featured image</h3>
                     <div class="cover" data-cover>${post.image ? `<img src="${esc(post.image)}" alt="">` : '<span class="muted small">Uses the first image in the post if empty.</span>'}</div>
@@ -288,10 +278,6 @@ async function editor(root: HTMLElement, id: number | null): Promise<Cleanup | v
     });
     $(root, '[data-clear-cover]').addEventListener('click', () => { f.image.value = ''; cover.innerHTML = '<span class="muted small">Uses the first image in the post if empty.</span>'; markDirty(); });
 
-    // Site-type fields: media pickers (shared with feature items)
-    const details = root.querySelector<HTMLElement>('[data-details]');
-    if (details) bindFields(details, typeFields, markDirty);
-
     const metaCount = $(root, '[data-meta-count]');
     const syncMeta = (): void => { metaCount.textContent = `(${f.meta.value.length}/160 ideal)`; };
     f.meta.addEventListener('input', syncMeta); syncMeta();
@@ -338,7 +324,6 @@ async function editor(root: HTMLElement, id: number | null): Promise<Cleanup | v
             notify_subscribers: f.notify.checked,
         };
         if (f.featured) body.featured = f.featured.checked;
-        if (typeFields.length) body.fields = collectFields(form, typeFields);
         try {
             const res = id
                 ? await api<{ message: string; post: Post }>(`/posts/${id}`, { method: 'PUT', body })

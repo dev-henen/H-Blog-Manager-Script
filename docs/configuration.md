@@ -15,7 +15,7 @@ settings. Keep it private.
 
 ## Everything else
 
-Everything else is set in the dashboard (*Settings*, *Features* and *System*): site details, site type, features, social
+Everything else is set in the dashboard (*Settings*, *Features* and *System*): site details, features, social
 links, email and SMTP, SEO and custom code, media limits and image optimisation, storage and CDN, page cache, rendering mode,
 API access, maintenance mode and updates.
 

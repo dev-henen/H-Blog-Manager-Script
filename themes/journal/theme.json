@@ -4,11 +4,9 @@
     "author": "Penrook",
     "description": "A clean magazine layout with a dark hero and footer, readable typography and a news-style grid.",
     "screenshot": "HBM-Template-3-preview.png",
-    "site_types": [
-        "magazine",
-        "news",
-        "blog"
-    ],
     "bundled": true,
-    "converted_from_legacy": true
+    "converted_from_legacy": true,
+    "features": [
+        "blog"
+    ]
 }

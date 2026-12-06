@@ -1,13 +1,8 @@
 {
-    "slug": "blog",
     "name": "Blog",
+    "description": "Posts with tags, featured posts, an RSS feed, search and newsletter announcements.",
     "icon": "pen",
-    "description": "A classic blog: articles, tags, comments-free reading and a newsletter.",
-    "labels": {
-        "post": "Post",
-        "posts": "Posts"
-    },
-    "fields": [],
+    "kind": "posts",
     "pages": [
         {
             "title": "About",
@@ -19,10 +14,5 @@
             "slug": "contact",
             "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
         }
-    ],
-    "recommended_themes": [
-        "default",
-        "metro",
-        "lumen"
     ]
 }

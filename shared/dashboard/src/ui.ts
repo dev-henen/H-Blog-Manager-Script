@@ -18,16 +18,6 @@ export interface SiteTypeField {
     default?: unknown;
 }
 
-export interface SiteType {
-    slug: string;
-    name: string;
-    icon: string;
-    description: string;
-    labels: { post: string; posts: string };
-    fields: SiteTypeField[];
-    recommended_themes: string[];
-}
-
 /** A collection of a feature (FeatureManager::normalize). */
 export interface FeatureCollection {
     id: string;
@@ -49,14 +39,13 @@ export interface FeatureCollection {
 }
 
 /** An enabled feature as boot.features lists it. */
-export interface Feature { id: string; name: string; icon: string; collections: FeatureCollection[] }
+export interface Feature { id: string; name: string; icon: string; kind: 'posts' | 'items'; collections: FeatureCollection[] }
 
 /** The JSON the dashboard shell embeds in <script id="boot"> (DashboardController::shell). */
 export interface Boot {
     user: { id: number; name: string; email: string; role: string; [key: string]: unknown };
     abilities: string[];
     site: { name: string; url: string; timezone: string };
-    site_type?: SiteType;
     /** Enabled features; each gets a section at /dashboard/f/<id>. */
     features?: Feature[];
     version: string;

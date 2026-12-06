@@ -2,12 +2,6 @@
     "name": "Downloads",
     "description": "Offer apps, games, tools or documents for download: versions for each platform, changelogs, checksums and download counts.",
     "icon": "download",
-    "site_types": [
-        "changelog",
-        "docs",
-        "portfolio",
-        "business"
-    ],
     "collections": [
         {
             "id": "apps",

@@ -6,7 +6,7 @@
 > **Dashboard → Appearance → Install theme**, or paste its text under **Paste .penrook text**.
 > Penrook checks every template before installing, and lists any errors so you can send them back to the AI.
 
-Generated for **{{SITE_NAME}}** · Penrook {{VERSION}} · site type: **{{SITE_TYPE}}**
+Generated for **{{SITE_NAME}}** · Penrook {{VERSION}}
 
 ---
 
@@ -73,13 +73,11 @@ Rules:
     "description": "A calm, airy theme with large photos.",
     "screenshot": "images/screenshot.svg",
     "engine": "twig",
-    "site_types": ["photography", "portfolio", "travel"],
-    "features": ["downloads"]
+    "features": ["blog", "recipes"]
 }
 ```
 
-`site_types` lists the site types the theme is designed for (any of: {{SITE_TYPES}}). The dashboard highlights
-matching themes. `features` lists the features (section 8b) the theme has pages for; enabled features the theme does
+`features` lists the features (section 8) the theme has pages for; enabled features the theme does
 not cover are shown with the Default theme's pages. `screenshot` is optional (an SVG mock-up of the home page, about 1200×750, works well).
 
 ### Folder layout
@@ -181,10 +179,12 @@ Link to `/reset-password`.
 | `site.cookie_notice` | Show the cookie notice (section 7) |
 | `site.newsletter` | Show the newsletter form |
 | `site.noindex` | The site is hidden from search engines (Penrook adds the meta tag itself) |
-| `site.type` | Active site type slug, e.g. `recipes` |
-| `site_type` | Active site type: `slug`, `name`, `icon` (an icon name such as `utensils`, not an image), `description`, `labels.post` / `labels.posts` (e.g. "Recipe" / "Recipes"), `fields` (definitions, section 8) |
+| `site.features` | Ids of the features the site uses, e.g. `["blog", "recipes"]` (section 8) |
+| `site.blog` | True when the Blog (posts) is on |
+| `site.features` | Ids of the features the site uses, e.g. `["blog", "recipes"]` (section 8) |
+| `site.blog` | True when the Blog (posts) is on |
 | `menu_pages` | Pages for the main menu: each `{id, title, slug, url}` |
-| `feature_links` | Sections of enabled features for the main menu (section 8b): each `{title, url}`, e.g. Downloads → `/downloads` |
+| `feature_links` | Sections of enabled features for the main menu (section 8): each `{title, url}`, e.g. Downloads → `/downloads` |
 | `social_links` | Each `{name, url}`; `name` is a lowercase network such as `instagram`, `x`, `facebook`, `youtube`, `linkedin`, `github`, `tiktok`, `mastodon`, `email` |
 | `current_path` | Current URL path, for `aria-current="page"` in menus |
 | `theme.name`, `theme.url` | Active theme slug and its base URL |
@@ -208,7 +208,6 @@ Link to `/reset-password`.
 | `author.name` | Author's display name (may be empty) |
 | `tags` | List of `{name, slug, url}` |
 | `meta_description` | Short description for meta tags |
-| `fields` | Site-type values keyed by field key (section 8); empty when the type has no fields |
 | `content` | **Only on `post`:** the article HTML. Output with `{{ post.content|raw }}` |
 | `reading_time` | **Only on `post`:** minutes, integer |
 
@@ -275,63 +274,47 @@ theme so it works in both modes:
   `data-no-client`, always load the normal way. While a page loads, `<html>` has the class `penrook-navigating`
   (you may style a progress indicator with it).
 
-## 8. Site types and post fields
+## 8. Features: what the site is used for
 
-Penrook sites have a **site type** (blog, recipes, events, real estate…). The type adds structured fields to each
-post. A theme should show them on `post.twig`, and may use them on cards (a price, a date, a location).
+A site turns on one or more **features**: **Blog** (the posts, tags, featured posts and RSS described above) and
+any of Recipes, Events, Jobs, Real estate, Podcast, Portfolio, Reviews, Travel, Restaurant menu, Courses,
+Documentation, Changelog, Case studies, Campaigns, Magazine, News, Newsletter archive, Images, Downloads and more.
+`site.features` lists the enabled ids and `site.blog` is true when the Blog is on. When the Blog is off there are no
+post pages, `/trends`, tags or RSS: hide those links (`{% if site.blog %}`).
 
-This site's type is **{{SITE_TYPE}}**. Its fields:
-
-{{SITE_TYPE_FIELDS}}
-
-How to use fields in templates:
-
-- Values are in `post.fields`, keyed by field key: `{{ post.fields.prep_time }}`. A value is missing when the
-  author left it empty, so guard with `{% if post.fields.price is defined %}` or use `|default`.
-- Field definitions (in order) are in `site_type.fields`: each has `key`, `label`, `type`, `help`, `required`,
-  plus `options` (select), `min`/`max` (number) and `accept` (`image`, `video`, `audio` or `any`, for media and
-  gallery).
-- Value shapes by type: `text`, `textarea`, `url`, `select` → string; `number` → number; `bool` → true/false;
-  `date` → `YYYY-MM-DD`; `datetime` → `YYYY-MM-DDTHH:MM` in the site's timezone; `media` → a file URL;
-  `list` → list of strings; `gallery` → list of image URLs.
-- **Easiest:** include the Default theme's ready-made partial, which renders every field of any site type as a
-  definition list plus a photo grid for galleries:
-
-  ```twig
-  {% include 'partials/post-fields.twig' with {post: post} %}
-  ```
-
-  Style its classes: `.post-fields` (the `<dl>`), `.post-field` (each item, also `.post-field--<key>`), `dt`, `dd`,
-  and `.post-gallery` (grid of `<a><img></a>`). You may instead write your own markup from `site_type.fields`,
-  for example a recipe card showing times and servings in a row.
-- Use `site_type.labels.post` / `labels.posts` in headings where the Default theme says "post" or "posts",
-  e.g. "Latest {{ site_type.labels.posts|lower }}".
-- Write the theme so it also works for other site types: never assume a field exists.
-
-## 8b. Features (Downloads and more)
-
-Besides posts and pages, a site can turn on **features**: Downloads, and more to come (video, music, images,
-streaming). Each feature has **collections** of items (Downloads: `apps`, and `releases` that belong to an app). A
+Every feature except Blog has **collections** of items (Downloads: `apps`, and `releases` that belong to an app). A
 collection with an address gets two pages, rendered by your theme:
 
-- **List** (`<route>`, e.g. `/downloads`): template `collection.templates.index` (e.g. `downloads/index.twig`).
+- **List** (`<route>`, e.g. `/recipes`): template `collection.templates.index` (the generic `feature-index.twig`
+  unless the feature names its own, e.g. `downloads/index.twig`).
   Variables: `collection`, `feature`, `items`, `pagination` (same shape as for posts).
-- **One item** (`<route>/{slug}`): template `collection.templates.item` (e.g. `downloads/item.twig`).
-  Variables: `collection`, `feature`, `item`, `children` (items that belong to this one, keyed by collection id,
-  e.g. `children.releases`, newest first), `parent` (or null).
+- **One item** (`<route>/{slug}`): template `collection.templates.item` (generic `feature-item.twig`, or e.g.
+  `downloads/item.twig`). Variables: `collection`, `feature`, `item`, `children` (items that belong to this one,
+  keyed by collection id, e.g. `children.releases`, newest first), `parent` (or null).
+
+Also: `home.twig` gets `feature_sections` (a list of `{collection, items}` with the newest items of each feature, for
+the home page), and `search.twig` gets `item_results` (matching items, each with `url` and `collection_labels`).
 
 Shapes:
 
-- `collection`: `id`, `full_id` (e.g. `downloads.apps`), `labels.item` / `labels.items`, `description`, `route`,
-  `counter` (label of the item counter, e.g. "Downloads", or null), `fields` (definitions, as in section 8).
+- `collection`: `id`, `full_id` (e.g. `recipes.recipes`), `labels.item` / `labels.items` (e.g. "Recipe" /
+  "Recipes"), `description`, `route`, `counter` (label of the item counter, e.g. "Downloads", or null), `fields`
+  (definitions: `key`, `label`, `type`, `help`, `required`, plus `options` for select, `min`/`max` for number,
+  `accept` (`image`, `video`, `audio`, `any`) for media and gallery).
 - `item`: `id`, `title`, `slug`, `url` (null for items without their own page, such as releases), `excerpt`,
   `image`, `has_image`, `date`, `published_at`, `updated_at`, `counter`, `fields` (values by key), and `content`
   (HTML; only on the item page and for children).
+- Field values by type: `text`, `textarea`, `url`, `select` → string; `number` → number; `bool` → true/false;
+  `date` → `YYYY-MM-DD`; `datetime` → `YYYY-MM-DDTHH:MM` in the site's timezone; `media` → a file URL; `list` →
+  list of strings; `gallery` → list of image URLs; `relation` → the id of another item. A value is missing when
+  the author left it empty: guard with `{% if item.fields.price is defined %}` or use `|default`.
 
-Add `feature_links` to your main menu. Include a feature's templates only if you want the theme to style it, and list
-it in `theme.json` `features`; anything you leave out uses the Default theme's pages. The Default theme (section 12)
-has a complete example of every feature, including `partials/item-fields.twig` (a details list built from
-`collection.fields`) and `css/features.css`.
+Helpers in the Default theme you may include: `partials/item-fields.twig` (a details list built from
+`collection.fields`, with classes `.pf-details`, `dt`, `dd`), `partials/item-card.twig` (a card for grids) and
+`partials/pf-icons.twig`. Its `css/features.css` styles every `pf-` class.
+
+Add `feature_links` to your main menu. Include templates only for the features you want the theme to style, and list
+them in `theme.json` `features`; anything you leave out uses the Default theme's pages. Never assume a field exists.
 
 Features enabled on this site:
 
@@ -378,20 +361,21 @@ theme uses `.prose`) and style everything that can appear:
 Before you reply, make sure that:
 
 - [ ] The file starts with `PENROOK-THEME 1`, ends with `@@@ END @@@`, and includes `theme.json` with a sensible
-      `site_types` list.
+      `features` list.
 - [ ] Every template in section 4 exists, extends `base.twig` (except `home-recent-posts-container.twig`), and
       uses only documented variables.
 - [ ] Every form matches section 5 exactly, including the newsletter spam-trap field.
 - [ ] `<html lang="{{ site.language|default('en') }}">`, `<meta charset>`, viewport meta, `<title>{{ page_title|default(site.name) }}</title>`,
       description, canonical and Open Graph tags (guarded with `og is defined`), and
-      `<link rel="alternate" type="application/rss+xml" href="/rss.xml">`.
+      `<link rel="alternate" type="application/rss+xml" href="/rss.xml">` (when `site.blog`).
 - [ ] Main navigation: Home, the `feature_links`, the `menu_pages`, and search; `aria-current="page"` on the current link. A mobile menu
       that works without breaking the layout (a small script in `js/` is fine).
 - [ ] Footer: site name, social links, RSS link, newsletter form (when enabled), `© {{ site.year }}`, a link to
       `/login`.
 - [ ] Post page: title, date (`<time datetime="{{ post.published_at }}">`), author, reading time, tags, cover image
-      (when `post.has_image` and the image is not already in the content), site-type fields, content, previous/next
+      (when `post.has_image` and the image is not already in the content), content, previous/next
       links, related posts. A visible notice when `is_preview` is true.
+- [ ] Home page works with the Blog off: shows `feature_sections`, hides post sections when `site.blog` is false.
 - [ ] Lists handle no results (`{% else %}` in loops) and show pagination links when `pagination.previous` or
       `pagination.next` is set.
 - [ ] Cookie notice (section 7) when `site.cookie_notice` is true.

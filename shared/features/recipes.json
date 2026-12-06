@@ -1,0 +1,70 @@
+{
+    "name": "Recipes & food",
+    "description": "A food blog with structured recipes: times, servings and ingredients.",
+    "icon": "utensils",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nThe story behind your kitchen. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "recipes",
+            "labels": {
+                "item": "Recipe",
+                "items": "Recipes"
+            },
+            "route": "/recipes",
+            "nav": "Recipes",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "prep_time",
+                    "label": "Prep time (minutes)",
+                    "type": "number"
+                },
+                {
+                    "key": "cook_time",
+                    "label": "Cook time (minutes)",
+                    "type": "number"
+                },
+                {
+                    "key": "servings",
+                    "label": "Servings",
+                    "type": "number"
+                },
+                {
+                    "key": "difficulty",
+                    "label": "Difficulty",
+                    "type": "select",
+                    "options": [
+                        "Easy",
+                        "Medium",
+                        "Hard"
+                    ]
+                },
+                {
+                    "key": "ingredients",
+                    "label": "Ingredients",
+                    "type": "list",
+                    "help": "One ingredient per line, e.g. \"2 cups flour\"."
+                },
+                {
+                    "key": "calories",
+                    "label": "Calories per serving",
+                    "type": "number"
+                }
+            ]
+        }
+    ]
+}

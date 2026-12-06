@@ -36,21 +36,24 @@ final class Installer
         $values = [
             'db_driver' => 'mysql', 'db_host' => '127.0.0.1', 'db_port' => '', 'db_name' => '', 'db_user' => '', 'db_pass' => '',
             'site_name' => 'My Blog', 'site_description' => 'Thoughts, stories and ideas.',
-            'site_type' => SiteTypes::DEFAULT, 'theme' => 'default',
+            'theme' => 'default',
             'render_mode' => 'server', 'timezone' => 'UTC', 'language' => 'en', 'posts_per_page' => '20',
             'newsletter' => '1', 'cookie_notice' => '1',
             'admin_name' => '', 'admin_email' => '', 'admin_password' => '',
         ];
         $errors = [];
         $features = $this->app->get(FeatureManager::class)->all();
-        $chosenFeatures = [];
+        $chosenFeatures = ['blog'];
 
         if ($request->method === 'POST') {
-            // What the site is for, besides posts and pages (checkboxes named features[]).
+            // What the site is for (checkboxes named features[]), several at once.
             $chosenFeatures = array_values(array_intersect(
                 array_map('strval', array_filter((array) $request->input('features', []), 'is_scalar')),
                 array_keys($features)
             ));
+            if ($chosenFeatures === []) {
+                $errors['features'] = 'Choose at least one thing the site will do.';
+            }
             if (!$request->isSameOrigin()) {
                 $errors['form'] = 'The request did not come from this page. Reload and try again.';
             }
@@ -87,10 +90,10 @@ final class Installer
             'ready' => $ready,
             'values' => $values,
             'errors' => $errors,
-            'site_types' => $this->app->get(SiteTypes::class)->summaries(),
+            // Blog first, then the rest by name.
             'features' => array_values(array_map(fn ($f) => [
-                'id' => $f['id'], 'name' => $f['name'], 'description' => $f['description'], 'site_types' => $f['site_types'],
-            ], $features)),
+                'id' => $f['id'], 'name' => $f['name'], 'description' => $f['description'],
+            ], array_merge(array_intersect_key($features, ['blog' => true]), array_diff_key($features, ['blog' => true])))),
             'chosen_features' => $chosenFeatures,
             'themes' => $this->themes(),
             'timezones' => \DateTimeZone::listIdentifiers(),
@@ -137,9 +140,6 @@ final class Installer
         }
         if ($v['site_name'] === '') {
             $e['site_name'] = 'Required';
-        }
-        if ($this->app->get(SiteTypes::class)->get($v['site_type']) === null) {
-            $e['site_type'] = 'Choose a site type';
         }
         if (!array_key_exists($v['theme'], $this->themes())) {
             $e['theme'] = 'Choose a theme';
@@ -217,7 +217,6 @@ final class Installer
             'mail.from_address' => $current['mail.from_address'] ?: '',
             'updates.repo' => Updater::DEFAULT_REPO,
             'updates.mode' => 'manual',
-            'site.type' => $v['site_type'],
             'site.render_mode' => $v['render_mode'],
             'site.timezone' => $v['timezone'],
             'site.language' => $v['language'],
@@ -236,7 +235,7 @@ final class Installer
         $settings->setMany($toSave);
 
         if (!$upgraded && (int) $db->value('SELECT COUNT(*) FROM pages') === 0) {
-            $this->seedContent($v['site_name'], $v['site_type']);
+            $this->seedContent($v['site_name'], array_values((array) ($v['features'] ?? [])));
         }
 
         $this->writeConfig($config);
@@ -282,23 +281,30 @@ final class Installer
         return $out;
     }
 
-    private function seedContent(string $siteName, string $siteType = SiteTypes::DEFAULT): void
+    /** @param list<string> $featureIds */
+    private function seedContent(string $siteName, array $featureIds): void
     {
         $md = $this->app->get(Markdown::class);
         $page = fn (string $text) => ['content_md' => $text, 'content' => $md->toHtml($text)];
         $pages = $this->app->get(\App\Repositories\PageRepository::class);
-        // Starter pages come from the site type (About, Contact, Menu, Services…).
-        $siteTypes = $this->app->get(SiteTypes::class);
-        $type = $siteTypes->get($siteType) ?? $siteTypes->current();
+        // Starter pages come from the chosen features (About, Contact, Menu, Services…), each slug once.
+        $manager = $this->app->get(FeatureManager::class);
         $order = 0;
-        foreach ($type['pages'] as $p) {
-            if ($p['slug'] !== 'privacy-policy') {
-                $pages->create(['title' => $p['title'], 'slug' => $p['slug'], 'is_system' => 1, 'menu_order' => $order++] + $page($p['content']));
+        $seen = ['privacy-policy' => true];
+        foreach ($featureIds as $id) {
+            foreach ($manager->get($id)['pages'] ?? [] as $p) {
+                if (!isset($seen[$p['slug']])) {
+                    $seen[$p['slug']] = true;
+                    $pages->create(['title' => $p['title'], 'slug' => $p['slug'], 'is_system' => 1, 'menu_order' => $order++] + $page($p['content']));
+                }
             }
         }
         $pages->create(['title' => 'Privacy Policy', 'slug' => 'privacy-policy', 'is_system' => 1, 'menu_order' => $order, 'show_in_menu' => 0]
             + $page("## Privacy Policy\n\nDescribe what data you collect (for example newsletter emails) and how you use it."));
 
+        if (!in_array('blog', $featureIds, true)) {
+            return;
+        }
         $this->app->get(\App\Repositories\PostRepository::class)->create([
             'author_id' => (int) $this->app->db()->value('SELECT id FROM users ORDER BY id LIMIT 1'),
             'title' => 'Welcome to ' . $siteName,

@@ -1,0 +1,72 @@
+{
+    "name": "Images",
+    "description": "Photo albums and galleries with a full-screen viewer, plus camera, lens, location and date details.",
+    "icon": "camera",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nYour photography style and the gear you love. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        },
+        {
+            "title": "Prints & licensing",
+            "slug": "prints",
+            "content": "## Prints & licensing\n\nHow to buy prints or license your photos."
+        }
+    ],
+    "collections": [
+        {
+            "id": "albums",
+            "labels": {
+                "item": "Album",
+                "items": "Albums"
+            },
+            "description": "Photo albums and galleries.",
+            "route": "/gallery",
+            "nav": "Gallery",
+            "templates": {
+                "index": "images/index.twig",
+                "item": "images/item.twig"
+            },
+            "body": "Story",
+            "image": "Cover photo",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "photos",
+                    "label": "Photos",
+                    "type": "gallery",
+                    "accept": "image",
+                    "required": true,
+                    "help": "Add photos from Media. Their alt text becomes the caption."
+                },
+                {
+                    "key": "location",
+                    "label": "Location",
+                    "type": "text"
+                },
+                {
+                    "key": "taken_on",
+                    "label": "Taken on",
+                    "type": "date"
+                },
+                {
+                    "key": "camera",
+                    "label": "Camera",
+                    "type": "text"
+                },
+                {
+                    "key": "lens",
+                    "label": "Lens",
+                    "type": "text"
+                }
+            ]
+        }
+    ]
+}

@@ -29,14 +29,14 @@ choose what the site is for, and the theme presents everything.
 
 | | |
 |---|---|
-| ![Public site, Default theme](docs/images/site-home.png) | ![A recipe with its structured details](docs/images/site-recipe.png) |
-| **Default theme:** card grid, featured posts, dark mode | **Site types:** recipe details (times, servings, ingredients) |
+| ![Public site, Default theme](docs/images/site-home.png) | ![A recipe with its details](docs/images/site-recipe.png) |
+| **Default theme:** card grid, featured posts, dark mode | **Recipes:** times, servings and ingredients |
 | ![Dashboard overview](docs/images/dashboard-overview.png) | ![Markdown editor with live preview](docs/images/dashboard-editor.png) |
-| **Dashboard:** key numbers, views chart, drafts | **Editor:** Markdown, live preview, recipe details panel |
-| ![Site type picker](docs/images/dashboard-site-types.png) | ![Storage and CDN settings](docs/images/dashboard-storage.png) |
-| **20 site types** with their own fields and labels | **Storage and CDN:** S3, R2, Cloudinary, Bunny, Azure and more |
-| ![Themes and the AI theme builder](docs/images/dashboard-appearance.png) | ![Editor in dark mode](docs/images/dashboard-editor-dark.png) |
-| **Appearance:** themes, previews, AI theme kit | **Dark mode** follows the system setting |
+| **Dashboard:** key numbers, views chart, drafts | **Editor:** Markdown with live preview |
+| ![Storage and CDN settings](docs/images/dashboard-storage.png) | ![Themes and the AI theme builder](docs/images/dashboard-appearance.png) |
+| **Storage and CDN:** S3, R2, Cloudinary, Bunny, Azure and more | **Appearance:** themes, previews, AI theme kit |
+| ![Editor in dark mode](docs/images/dashboard-editor-dark.png) | |
+| **Dark mode** follows the system setting | |
 
 <sub>Screenshots show a demo "Recipes" site. The Metro theme: [docs/images/theme-metro.png](docs/images/theme-metro.png).</sub>
 
@@ -54,34 +54,27 @@ choose what the site is for, and the theme presents everything.
 - **Pages** with drag-to-reorder menus.
 - **Roles:** admin, editor and author, each with sensible permissions. Authors manage only their own posts and files.
 
-### Site types
+### Features: what the site is for
 
-Pick what kind of site you are building and Penrook adds the right **structured fields** to every post, renames "posts" in the
-dashboard (for example *Recipes* or *Listings*), suggests suitable themes and creates starter pages. Switching types never
-deletes data.
+Choose what the site does, at setup or later from the *Features* page, and combine as many as you like: a food blog
+with recipes, a band site with events and downloads, an agency with a portfolio and job board. Each feature adds its
+own dashboard section, its own pages on the site with the right details for that kind of content, starter pages such
+as About and Contact, and a place in the site menu. Turning one off keeps everything you added.
 
-| Site type | Example fields | Site type | Example fields |
+| Feature | Details it keeps | Feature | Details it keeps |
 |---|---|---|---|
-| Blog | none (classic blog) | Personal site | none |
-| Business | Industry, client, key result | Photography | Location, camera, lens, gallery |
-| Changelog | Version, release type, download link | Podcast | Episode audio, number, season, guests |
-| Courses | Course, lesson number, level, video | Portfolio | Client, year, role, live link, gallery |
-| Documentation | Section, order, applies to version | Real estate | Price, status, bedrooms, floor area |
-| Events | Starts, ends, venue, address, price | Recipes and food | Prep and cook time, servings, ingredients |
-| Job board | Company, location, remote, salary | Restaurant and café | Price, course, dietary, available now |
-| Magazine | Standfirst, section, sponsored | Reviews | Product, rating, price, pros, cons |
-| News site | Dateline, source link, breaking news | Travel | Destination, best time, budget, map |
-| Newsletter archive | Issue number, sent on | Non-profit | Campaign goal, raised so far, donate link |
+| Blog | Posts, tags, featured posts, RSS | Podcast | Episode audio, number, season, guests |
+| Recipes | Prep and cook time, servings, ingredients | Portfolio | Client, year, role, live link, gallery |
+| Events | Starts, ends, venue, address, price, tickets | Real estate | Price, status, bedrooms, floor area |
+| Jobs | Company, location, remote, salary, apply link | Restaurant menu | Price, course, dietary, available now |
+| Downloads | Apps and files, releases per platform, checksums, download counts | Reviews | Product, rating, price, pros, cons |
+| Images | Photo albums and galleries, camera, lens, location | Travel | Destination, best time, budget, map |
+| Courses | Lessons, level, duration, video, resources | Documentation | Sections, order, version |
+| Changelog | Version, release type, highlights | Case studies | Industry, client, result |
+| Campaigns | Goal, money raised, donate and volunteer links | Magazine | Subtitle, section, sponsored |
+| News | Dateline, source, breaking news | Newsletter archive | Issue number, sent on |
 
-Fields are validated (numbers, dates, links, choices, lists, media and galleries), shown in themes, and available in the API.
-
-### Features: what the site can do
-
-Turn on what you need, at setup or later from the *Features* page. Each feature adds its own dashboard section and its own
-pages on the site. Turning one off keeps everything you added.
-
-- **Downloads:** apps, games or files with releases for each platform, changelogs, file sizes, checksums and download counts.
-- **Coming next:** video libraries and series, music (artists, albums, tracks, player), image galleries, and live streaming.
+Coming next: video libraries, music (artists, albums, tracks, player) and live streaming.
 
 ### Themes
 
@@ -163,7 +156,7 @@ subscribers are imported automatically, the old data is kept as a backup, and yo
 |---|---|
 | [Installation](docs/installation.md) | Requirements, web server setup, installer, upgrading from 1.x |
 | [Configuration](docs/configuration.md) | The config file, settings, rendering modes |
-| [Features](docs/features.md) | Downloads and the other features, and how they work |
+| [Features](docs/features.md) | Everything a site can be used for, and how features work |
 | [Themes](docs/themes.md) | Theme structure, checking and packing themes |
 | [Theme kit](docs/penrook-theme-kit.md) | Every template, variable, form and route (also used by the AI theme builder) |
 | [Public API](docs/api.md) | Endpoints for posts, pages, tags and feature items |
@@ -173,7 +166,7 @@ subscribers are imported automatically, the old data is kept as a backup, and yo
 
 ## Roadmap
 
-- **More features:** video, music, image galleries and live streaming, then a refreshed, plainer dashboard design.
+- **More features:** video, music and live streaming, then a refreshed, plainer dashboard design.
 - **Release packages** and a one-file web installer.
 - **Node.js engine** serving the same themes and database; **MongoDB** support.
 - **One-click server installer** for Windows, macOS and Linux.

@@ -4,11 +4,9 @@
     "author": "Penrook",
     "description": "Soft gradients and glassy cards with a hero newsletter sign-up; great for lifestyle and food blogs.",
     "screenshot": "HBMS-template-2-preview.png",
-    "site_types": [
-        "blog",
-        "recipes",
-        "personal"
-    ],
     "bundled": true,
-    "converted_from_legacy": true
+    "converted_from_legacy": true,
+    "features": [
+        "blog"
+    ]
 }

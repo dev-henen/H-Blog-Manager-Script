@@ -214,6 +214,56 @@ final class FeatureItems
         $this->app->cache()->flush();
     }
 
+    /**
+     * Newest published items of every enabled collection that has pages, for the home page:
+     * [{collection: {id, full_id, labels, route}, items: [...]}].
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function sections(int $perCollection = 6): array
+    {
+        $out = [];
+        foreach ($this->features()->collections() as $c) {
+            if ($c['route'] === null) {
+                continue;
+            }
+            $list = $this->list($c, ['published' => true, 'per_page' => $perCollection]);
+            if ($list['items'] === []) {
+                continue;
+            }
+            $out[] = [
+                'collection' => ['id' => $c['id'], 'full_id' => $c['full_id'], 'labels' => $c['labels'], 'route' => $c['route']],
+                'items' => array_map(fn ($r) => $this->present($r), $list['items']),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * Published items with pages whose title or text matches, newest first; each gets `collection` labels.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function search(string $query, int $limit = 30): array
+    {
+        $routed = array_filter($this->features()->collections(), fn ($c) => $c['route'] !== null);
+        if ($routed === [] || trim($query) === '') {
+            return [];
+        }
+        $db = $this->app->db();
+        [$in, $params] = $db->in('collection', array_keys($routed));
+        $params += ['q1' => '%' . $query . '%', 'q2' => '%' . $query . '%', 'now' => gmdate('Y-m-d H:i:s')];
+        $rows = $db->all(
+            "SELECT * FROM feature_items WHERE $in AND status = 'published' AND (published_at IS NULL OR published_at <= :now)
+             AND (title LIKE :q1 OR content_md LIKE :q2) ORDER BY COALESCE(published_at, created_at) DESC LIMIT " . max(1, min(100, $limit)),
+            $params
+        );
+        return array_map(function ($r) use ($routed) {
+            $c = $routed[$r['collection']];
+            return $this->present($r) + ['collection_labels' => $c['labels']];
+        }, $rows);
+    }
+
     /** Count a download, view or play. */
     public function bump(int $id): void
     {

@@ -97,6 +97,9 @@ abstract class SiteController
     /** Sidebar/common blocks used by most legacy-style themes. */
     protected function common(): array
     {
+        if (!$this->app->get(\App\Services\Features\FeatureManager::class)->blogEnabled()) {
+            return ['featured_posts' => [], 'recent_posts' => []];
+        }
         return [
             'featured_posts' => Presenter::posts($this->posts()->list(['visible' => true, 'featured' => true, 'order' => 'featured'], 6)),
             'recent_posts' => Presenter::posts($this->posts()->list(['visible' => true], 8)),

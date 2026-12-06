@@ -77,14 +77,9 @@ final class AppearanceController extends AdminController
         }
         // runtime/ is added to every theme on install, so the example leaves it out.
         $example = $this->app->get(ThemeBundle::class)->pack($this->app->path('themes/default'), ['runtime/']);
-        $types = $this->app->get(\App\Services\SiteTypes::class);
-        $current = $types->current();
         $kit = strtr($guide, [
             '{{SITE_NAME}}' => (string) $this->app->setting('site.name'),
             '{{VERSION}}' => \App\Core\Application::VERSION,
-            '{{SITE_TYPE}}' => $current['name'] . ' (`' . $current['slug'] . '`)',
-            '{{SITE_TYPE_FIELDS}}' => $this->fieldTable($current),
-            '{{SITE_TYPES}}' => implode(', ', array_map(fn ($t) => '`' . $t['slug'] . '`', $types->all())),
             '{{FEATURES}}' => $this->featureList(),
             '{{DEFAULT_THEME_BUNDLE}}' => $example,
         ]);
@@ -115,11 +110,11 @@ final class AppearanceController extends AdminController
         return implode("\n", $out);
     }
 
-    /** Markdown table of a site type's post fields, for the AI theme kit. */
+    /** Markdown table of a collection's fields, for the AI theme kit. */
     private function fieldTable(array $type): string
     {
         if ($type['fields'] === []) {
-            return '_This site type has no extra fields: `post.fields` is empty._';
+            return '_No extra fields._';
         }
         $rows = ["| Key | Label | Type | Notes |", "|---|---|---|---|"];
         foreach ($type['fields'] as $f) {

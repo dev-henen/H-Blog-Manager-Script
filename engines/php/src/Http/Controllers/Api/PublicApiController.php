@@ -34,7 +34,7 @@ final class PublicApiController
             'language' => $this->app->setting('site.language'),
             'menu' => array_map(fn ($p) => ['title' => $p['title'], 'slug' => $p['slug'], 'url' => $p['url']], $this->app->get(PageRepository::class)->menu()),
             'social_links' => $this->app->setting('social.links', []),
-            'type' => array_diff_key($this->app->get(\App\Services\SiteTypes::class)->current(), ['pages' => true]),
+            'features' => $this->app->get(\App\Services\Features\FeatureManager::class)->enabledIds(),
             'generator' => 'Penrook ' . Application::VERSION,
         ]);
     }
@@ -145,7 +145,7 @@ final class PublicApiController
                 }
             });
         }
-        // Post `fields` is a map: send {} rather than [] when empty.
+        // Item `fields` is a map: send {} rather than [] when empty.
         $fix = function (array $post): array {
             if (isset($post['fields']) && is_array($post['fields'])) {
                 $post['fields'] = (object) $post['fields'];
