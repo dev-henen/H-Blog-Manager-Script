@@ -1,0 +1,28 @@
+{
+    "slug": "blog",
+    "name": "Blog",
+    "icon": "📝",
+    "description": "A classic blog: articles, tags, comments-free reading and a newsletter.",
+    "labels": {
+        "post": "Post",
+        "posts": "Posts"
+    },
+    "fields": [],
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nIntroduce yourself and what you write about. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "recommended_themes": [
+        "default",
+        "metro",
+        "lumen"
+    ]
+}

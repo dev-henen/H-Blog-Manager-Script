@@ -1,0 +1,49 @@
+{
+    "slug": "docs",
+    "name": "Documentation",
+    "icon": "📚",
+    "description": "Docs or a knowledge base: guides grouped by section with a reading order.",
+    "labels": {
+        "post": "Guide",
+        "posts": "Guides"
+    },
+    "fields": [
+        {
+            "key": "section",
+            "label": "Section",
+            "type": "text",
+            "help": "Groups guides, e.g. Getting started."
+        },
+        {
+            "key": "order",
+            "label": "Order in section",
+            "type": "number"
+        },
+        {
+            "key": "applies_to",
+            "label": "Applies to version",
+            "type": "text"
+        },
+        {
+            "key": "related",
+            "label": "Related links",
+            "type": "list",
+            "help": "One URL per line."
+        }
+    ],
+    "pages": [
+        {
+            "title": "Getting started",
+            "slug": "getting-started",
+            "content": "## Getting started\n\nThe first page new users should read."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "recommended_themes": [
+        "default"
+    ]
+}

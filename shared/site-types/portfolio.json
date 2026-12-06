@@ -1,0 +1,58 @@
+{
+    "slug": "portfolio",
+    "name": "Portfolio",
+    "icon": "🎨",
+    "description": "Show off projects with clients, roles, links and image galleries.",
+    "labels": {
+        "post": "Project",
+        "posts": "Projects"
+    },
+    "fields": [
+        {
+            "key": "client",
+            "label": "Client",
+            "type": "text"
+        },
+        {
+            "key": "year",
+            "label": "Year",
+            "type": "number"
+        },
+        {
+            "key": "role",
+            "label": "My role",
+            "type": "text"
+        },
+        {
+            "key": "project_url",
+            "label": "Live project link",
+            "type": "url"
+        },
+        {
+            "key": "gallery",
+            "label": "Gallery",
+            "type": "gallery"
+        }
+    ],
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nYour story, skills and the kind of work you take on. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        },
+        {
+            "title": "Services",
+            "slug": "services",
+            "content": "## Services\n\n- Service one\n- Service two\n- Service three"
+        }
+    ],
+    "recommended_themes": [
+        "default",
+        "lumen"
+    ]
+}

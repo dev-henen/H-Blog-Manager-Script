@@ -1,0 +1,49 @@
+{
+    "slug": "news",
+    "name": "News site",
+    "icon": "🗞️",
+    "description": "Fast-moving news with datelines, sources and breaking stories.",
+    "labels": {
+        "post": "Article",
+        "posts": "Articles"
+    },
+    "fields": [
+        {
+            "key": "dateline",
+            "label": "Dateline",
+            "type": "text",
+            "help": "Where the story was reported, e.g. \"Lagos\"."
+        },
+        {
+            "key": "source_url",
+            "label": "Source link",
+            "type": "url"
+        },
+        {
+            "key": "breaking",
+            "label": "Breaking news",
+            "type": "bool"
+        }
+    ],
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nWho runs this newsroom and your editorial standards. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        },
+        {
+            "title": "Corrections",
+            "slug": "corrections",
+            "content": "## Corrections policy\n\nHow readers can report errors and how you correct them."
+        }
+    ],
+    "recommended_themes": [
+        "journal",
+        "metro"
+    ]
+}

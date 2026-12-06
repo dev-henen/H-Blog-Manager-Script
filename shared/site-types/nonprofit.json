@@ -1,0 +1,53 @@
+{
+    "slug": "nonprofit",
+    "name": "Non-profit & community",
+    "icon": "🤝",
+    "description": "Campaigns, community news and calls to action with donation links.",
+    "labels": {
+        "post": "Update",
+        "posts": "Updates"
+    },
+    "fields": [
+        {
+            "key": "campaign_goal",
+            "label": "Campaign goal",
+            "type": "text"
+        },
+        {
+            "key": "raised",
+            "label": "Raised so far",
+            "type": "text"
+        },
+        {
+            "key": "donate_url",
+            "label": "Donate link",
+            "type": "url"
+        },
+        {
+            "key": "volunteer_url",
+            "label": "Volunteer link",
+            "type": "url"
+        }
+    ],
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nYour mission, history and team. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Get involved",
+            "slug": "get-involved",
+            "content": "## Get involved\n\nWays to donate, volunteer or spread the word."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "recommended_themes": [
+        "default",
+        "lumen"
+    ]
+}

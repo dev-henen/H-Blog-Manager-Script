@@ -1,0 +1,32 @@
+{
+    "slug": "personal",
+    "name": "Personal site",
+    "icon": "🙂",
+    "description": "A home on the web: about you, your writing and your links.",
+    "labels": {
+        "post": "Note",
+        "posts": "Notes"
+    },
+    "fields": [],
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nWho you are, what you do and what you care about. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Now",
+            "slug": "now",
+            "content": "## What I'm doing now\n\nA short list of what you are focused on this month."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "recommended_themes": [
+        "default",
+        "lumen"
+    ]
+}

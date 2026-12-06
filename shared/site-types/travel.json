@@ -1,0 +1,63 @@
+{
+    "slug": "travel",
+    "name": "Travel",
+    "icon": "✈️",
+    "description": "Travel stories and guides with destinations, seasons and budgets.",
+    "labels": {
+        "post": "Trip",
+        "posts": "Trips"
+    },
+    "fields": [
+        {
+            "key": "destination",
+            "label": "Destination",
+            "type": "text"
+        },
+        {
+            "key": "country",
+            "label": "Country",
+            "type": "text"
+        },
+        {
+            "key": "best_season",
+            "label": "Best time to visit",
+            "type": "text"
+        },
+        {
+            "key": "budget",
+            "label": "Budget",
+            "type": "select",
+            "options": [
+                "Budget",
+                "Mid-range",
+                "Luxury"
+            ]
+        },
+        {
+            "key": "map_url",
+            "label": "Map link",
+            "type": "url"
+        },
+        {
+            "key": "gallery",
+            "label": "Photos",
+            "type": "gallery"
+        }
+    ],
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nWhere you have been and why you travel. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "recommended_themes": [
+        "lumen",
+        "journal"
+    ]
+}

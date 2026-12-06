@@ -1,0 +1,54 @@
+{
+    "slug": "business",
+    "name": "Business",
+    "icon": "🏢",
+    "description": "A company website with news, case studies and service pages.",
+    "labels": {
+        "post": "Update",
+        "posts": "Updates"
+    },
+    "fields": [
+        {
+            "key": "industry",
+            "label": "Industry",
+            "type": "text"
+        },
+        {
+            "key": "client",
+            "label": "Client",
+            "type": "text"
+        },
+        {
+            "key": "result",
+            "label": "Key result",
+            "type": "text",
+            "help": "For example \"40% faster checkout\"."
+        }
+    ],
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nYour company, mission and team. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Services",
+            "slug": "services",
+            "content": "## What we do\n\nDescribe your main services."
+        },
+        {
+            "title": "Pricing",
+            "slug": "pricing",
+            "content": "## Pricing\n\nOutline your plans or how to get a quote."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "recommended_themes": [
+        "default",
+        "journal"
+    ]
+}
