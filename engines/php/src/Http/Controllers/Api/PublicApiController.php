@@ -101,6 +101,16 @@ final class PublicApiController
 
     private function json(array $data): Response
     {
+        // Serve /uploads files through the configured CDN or image service
+        // (before `fields` become objects, which array_walk_recursive skips).
+        $delivery = $this->app->get(\App\Services\Media\Delivery::class);
+        if ($delivery->enabled()) {
+            array_walk_recursive($data, function (&$v) use ($delivery) {
+                if (is_string($v)) {
+                    $v = $delivery->rewrite($v);
+                }
+            });
+        }
         // Post `fields` is a map: send {} rather than [] when empty.
         $fix = function (array $post): array {
             if (isset($post['fields']) && is_array($post['fields'])) {

@@ -86,6 +86,24 @@ ET=$(curl -s -D - -o /dev/null "$B/" | tr -d '\r' | sed -n 's/^[Ee][Tt]ag: //p')
 nm=$(curl -s -o /dev/null -w "%{http_code}" -H "If-None-Match: $ET" "$B/"); check "304 when unchanged" 304 "$nm"
 req POST /system/database/optimize; check "optimise database" 200 "$CODE" "$BODY"
 
+# Media delivery: /uploads links are rewritten on public output only.
+req PUT /settings '{"delivery.provider":"cdn","delivery.base_url":"https://cdn.example.com"}'
+pub=$(curl -s "$B/api/v1/posts?per_page=20"); echo "$pub" | grep -q '"/uploads/' && check "CDN rewrite in API" ok no || check "CDN rewrite in API" ok ok
+req PUT /settings '{"delivery.provider":"none"}'; check "delivery off" 200 "$CODE" "$BODY"
+
+# Media storage: incomplete settings are refused; full S3 round trip when the Docker S3 service runs (docker/compose.test.yml).
+req POST /settings/storage/test '{"storage.driver":"s3","storage.s3_endpoint":"http://127.0.0.1:58333"}'; check "incomplete S3 refused" 422 "$CODE" "$BODY"
+if curl -s -o /dev/null --max-time 2 http://127.0.0.1:58333/; then
+  S3='"storage.driver":"s3","storage.s3_endpoint":"http://127.0.0.1:58333","storage.s3_region":"us-east-1","storage.s3_bucket":"penrook","storage.s3_key":"penrook","storage.s3_secret":"penrook-secret","storage.s3_path_style":true,"storage.s3_prefix":"api-test"'
+  req POST /settings/storage/test "{$S3}"; check "S3 storage test" 200 "$CODE" "$BODY"
+  req PUT /settings "{$S3}"; check "switch to S3" 200 "$CODE" "$BODY"
+  out=$(curl -s -b $J -c $J "${H[@]}" -H "X-CSRF-Token: $CSRF" -F "files[]=@$IMG;type=image/png" "$B/dashboard/api/media")
+  S3URL=$(echo "$out" | php -r '$m=json_decode(stream_get_contents(STDIN),true)["items"][0]; echo $m["storage"] === "s3" ? $m["url"] : "";'); S3ID=$(echo "$out" | php -r 'echo json_decode(stream_get_contents(STDIN),true)["items"][0]["id"];')
+  [ -n "$S3URL" ] && check "upload stored in S3" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$S3URL")" || check "upload stored in S3" ok no "$out"
+  req DELETE "/media/$S3ID"; check "S3 file deleted" 404 "$(curl -s -o /dev/null -w '%{http_code}' "$S3URL")"
+  req PUT /settings '{"storage.driver":"local"}'; check "back to local storage" 200 "$CODE" "$BODY"
+fi
+
 req GET /subscribers; check "GET /subscribers" 200 "$CODE" "$BODY"
 req POST /subscribers '{"emails":"a@example.com, b@example.com bad-email"}'; check "add subscribers" 200 "$CODE" "$BODY"
 csv=$(curl -s -b $J "${H[@]}" "$B/dashboard/api/subscribers/export?status=all" | head -1); [ "$csv" = "email,status,subscribed_at" ] && check "export csv" ok ok || check "export csv" ok "$csv"

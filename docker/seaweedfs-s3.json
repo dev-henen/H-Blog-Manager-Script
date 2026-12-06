@@ -1,0 +1,13 @@
+{
+  "identities": [
+    {
+      "name": "penrook",
+      "credentials": [{ "accessKey": "penrook", "secretKey": "penrook-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    },
+    {
+      "name": "anonymous",
+      "actions": ["Read"]
+    }
+  ]
+}

@@ -267,6 +267,8 @@ final class View
         if ($foot !== '' && ($pos = strripos($html, '</body>')) !== false) {
             $html = substr_replace($html, $foot . "\n", $pos, 0);
         }
+        // Serve /uploads files through the configured CDN or image service.
+        $html = $this->app->get(\App\Services\Media\Delivery::class)->rewrite($html);
         return (string) $this->app->hooks()->apply('render.html', $html, $this->app);
     }
 }

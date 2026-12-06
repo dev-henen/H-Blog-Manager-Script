@@ -155,6 +155,7 @@ return function (Router $r, Application $app): void {
         $r->get('/settings', [SettingsController::class, 'show']);
         $r->put('/settings', [SettingsController::class, 'update']);
         $r->post('/settings/test-email', [SettingsController::class, 'testEmail']);
+        $r->post('/settings/storage/test', [SettingsController::class, 'testStorage']);
         $r->get('/site-types', [SettingsController::class, 'siteTypes']);
         $r->post('/site-types/apply', [SettingsController::class, 'applySiteType']);
 

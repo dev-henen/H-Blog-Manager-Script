@@ -47,7 +47,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 
 ## Tests (all passing at last run)
 
-- `bash tests/api-test.sh` — 73 end-to-end dashboard API checks incl. site types, AI kit, image optimisation, cache tools (env `B=` base URL, `EMAIL=`, `PW=`). Needs `php` on PATH (`export PATH=/c/xampp/php:$PATH`). Passes on MySQL and PostgreSQL.
+- `bash tests/api-test.sh` — ~84 end-to-end dashboard API checks incl. site types, AI kit, image optimisation, cache tools, storage (S3 round trip runs when the Docker S3 service is up) (env `B=` base URL, `EMAIL=`, `PW=`). Needs `php` on PATH (`export PATH=/c/xampp/php:$PATH`). Passes on MySQL and PostgreSQL.
 - `node tests/ui-test.js` — headless Chrome (puppeteer-core in `%TEMP%\penrook_icons\node_modules`):
   logs in, opens every dashboard section, fails on console/page/network errors, saves screenshots.
   Env: `B`, `OUT`, `EMAIL`, `PW`, `SCHEME=light|dark`, `PAGES`, `PUBLIC=0`. Submits login with Enter (theme login buttons differ).
@@ -107,10 +107,29 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
      Plugins are now `require`d once per process (boot closures cached) so extra Application instances are safe. ETag + 304 on cached
      pages (`SiteController::cached`). `Services/Maintenance`: DB optimise (System → Tools, `penrook db:optimize`) and cache driver
      switch (System → Cache tab, tests Redis before writing config).
-   - 3b (user request 2026-12-06): **media storage + delivery providers** so people can use cloud storage, CDNs and image APIs.
-     Storage drivers: local (default), S3-compatible (AWS S3, Cloudflare R2, Backblaze B2, DO Spaces, Wasabi, MinIO; SigV4 via curl, no SDK),
-     Cloudinary (upload API). Delivery/URL providers: none, pull CDN base URL, Cloudinary (fetch or uploaded), imgix, ImageKit,
-     Cloudflare Image Resizing. Test S3 against a MinIO service added to docker/compose.test.yml.
+   - 3b (done 2026-12-06): **media storage + delivery** (`engines/php/src/Services/Media/`). `Storage` interface; drivers
+     `LocalStorage`, `S3Storage` (SigV4 via curl; presets in the dashboard for AWS, R2, GCS-HMAC, B2, Spaces, Wasabi, Linode,
+     Scaleway, Oracle, other), `CloudinaryStorage` (signed Upload API; `sign()` verified against Cloudinary's documented example),
+     `BunnyStorage`, `AzureBlobStorage` (Shared Key). `MediaStorage` picks the driver (`storage.driver`) and tests settings
+     (upload → public read → delete) before a switch is saved; `media.storage` column (migration 000005) records each file's driver;
+     cloud upload failure keeps the file local. `Delivery` rewrites `/uploads/` links in public HTML (View::finalize) and the public
+     API: providers cdn, cloudflare, cloudinary (fetch), imgix, imagekit. Settings → "Storage & CDN" tab.
+     Tested for real: S3 against **SeaweedFS** (MinIO no longer publishes Docker images) and Azure against **Azurite**, both in
+     docker/compose.test.yml (+ docker/seaweedfs-s3.json, docker/s3-setup.sh); signatures rejected with wrong keys.
+     **Not tested live (no accounts):** Cloudinary upload/destroy, Bunny Storage. Google Drive/Dropbox/OneDrive deliberately not
+     offered for serving media (rate limits, hotlink blocking, expiring tokens): idea for later = backups to Drive/Dropbox.
+   - 3.5 (user request 2026-12-06, do **before 3c**): **TypeScript for all JS.** Sources in TS, compiled by `tsc` (no bundler)
+     to the same ES-module files the dashboard serves today; compiled JS committed so installs/updates need no build; a check
+     that compiled output matches sources. Covers shared/dashboard/js and shared/theme-runtime (keep runtime output ES5-ish
+     for themes), plus test scripts where sensible. The Node engine (later) is TS too.
+   - 3c (user request 2026-12-06): **rendering mode**, chosen in the installer and Settings: `server` (classic Twig pages),
+     `client` (client-side rendering like a React app, but with the theme's own Twig templates run by **Twig.js** in the browser:
+     first load server-rendered for SEO, then navigation fetches the page's template name + context as JSON and renders it
+     client-side; needs a context endpoint that returns {template, context} for a path), `headless` (no public theme; JSON API only
+     for the owner's own React/Vue/Svelte/Angular app; optional redirect to that front-end URL, CORS origins).
+     **Decision (user):** React/Svelte/Vue/Angular are NOT added as template engines: they can't consume Twig templates (own
+     component formats + build step). Users who want them use `headless` mode.
+     Installer also asks a few more settings (timezone, language, posts per page, newsletter, cookie notice).
 4. **Repository bindings** in `Application::get()` (config-driven class map) so a Mongo implementation can be swapped in later.
 5. **One-file installer** `penrook-install.php` (downloads latest GitHub release asset `penrook-*.zip`, extracts, redirects to /install)
    and **`.github/workflows/release.yml`** (on tag: `composer install --no-dev` in engines/php, zip everything incl. vendor, attach as release asset).

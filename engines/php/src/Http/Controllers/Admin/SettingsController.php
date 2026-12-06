@@ -10,6 +10,7 @@ use App\Core\Response;
 use App\Repositories\ActivityRepository;
 use App\Repositories\SettingsRepository;
 use App\Services\Mailer;
+use App\Services\Media\MediaStorage;
 use App\Services\SiteTypes;
 
 final class SettingsController extends AdminController
@@ -29,6 +30,19 @@ final class SettingsController extends AdminController
         'mail.smtp_pass' => 'secret', 'mail.smtp_encryption' => 'enum:tls,ssl,none',
         'media.max_image_mb' => 'int:1:200', 'media.max_video_mb' => 'int:1:5000',
         'media.optimize' => 'bool', 'media.max_width' => 'int:320:10000', 'media.quality' => 'int:40:100', 'media.webp' => 'bool',
+        'storage.driver' => 'enum:local,s3,cloudinary,bunny,azure', 'storage.keep_local' => 'bool',
+        'storage.s3_provider' => 'enum:aws,r2,b2,spaces,wasabi,gcs,linode,scaleway,oracle,other',
+        'storage.bunny_zone' => 'string:120', 'storage.bunny_key' => 'secret', 'storage.bunny_region' => 'enum:,de,ny,la,sg,syd,uk,se,br,jh',
+        'storage.bunny_public_url' => 'url', 'storage.bunny_prefix' => 'string:120',
+        'storage.azure_account' => 'string:64', 'storage.azure_key' => 'secret', 'storage.azure_container' => 'string:63',
+        'storage.azure_endpoint' => 'url', 'storage.azure_public_url' => 'url', 'storage.azure_prefix' => 'string:120',
+        'storage.s3_endpoint' => 'url', 'storage.s3_region' => 'string:40', 'storage.s3_bucket' => 'string:120',
+        'storage.s3_key' => 'string:200', 'storage.s3_secret' => 'secret', 'storage.s3_path_style' => 'bool',
+        'storage.s3_prefix' => 'string:120', 'storage.s3_public_url' => 'url', 'storage.s3_acl_public' => 'bool',
+        'storage.cloudinary_cloud' => 'string:120', 'storage.cloudinary_key' => 'string:120',
+        'storage.cloudinary_secret' => 'secret', 'storage.cloudinary_folder' => 'string:120',
+        'delivery.provider' => 'enum:none,cdn,cloudinary,imgix,imagekit,cloudflare', 'delivery.base_url' => 'url',
+        'delivery.cloudinary_cloud' => 'string:120',
         'updates.mode' => 'enum:manual,auto,paused', 'updates.repo' => 'repo', 'updates.prerelease' => 'bool',
     ];
 
@@ -76,10 +90,58 @@ final class SettingsController extends AdminController
         if ($errors !== []) {
             throw HttpException::badRequest('Please fix the highlighted settings.', $errors);
         }
+        // Moving uploads to cloud storage: prove the settings work before saving them.
+        $driver = (string) ($clean['storage.driver'] ?? '');
+        if ($driver !== '' && $driver !== 'local' && $this->storageChanged($clean)) {
+            try {
+                $this->app->get(MediaStorage::class)->test($driver, $clean + $this->app->settings()->all());
+            } catch (\Throwable $e) {
+                throw HttpException::badRequest('Storage test failed, nothing was saved: ' . $e->getMessage());
+            }
+        }
         $this->app->settings()->setMany($clean);
         $this->app->cache()->flush();
         $this->app->get(ActivityRepository::class)->log('settings.update', implode(', ', array_keys($clean)));
         return $this->ok(['message' => 'Settings saved']);
+    }
+
+    /** Upload, read back and delete a test file with the (unsaved) storage settings in the request. */
+    public function testStorage(Request $request): Response
+    {
+        $this->authorize('manage_settings');
+        $input = $request->json();
+        $values = [];
+        foreach ($input as $key => $value) {
+            if (str_starts_with((string) $key, 'storage.') && isset(self::EDITABLE[$key])) {
+                try {
+                    $v = $this->clean(self::EDITABLE[$key], $value);
+                } catch (\InvalidArgumentException $e) {
+                    throw HttpException::badRequest($e->getMessage(), [$key => $e->getMessage()]);
+                }
+                if ($v !== '__keep__') {
+                    $values[$key] = $v;
+                }
+            }
+        }
+        $driver = (string) ($values['storage.driver'] ?? 'local');
+        try {
+            $url = $this->app->get(MediaStorage::class)->test($driver, $values + $this->app->settings()->all());
+        } catch (\Throwable $e) {
+            throw HttpException::badRequest('Storage test failed: ' . $e->getMessage());
+        }
+        return $this->ok(['message' => 'It works: a test file was uploaded, read back and deleted.', 'url' => $url]);
+    }
+
+    /** @param array<string, mixed> $clean */
+    private function storageChanged(array $clean): bool
+    {
+        $current = $this->app->settings()->all();
+        foreach ($clean as $k => $v) {
+            if (str_starts_with($k, 'storage.') && ($current[$k] ?? null) !== $v) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function siteTypes(): Response

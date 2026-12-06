@@ -74,7 +74,9 @@ final class MediaRepository
     /** @param array<string, mixed> $row */
     public function present(array $row): array
     {
-        $row['url'] = '/uploads/' . $row['path'];
+        $row['storage'] = (string) ($row['storage'] ?? 'local');
+        $row['url'] = $this->app->get(\App\Services\Media\MediaStorage::class)
+            ->driver($row['storage'])->url((string) $row['path'], (string) ($row['mime'] ?? ''));
         return $row;
     }
 }

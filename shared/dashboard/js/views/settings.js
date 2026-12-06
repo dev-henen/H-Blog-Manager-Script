@@ -19,11 +19,11 @@ const TABS = {
         ['mail.transport', 'Send email with', 'select', 'SMTP is more reliable. Most hosts and services (Gmail, Brevo, Mailgun, SES…) provide SMTP details.', { mail: "PHP mail() (server's default)", smtp: 'SMTP server' }],
         ['mail.from_address', 'From address', 'email', 'Use an address on your own domain to avoid spam folders.'],
         ['mail.from_name', 'From name', 'text'],
-        ['mail.smtp_host', 'SMTP host', 'text', '', null, 'smtp'],
-        ['mail.smtp_port', 'SMTP port', 'number', 'Usually 587 (TLS) or 465 (SSL).', null, 'smtp'],
-        ['mail.smtp_encryption', 'Encryption', 'select', '', { tls: 'TLS (STARTTLS)', ssl: 'SSL', none: 'None' }, 'smtp'],
-        ['mail.smtp_user', 'SMTP username', 'text', '', null, 'smtp'],
-        ['mail.smtp_pass', 'SMTP password', 'password', 'Stored on your server; never shown again.', null, 'smtp'],
+        ['mail.smtp_host', 'SMTP host', 'text', '', null, 'mail.transport=smtp'],
+        ['mail.smtp_port', 'SMTP port', 'number', 'Usually 587 (TLS) or 465 (SSL).', null, 'mail.transport=smtp'],
+        ['mail.smtp_encryption', 'Encryption', 'select', '', { tls: 'TLS (STARTTLS)', ssl: 'SSL', none: 'None' }, 'mail.transport=smtp'],
+        ['mail.smtp_user', 'SMTP username', 'text', '', null, 'mail.transport=smtp'],
+        ['mail.smtp_pass', 'SMTP password', 'password', 'Stored on your server; never shown again.', null, 'mail.transport=smtp'],
         ['newsletter.enabled', 'Allow newsletter sign-ups', 'bool'],
         ['newsletter.batch_size', 'Emails per batch', 'number', 'How many queued emails are sent per background run (about once a minute).'],
     ], extra: 'test-email' },
@@ -40,6 +40,55 @@ const TABS = {
         ['media.quality', 'Image quality (40–100)', 'number', '82 is visually lossless for photos at a much smaller size.'],
         ['media.webp', 'Convert JPEG and PNG to WebP when smaller', 'bool', 'WebP works in every current browser and is usually 25–35% smaller.'],
     ], extra: 'image-engine' },
+    storage: { label: 'Storage & CDN', fields: [
+        ['storage.driver', 'Store new uploads in', 'select', 'Files uploaded earlier stay where they are and keep working.', {
+            local: 'This server (uploads/ folder)',
+            s3: 'S3-compatible: AWS S3, Cloudflare R2, Google Cloud Storage, Backblaze B2, DigitalOcean Spaces, Wasabi…',
+            cloudinary: 'Cloudinary',
+            bunny: 'Bunny Storage (bunny.net)',
+            azure: 'Azure Blob Storage',
+        }],
+        ['storage.s3_provider', 'Provider', 'select', 'Fills in the endpoint and options below; replace the <placeholders>.', {
+            aws: 'Amazon S3', r2: 'Cloudflare R2', gcs: 'Google Cloud Storage (HMAC keys)', b2: 'Backblaze B2',
+            spaces: 'DigitalOcean Spaces', wasabi: 'Wasabi', linode: 'Akamai / Linode Object Storage', scaleway: 'Scaleway',
+            oracle: 'Oracle Cloud (S3 compatibility)', other: 'Other (MinIO, SeaweedFS, Garage, Ceph…)',
+        }, 'storage.driver=s3'],
+        ['storage.s3_endpoint', 'Endpoint', 'url', 'The S3 API address from your provider.', null, 'storage.driver=s3'],
+        ['storage.s3_region', 'Region', 'text', 'For example us-east-1. Use "auto" for Cloudflare R2.', null, 'storage.driver=s3'],
+        ['storage.s3_bucket', 'Bucket', 'text', '', null, 'storage.driver=s3'],
+        ['storage.s3_key', 'Access key ID', 'text', '', null, 'storage.driver=s3'],
+        ['storage.s3_secret', 'Secret access key', 'password', 'Stored on your server; never shown again.', null, 'storage.driver=s3'],
+        ['storage.s3_prefix', 'Folder inside the bucket', 'text', 'Optional, for example "media". Lets several sites share one bucket.', null, 'storage.driver=s3'],
+        ['storage.s3_public_url', 'Public URL', 'url', 'The address visitors load files from: a custom domain or CDN in front of the bucket (e.g. https://media.example.com) or R2\'s public bucket URL. Leave empty to use the endpoint.', null, 'storage.driver=s3'],
+        ['storage.s3_path_style', 'Use path-style URLs', 'bool', 'Needed for MinIO and some self-hosted servers (endpoint/bucket/file instead of bucket.endpoint/file).', null, 'storage.driver=s3'],
+        ['storage.s3_acl_public', 'Mark each file as public (ACL)', 'bool', 'For AWS S3 buckets with ACLs, Spaces and Wasabi. Not for R2 or B2: make the bucket public instead.', null, 'storage.driver=s3'],
+        ['storage.cloudinary_cloud', 'Cloud name', 'text', 'In your Cloudinary console under Dashboard → Product environment.', null, 'storage.driver=cloudinary'],
+        ['storage.cloudinary_key', 'API key', 'text', '', null, 'storage.driver=cloudinary'],
+        ['storage.cloudinary_secret', 'API secret', 'password', 'Stored on your server; never shown again.', null, 'storage.driver=cloudinary'],
+        ['storage.cloudinary_folder', 'Folder', 'text', 'Optional, for example "my-site".', null, 'storage.driver=cloudinary'],
+        ['storage.bunny_zone', 'Storage zone name', 'text', 'bunny.net → Storage → your zone.', null, 'storage.driver=bunny'],
+        ['storage.bunny_key', 'Storage zone password', 'password', 'Storage zone → FTP & API Access → Password (not your account API key).', null, 'storage.driver=bunny'],
+        ['storage.bunny_region', 'Main storage region', 'select', '', { '': 'Falkenstein (DE)', ny: 'New York', la: 'Los Angeles', sg: 'Singapore', syd: 'Sydney', uk: 'London', se: 'Stockholm', br: 'São Paulo', jh: 'Johannesburg' }, 'storage.driver=bunny'],
+        ['storage.bunny_public_url', 'Pull zone URL', 'url', 'The pull zone connected to this storage zone, e.g. https://my-site.b-cdn.net or your custom hostname.', null, 'storage.driver=bunny'],
+        ['storage.bunny_prefix', 'Folder', 'text', 'Optional.', null, 'storage.driver=bunny'],
+        ['storage.azure_account', 'Storage account name', 'text', '', null, 'storage.driver=azure'],
+        ['storage.azure_key', 'Access key', 'password', 'Storage account → Security + networking → Access keys.', null, 'storage.driver=azure'],
+        ['storage.azure_container', 'Container', 'text', 'Set its access level to "Blob (anonymous read access for blobs only)", or put Azure CDN / Front Door in front and fill in the public URL.', null, 'storage.driver=azure'],
+        ['storage.azure_public_url', 'Public URL', 'url', 'Optional custom domain or CDN, e.g. https://media.example.com.', null, 'storage.driver=azure'],
+        ['storage.azure_prefix', 'Folder', 'text', 'Optional.', null, 'storage.driver=azure'],
+        ['storage.azure_endpoint', 'Blob endpoint', 'url', 'Leave empty for https://<account>.blob.core.windows.net. Set for Azure Government/China or the Azurite emulator.', null, 'storage.driver=azure'],
+        ['storage.keep_local', 'Also keep a copy on this server', 'bool', 'Uses disk space, but keeps "Download media (.zip)" backups complete.', null, 'storage.driver=s3|cloudinary|bunny|azure'],
+        ['delivery.provider', 'Serve images from this server through', 'select', 'Rewrites links to files in uploads/ on the public site and API. Your content is not changed, so you can switch any time.', {
+            none: 'Nothing: serve directly',
+            cdn: 'A CDN pull zone (Cloudflare, BunnyCDN, KeyCDN, CloudFront…)',
+            cloudflare: 'Cloudflare Image Resizing (site proxied by Cloudflare)',
+            cloudinary: 'Cloudinary (fetch)',
+            imgix: 'imgix',
+            imagekit: 'ImageKit',
+        }],
+        ['delivery.base_url', 'CDN or service URL', 'url', 'CDN: https://cdn.example.com, set up to pull from this site. imgix: https://<source>.imgix.net with a Web Folder source pointing at this site\'s /uploads/. ImageKit: https://ik.imagekit.io/<id> with this site\'s /uploads/ as origin.', null, 'delivery.provider=cdn|imgix|imagekit'],
+        ['delivery.cloudinary_cloud', 'Cloudinary cloud name', 'text', 'Turn on "Fetched URL" delivery in Cloudinary and allow this site\'s domain. Images get automatic format and quality.', null, 'delivery.provider=cloudinary'],
+    ], extra: 'storage-test' },
     advanced: { label: 'Advanced', fields: [
         ['cache.page_ttl', 'Page cache (seconds)', 'number', 'Public pages are cached as HTML for this long. 0 turns caching off. Saving content clears the cache automatically.'],
         ['api.enabled', 'Public JSON API (/api/v1)', 'bool', 'Read-only access to published content for apps and other front ends.'],
@@ -136,7 +185,7 @@ export async function render(root, { params }) {
             default: input = `<input id="${id}" name="${key}" type="${type === 'url' ? 'url' : type === 'email' ? 'email' : 'text'}" value="${esc(value ?? '')}">`;
         }
         return `<div class="field"${attrs}><label for="${id}">${esc(label)}</label>${input}${helpHtml}</div>`;
-    }).join('') + `<div class="row-actions"><button class="btn" type="submit">Save changes</button>${def.extra === 'test-email' ? '<button type="button" class="btn ghost" data-test>Send a test email</button>' : ''}</div>`
+    }).join('') + `<div class="row-actions"><button class="btn" type="submit">Save changes</button>${def.extra === 'test-email' ? '<button type="button" class="btn ghost" data-test>Send a test email</button>' : ''}${def.extra === 'storage-test' ? '<button type="button" class="btn ghost" data-test-storage>Test storage</button>' : ''}</div>`
         + (def.extra === 'image-engine' ? html`<div class="callout">${data.image_engine
             ? html`Images are processed with <strong>${data.image_engine === 'gd' ? 'GD' : 'Imagick'}</strong>${data.webp ? '' : ' (this server cannot write WebP, so images keep their format)'}.`
             : html`<strong>Image optimisation is unavailable:</strong> this server has neither the GD nor the Imagick PHP extension. Uploads are stored as they are. Ask your host to enable GD.`}</div>`.value : '')
@@ -145,15 +194,43 @@ export async function render(root, { params }) {
 
     if (tab === 'general') siteTypePicker(root, form);
 
+    // S3-compatible provider presets: [endpoint, region, path-style].
+    const S3_PRESETS = {
+        aws: ['https://s3.us-east-1.amazonaws.com', 'us-east-1', false],
+        r2: ['https://<account-id>.r2.cloudflarestorage.com', 'auto', true],
+        gcs: ['https://storage.googleapis.com', 'auto', true],
+        b2: ['https://s3.us-west-004.backblazeb2.com', 'us-west-004', false],
+        spaces: ['https://nyc3.digitaloceanspaces.com', 'nyc3', false],
+        wasabi: ['https://s3.us-east-1.wasabisys.com', 'us-east-1', false],
+        linode: ['https://us-east-1.linodeobjects.com', 'us-east-1', false],
+        scaleway: ['https://s3.fr-par.scw.cloud', 'fr-par', false],
+        oracle: ['https://<namespace>.compat.objectstorage.<region>.oraclecloud.com', '<region>', true],
+        other: [null, null, true],
+    };
+    form.querySelector('[name="storage.s3_provider"]')?.addEventListener('change', (e) => {
+        const [endpoint, region, pathStyle] = S3_PRESETS[e.target.value] || [];
+        if (endpoint !== null && endpoint !== undefined) form.elements['storage.s3_endpoint'].value = endpoint;
+        if (region !== null && region !== undefined) form.elements['storage.s3_region'].value = region;
+        if (pathStyle !== undefined) form.elements['storage.s3_path_style'].checked = pathStyle;
+    });
+
+    // Fields shown only for some values of another field: data-group="key=value1|value2".
     const syncGroups = () => {
-        const smtp = form.querySelector('[name="mail.transport"]')?.value === 'smtp';
-        form.querySelectorAll('[data-group="smtp"]').forEach((el) => { el.hidden = !smtp; });
+        form.querySelectorAll('[data-group]').forEach((el) => {
+            const [key, values] = el.dataset.group.split('=');
+            el.hidden = !values.split('|').includes(form.querySelector(`[name="${CSS.escape(key)}"]`)?.value);
+        });
     };
     form.addEventListener('change', syncGroups); syncGroups();
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         try { const r = await api('/settings', { method: 'PUT', body: formData(form) }); toast(r.message); } catch (err) { showError(err, form); }
+    });
+    form.querySelector('[data-test-storage]')?.addEventListener('click', async (e) => {
+        const b = e.currentTarget; b.disabled = true; b.textContent = 'Testing…';
+        try { toast((await api('/settings/storage/test', { method: 'POST', body: formData(form) })).message); } catch (err) { showError(err, form); }
+        finally { b.disabled = false; b.textContent = 'Test storage'; }
     });
     form.querySelector('[data-test]')?.addEventListener('click', async () => {
         try { await api('/settings', { method: 'PUT', body: formData(form) }); const r = await api('/settings/test-email', { method: 'POST', body: {} }); toast(r.message); } catch (err) { showError(err); }

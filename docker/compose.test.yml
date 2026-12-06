@@ -1,5 +1,6 @@
-# Penrook test services: PostgreSQL, MariaDB and Redis on non-default ports
-# so they never clash with databases already running on the machine.
+# Penrook test services on non-default ports so they never clash with
+# databases already running on the machine: PostgreSQL, MariaDB, Redis and
+# an S3-compatible object store (SeaweedFS; MinIO no longer publishes images).
 #
 #   docker compose -f docker/compose.test.yml up -d      # start (data persists in volumes)
 #   docker compose -f docker/compose.test.yml stop       # stop, keep everything
@@ -8,6 +9,9 @@
 #   PostgreSQL  127.0.0.1:55432  db penrook  user penrook  password penrook
 #   MariaDB     127.0.0.1:53306  db penrook  user penrook  password penrook
 #   Redis       127.0.0.1:56379  (no password)
+#   S3          http://127.0.0.1:58333  key penrook  secret penrook-secret  bucket penrook (anonymous read)
+#               Penrook settings: region us-east-1, path-style URLs on
+#   Azure Blob  http://127.0.0.1:50000/devstoreaccount1  (Azurite; account devstoreaccount1, key in the service below)
 name: penrook-test
 
 services:
@@ -53,7 +57,38 @@ services:
       retries: 20
     restart: unless-stopped
 
+  s3:
+    image: chrislusf/seaweedfs:latest
+    container_name: penrook-s3
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports: ["58333:8333"]
+    volumes:
+      - penrook-s3:/data
+      - ./seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+    restart: unless-stopped
+
+  # Creates the "penrook" bucket with a signed request, then exits.
+  s3-setup:
+    image: curlimages/curl:latest
+    container_name: penrook-s3-setup
+    depends_on: [s3]
+    volumes: ["./s3-setup.sh:/s3-setup.sh:ro"]
+    entrypoint: ["sh", "/s3-setup.sh"]
+    restart: "no"
+
+  # Azure Blob Storage emulator. Account devstoreaccount1, well-known key:
+  # Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: penrook-azurite
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data --skipApiVersionCheck
+    ports: ["50000:10000"]
+    volumes: ["penrook-azurite:/data"]
+    restart: unless-stopped
+
 volumes:
+  penrook-azurite:
+  penrook-s3:
   penrook-postgres:
   penrook-mariadb:
   penrook-redis:

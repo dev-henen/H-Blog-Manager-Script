@@ -49,12 +49,42 @@ final class SettingsRepository
         'media.max_width' => 2400,
         'media.quality' => 82,
         'media.webp' => true,
+        'storage.driver' => 'local',
+        'storage.keep_local' => false,
+        'storage.s3_endpoint' => '',
+        'storage.s3_region' => '',
+        'storage.s3_bucket' => '',
+        'storage.s3_key' => '',
+        'storage.s3_secret' => '',
+        'storage.s3_path_style' => false,
+        'storage.s3_prefix' => '',
+        'storage.s3_public_url' => '',
+        'storage.s3_acl_public' => false,
+        'storage.cloudinary_cloud' => '',
+        'storage.cloudinary_key' => '',
+        'storage.cloudinary_secret' => '',
+        'storage.cloudinary_folder' => '',
+        'storage.s3_provider' => 'aws',
+        'storage.bunny_zone' => '',
+        'storage.bunny_key' => '',
+        'storage.bunny_region' => '',
+        'storage.bunny_public_url' => '',
+        'storage.bunny_prefix' => '',
+        'storage.azure_account' => '',
+        'storage.azure_key' => '',
+        'storage.azure_container' => '',
+        'storage.azure_endpoint' => '',
+        'storage.azure_public_url' => '',
+        'storage.azure_prefix' => '',
+        'delivery.provider' => 'none',
+        'delivery.base_url' => '',
+        'delivery.cloudinary_cloud' => '',
         'plugins.enabled' => [],
         'cron.last_run' => 0,
     ];
 
     /** Settings never sent to the dashboard in clear text. */
-    public const SECRET = ['mail.smtp_pass'];
+    public const SECRET = ['mail.smtp_pass', 'storage.s3_secret', 'storage.cloudinary_secret', 'storage.bunny_key', 'storage.azure_key'];
 
     private ?array $values = null;
 

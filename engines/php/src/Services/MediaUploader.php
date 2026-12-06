@@ -8,6 +8,7 @@ use App\Core\Application;
 use App\Core\HttpException;
 use App\Repositories\ActivityRepository;
 use App\Repositories\MediaRepository;
+use App\Services\Media\MediaStorage;
 
 /**
  * Validates and stores uploads under uploads/YYYY/MM/.
@@ -104,9 +105,27 @@ final class MediaUploader
             }
         }
 
+        // Cloud storage (S3-compatible, Cloudinary): upload, then drop the local copy
+        // unless storage.keep_local is on. If the upload fails the file stays local.
+        $storage = $this->app->get(MediaStorage::class)->current();
+        $storageName = 'local';
+        if ($storage->name() !== 'local') {
+            $local = $absDir . '/' . $name;
+            try {
+                $storage->put($local, $dir . '/' . $name, $mime);
+                $storageName = $storage->name();
+                if (!$this->app->setting('storage.keep_local', false)) {
+                    @unlink($local);
+                }
+            } catch (\Throwable $e) {
+                $this->app->report(new \RuntimeException('Cloud upload failed, kept the file locally: ' . $e->getMessage(), 0, $e));
+            }
+        }
+
         $repo = $this->app->get(MediaRepository::class);
         $id = $repo->create([
             'type' => $type,
+            'storage' => $storageName,
             'path' => $dir . '/' . $name,
             'original_name' => mb_substr(basename($file['name']), 0, 255),
             'mime' => $mime,
@@ -128,11 +147,17 @@ final class MediaUploader
         if ($media === null) {
             throw HttpException::notFound('Media not found');
         }
-        $file = realpath($this->app->path('uploads/' . $media['path']));
-        $uploads = realpath($this->app->path('uploads'));
-        if ($file !== false && $uploads !== false && str_starts_with($file, $uploads . DIRECTORY_SEPARATOR)) {
-            @unlink($file);
+        $storages = $this->app->get(MediaStorage::class);
+        $driver = (string) ($media['storage'] ?? 'local');
+        if ($driver !== 'local') {
+            try {
+                $storages->driver($driver)->delete((string) $media['path']);
+            } catch (\Throwable $e) {
+                $this->app->report($e); // the record is removed anyway; an orphaned remote file is harmless
+            }
         }
+        // Also removes a kept local copy of a cloud file.
+        $storages->driver('local')->delete((string) $media['path']);
         $repo->delete($id);
         $this->app->get(ActivityRepository::class)->log('media.delete', (string) $media['original_name']);
     }
