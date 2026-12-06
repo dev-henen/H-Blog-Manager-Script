@@ -1,11 +1,14 @@
 /* Small UI toolkit for the dashboard: escaping, API client, toasts, dialogs, formatting. */
 import { icon } from './icons.js';
 
-/** A site-type field definition (see engines/php/src/Services/SiteTypes.php). */
+/** A field definition (engines/php/src/Support/Fields.php), used by site types and feature collections. */
 export interface SiteTypeField {
     key: string;
     label: string;
-    type: 'text' | 'textarea' | 'number' | 'url' | 'date' | 'datetime' | 'select' | 'list' | 'bool' | 'media' | 'gallery';
+    type: 'text' | 'textarea' | 'number' | 'url' | 'date' | 'datetime' | 'select' | 'list' | 'bool' | 'media' | 'gallery' | 'relation';
+    /** relation: target collection ("downloads.apps"); parent: links the item under it. */
+    collection?: string;
+    parent?: boolean;
     help: string;
     required: boolean;
     options?: string[];
@@ -25,12 +28,37 @@ export interface SiteType {
     recommended_themes: string[];
 }
 
+/** A collection of a feature (FeatureManager::normalize). */
+export interface FeatureCollection {
+    id: string;
+    full_id: string;
+    feature: string;
+    labels: { item: string; items: string };
+    description: string;
+    icon: string;
+    route: string | null;
+    nav: string | null;
+    title_from: string[];
+    body: string | null;
+    image: string | null;
+    counter: string | null;
+    order: 'newest' | 'sort' | 'title';
+    per_page: number;
+    parent: { key: string; collection: string } | null;
+    fields: SiteTypeField[];
+}
+
+/** An enabled feature as boot.features lists it. */
+export interface Feature { id: string; name: string; icon: string; collections: FeatureCollection[] }
+
 /** The JSON the dashboard shell embeds in <script id="boot"> (DashboardController::shell). */
 export interface Boot {
     user: { id: number; name: string; email: string; role: string; [key: string]: unknown };
     abilities: string[];
     site: { name: string; url: string; timezone: string };
     site_type?: SiteType;
+    /** Enabled features; each gets a section at /dashboard/f/<id>. */
+    features?: Feature[];
     version: string;
     update_available: boolean;
 }
@@ -69,6 +97,8 @@ export interface PageMeta {
 
 /** What the router passes to a view module's render(). */
 export interface ViewContext {
+    /** The section path, e.g. "posts" or "f/downloads". */
+    section?: string;
     params: string[];
     query: URLSearchParams;
 }

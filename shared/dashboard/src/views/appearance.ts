@@ -32,7 +32,7 @@ export async function render(root: HTMLElement): Promise<void> {
         <h2 class="section-title">Themes</h2>
         <div class="theme-grid" data-themes><div class="loading">Loading…</div></div>
         ${can('manage_plugins') ? '<h2 class="section-title">Plugins</h2><div class="panel" data-plugins></div>' : ''}
-        <p class="muted small">Building a theme by hand? Read <code>docs/themes.md</code> and pack it with <code>php engines/php/bin/penrook theme:pack themes/your-theme</code>.</p>`;
+        <p class="muted small">Building a theme by hand? Read docs/themes.md in the Penrook folder, and pack it with <code>php engines/php/bin/penrook theme:pack themes/your-theme</code>.</p>`;
 
     const grid = $(root, '[data-themes]');
     async function loadThemes(): Promise<void> {

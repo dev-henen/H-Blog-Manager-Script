@@ -4,6 +4,7 @@ import { setHeader, navigate, setLeaveGuard } from '../app.js';
 import { icon } from '../icons.js';
 import { createEditor } from '../editor.js';
 import { pickMedia } from './media.js';
+import { fieldHtml, bindFields, collectFields } from '../fields.js';
 export async function render(root, { params, query }) {
     if (params[0] === 'new')
         return editor(root, null);
@@ -153,56 +154,6 @@ async function list(root, query) {
     });
     load();
 }
-/* ---------------- Site-type fields ---------------- */
-function mediaThumbs(urls, accept) {
-    return urls.map((u, i) => `<span class="media-thumb">${accept === 'image' || /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(u)
-        ? `<img src="${esc(u)}" alt="">` : `<span class="small">${esc(u.split('/').pop())}</span>`}<button type="button" data-rm-media="${i}" aria-label="Remove">×</button></span>`).join('');
-}
-/** One input for a site-type field; named "fields.<key>" so server errors land next to it. */
-function fieldHtml(f, value) {
-    const name = `fields.${f.key}`;
-    const id = `fld-${f.key}`;
-    const req = f.required ? ' <small>(required)</small>' : '';
-    const help = f.help ? `<small class="help">${esc(f.help)}</small>` : '';
-    const v = value ?? '';
-    let input;
-    switch (f.type) {
-        case 'bool':
-            return `<div class="field"><label class="check-row"><input type="checkbox" id="${id}" name="${name}" ${value ? 'checked' : ''}> ${esc(f.label)}</label>${help}</div>`;
-        case 'textarea':
-            input = `<textarea id="${id}" name="${name}" rows="4">${esc(v)}</textarea>`;
-            break;
-        case 'list':
-            input = `<textarea id="${id}" name="${name}" rows="5" placeholder="One per line">${esc(Array.isArray(v) ? v.join('\n') : v)}</textarea>`;
-            break;
-        case 'number':
-            input = `<input id="${id}" name="${name}" type="number" step="any" value="${esc(v)}"${f.min !== undefined ? ` min="${f.min}"` : ''}${f.max !== undefined ? ` max="${f.max}"` : ''}>`;
-            break;
-        case 'url':
-            input = `<input id="${id}" name="${name}" type="url" placeholder="https://…" value="${esc(v)}">`;
-            break;
-        case 'date':
-            input = `<input id="${id}" name="${name}" type="date" value="${esc(v)}">`;
-            break;
-        case 'datetime':
-            input = `<input id="${id}" name="${name}" type="datetime-local" value="${esc(v)}">`;
-            break;
-        case 'select':
-            input = `<select id="${id}" name="${name}"><option value="">—</option>${(f.options || []).map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-            break;
-        case 'media':
-        case 'gallery': {
-            const urls = f.type === 'gallery' ? (Array.isArray(v) ? v.map(String) : []) : (v ? [String(v)] : []);
-            const stored = f.type === 'gallery' ? JSON.stringify(urls) : (urls[0] || '');
-            return `<div class="field" data-media-field="${esc(f.key)}"><label>${esc(f.label)}${req}</label>
-                <input type="hidden" name="${name}" value="${esc(stored)}">
-                <div class="media-thumbs" data-thumbs>${mediaThumbs(urls, f.accept)}</div>
-                <button type="button" class="btn ghost small" data-pick>${f.type === 'gallery' ? 'Add…' : 'Choose…'}</button>${help}</div>`;
-        }
-        default: input = `<input id="${id}" name="${name}" value="${esc(v)}" autocomplete="off">`;
-    }
-    return `<div class="field"><label for="${id}">${esc(f.label)}${req}</label>${input}${help}</div>`;
-}
 /* ---------------- Editor ---------------- */
 async function editor(root, id) {
     const typeFields = siteType.fields || [];
@@ -350,50 +301,10 @@ async function editor(root, id) {
         }
     });
     $(root, '[data-clear-cover]').addEventListener('click', () => { f.image.value = ''; cover.innerHTML = '<span class="muted small">Uses the first image in the post if empty.</span>'; markDirty(); });
-    // Site-type media/gallery fields
-    root.querySelector('[data-details]')?.addEventListener('click', async (e) => {
-        const box = target(e).closest('[data-media-field]');
-        if (!box)
-            return;
-        const def = typeFields.find((x) => x.key === box.dataset.mediaField);
-        if (!def)
-            return;
-        const hidden = $(box, 'input[type=hidden]');
-        const urls = def.type === 'gallery' ? JSON.parse(hidden.value || '[]') : (hidden.value ? [hidden.value] : []);
-        const rm = target(e).closest('[data-rm-media]');
-        if (target(e).closest('[data-pick]')) {
-            const m = await pickMedia({ type: def.accept === 'any' || !def.accept ? '' : def.accept });
-            if (!m)
-                return;
-            if (def.type === 'gallery')
-                urls.push(m.url);
-            else
-                urls.splice(0, urls.length, m.url);
-        }
-        else if (rm) {
-            urls.splice(Number(rm.dataset.rmMedia), 1);
-        }
-        else
-            return;
-        hidden.value = def.type === 'gallery' ? JSON.stringify(urls) : (urls[0] || '');
-        $(box, '[data-thumbs]').innerHTML = mediaThumbs(urls, def.accept);
-        markDirty();
-    });
-    function collectFields() {
-        const out = {};
-        typeFields.forEach((def) => {
-            const el = form.elements.namedItem(`fields.${def.key}`);
-            if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement))
-                return;
-            if (def.type === 'bool' && el instanceof HTMLInputElement)
-                out[def.key] = el.checked;
-            else if (def.type === 'gallery')
-                out[def.key] = JSON.parse(el.value || '[]');
-            else
-                out[def.key] = el.value;
-        });
-        return out;
-    }
+    // Site-type fields: media pickers (shared with feature items)
+    const details = root.querySelector('[data-details]');
+    if (details)
+        bindFields(details, typeFields, markDirty);
     const metaCount = $(root, '[data-meta-count]');
     const syncMeta = () => { metaCount.textContent = `(${f.meta.value.length}/160 ideal)`; };
     f.meta.addEventListener('input', syncMeta);
@@ -451,7 +362,7 @@ async function editor(root, id) {
         if (f.featured)
             body.featured = f.featured.checked;
         if (typeFields.length)
-            body.fields = collectFields();
+            body.fields = collectFields(form, typeFields);
         try {
             const res = id
                 ? await api(`/posts/${id}`, { method: 'PUT', body })

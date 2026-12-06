@@ -13,8 +13,11 @@ const SECTIONS: Section[] = [
     { path: '', label: 'Overview', icon: 'home', module: 'overview', ability: 'access_dashboard' },
     { path: 'posts', label: boot.site_type?.labels?.posts || 'Posts', icon: 'posts', module: 'posts', ability: 'publish_posts' },
     { path: 'pages', label: 'Pages', icon: 'pages', module: 'pages', ability: 'manage_pages' },
+    // One section per enabled feature (Downloads, Video…): views/items.ts.
+    ...(boot.features || []).map((f) => ({ path: `f/${f.id}`, label: f.name, icon: f.icon, module: 'items', ability: 'edit_feature_items' })),
     { path: 'media', label: 'Media', icon: 'media', module: 'media', ability: 'upload_media' },
     { path: 'subscribers', label: 'Subscribers', icon: 'subscribers', module: 'subscribers', ability: 'manage_subscribers' },
+    { path: 'features', label: 'Features', icon: 'layers', module: 'features', ability: 'manage_features' },
     { path: 'appearance', label: 'Appearance', icon: 'appearance', module: 'appearance', ability: 'manage_themes' },
     { path: 'users', label: 'Users', icon: 'users', module: 'users', ability: 'manage_users' },
     { path: 'settings', label: 'Settings', icon: 'settings', module: 'settings', ability: 'manage_settings' },
@@ -99,7 +102,10 @@ export function navigate(url: string, { replace = false } = {}): void {
 async function route() {
     const path = location.pathname.replace(/^\/dashboard\/?/, '').replace(/\/$/, '');
     const parts = path === '' ? [] : path.split('/');
-    const section = SECTIONS.find((s) => s.path === (parts[0] || '')) || SECTIONS[0];
+    // Feature sections have two-part paths (f/<id>).
+    const section = SECTIONS.find((s) => s.path === parts.slice(0, 2).join('/') && s.path.includes('/'))
+        || SECTIONS.find((s) => s.path === (parts[0] || '')) || SECTIONS[0];
+    const depth = section.path === '' ? 0 : section.path.split('/').length;
 
     document.querySelectorAll<HTMLAnchorElement>('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.section === section.path));
     $(document, '#sidebar').classList.remove('open');
@@ -117,7 +123,7 @@ async function route() {
     }
     try {
         const mod: { render: RenderView } = await import(`./views/${section.module}.js?v=${boot.version}`);
-        const cleanup = await mod.render(view, { params: parts.slice(1), query: new URLSearchParams(location.search) });
+        const cleanup = await mod.render(view, { params: parts.slice(Math.max(depth, 1)), query: new URLSearchParams(location.search), section: section.path });
         current.cleanup = cleanup || null;
         view.focus({ preventScroll: true });
     } catch (err) {
