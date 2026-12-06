@@ -75,6 +75,10 @@ final class LegacyThemeConverter
         foreach ($it as $file) {
             if ($file->isFile()) {
                 $rel = str_replace('\\', '/', substr($file->getPathname(), strlen($src) + 1));
+                // TypeScript sources and their config are for developers, not themes.
+                if (str_starts_with($rel, 'src/') || $rel === 'tsconfig.json') {
+                    continue;
+                }
                 $target = $themeDir . '/runtime/' . $rel;
                 @mkdir(dirname($target), 0775, true);
                 copy($file->getPathname(), $target);

@@ -38,7 +38,9 @@ final class AssetController
             throw HttpException::notFound();
         }
         $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
-        if (!isset(self::TYPES[$ext])) {
+        // Only built files: TypeScript sources and the compiler config stay private.
+        $rel = str_replace('\\', '/', substr($file, strlen($base) + 1));
+        if (!isset(self::TYPES[$ext]) || str_starts_with($rel, 'src/') || $rel === 'tsconfig.json') {
             throw HttpException::notFound();
         }
         $etag = '"' . dechex((int) filemtime($file)) . '-' . dechex((int) filesize($file)) . '"';

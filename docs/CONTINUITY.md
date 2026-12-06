@@ -5,28 +5,29 @@ Last updated: 2026-12-06 (site types, AI theme kit, efficiency tools 3a, storage
 
 ## ▶ Where we stopped (start here)
 
-Done and pushed this session: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisation, cache warm-up,
-ETag/304, DB optimise, cache panel), 3b (cloud storage drivers + CDN/image-service delivery). Working tree clean.
+Done and pushed: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisation, cache warm-up, ETag/304, DB optimise,
+cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**.
 
-**Next: item 3.5, TypeScript for all JS**, then 3c (rendering modes), then items 4 onward. Plan for 3.5, agreed with the user:
+**Next: 3c (rendering modes: server / client via Twig.js / headless + more installer questions)**, then items 4 onward.
+3c's client-side code must be written in TypeScript in `shared/dashboard/src` or a new `shared/<name>/src` with its own tsconfig.
 
-1. Root `package.json` (private, devDependency `typescript`; scripts `build:ts`, `check:ts`). `node_modules/` is already gitignored.
-   Node 26 and npm 11 are installed.
-2. `git mv` sources (keeps history): `shared/dashboard/js/**/*.js` → `shared/dashboard/src/**/*.ts`;
-   `shared/theme-runtime/{cookies,load-more,player}.js` → `shared/theme-runtime/src/*.ts`.
-   (This was started and **reverted** at the stop so the dashboard keeps working: nothing compiles the .ts yet.)
-3. `shared/dashboard/tsconfig.json`: rootDir `src`, outDir `js`, target/module ES2022, moduleResolution `bundler`
-   (imports keep their `./ui.js` specifiers), `strict: true`, lib DOM + ES2022, `removeComments: false`; no bundler.
-   `shared/theme-runtime/tsconfig.json`: rootDir `src`, outDir `.`, target ES2017, plain scripts (IIFEs, no modules).
-4. Fix strict-mode errors properly (typed `api()` responses, a typed `$()`/querySelector helper instead of `!` everywhere,
-   `declare global { interface Window { Chart: …; cookiesNotification: … } }`, a `Boot` type for the boot JSON).
-5. Commit the compiled `.js` next to the sources so installs/one-click updates never need a build. `check:ts` = build, then
-   `git diff --exit-code` on the output folders (later: run in CI).
-6. `LegacyThemeConverter::copyRuntime()` must skip `src/` and `tsconfig.json` (it copies every file of shared/theme-runtime into
-   each theme). `AssetController::dashboard` only serves whitelisted extensions, so `.ts` sources are never exposed.
-7. Tests: `tests/ui-test.js` can become `tests/ui-test.ts` (Node 26 runs .ts directly via type stripping).
-   Verify with `node tests/ui-test.js` (or .ts) on the affected pages only + `php -l` not needed (no PHP change except copyRuntime).
-8. Default theme's `themes/default/js/theme.js` stays JS (themes are user/AI-editable files, no build step for themes).
+### TypeScript workflow (3.5, done 2026-12-07)
+
+- Sources: `shared/dashboard/src/**/*.ts` → compiled to `shared/dashboard/js/` (ES2022 modules, one file per source, no bundler);
+  `shared/theme-runtime/src/*.ts` → compiled next to it (`shared/theme-runtime/*.js`, plain ES2018 scripts). Both `strict: true`.
+- **Edit the .ts, never the .js.** Then `npm run build:ts` (or `npm run watch:ts` for the dashboard) and commit sources + output.
+  `npm run check:ts` rebuilds and fails if committed output differs (for CI later). `npm install` once for `typescript`.
+- Shared types live in `src/ui.ts` (`Boot`, `SiteType`, `MediaItem`, `PageMeta`, `ViewContext`, `RenderView`) and
+  `src/globals.d.ts` (Chart.js). Helpers: `$(root, sel)` (throws if missing), `field(form, name)`, `target(e)`.
+  API responses are typed per call (`api<{ items: X[] }>(…)`; default `any` because shapes come from PHP).
+- The runtime copies in `themes/*/runtime/` were refreshed from the compiled output; `copyRuntime()` skips `src/` and
+  `tsconfig.json`; `AssetController` refuses to serve `src/` and `tsconfig.json`.
+- `tests/ui-test.ts` (run `node tests/ui-test.ts`, Node 22.18+ strips types). Env `PUPPETEER` points at a puppeteer-core install.
+  Root `package.json` has `"type": "module"`, so other .js test helpers must be ESM or `.cjs`.
+- Strict mode found real bugs, now fixed: media drop reloaded even when nothing uploaded; clicking a media tile whose item was
+  missing passed `undefined`; newsletter compose used the editor before it was guaranteed to exist; the tag input threw
+  "node no longer a child" when Enter redrew it (change event fired mid-redraw).
+- Themes' own JS (`themes/*/js/*.js`) stays plain JS: themes are user/AI-edited files with no build step.
 
 **User preferences this session** (also in Claude's memory): finish an item, commit + push, update this file, move to the next
 without stopping; run only the tests covering what changed (full suites only before big milestones); Node engine in TypeScript;
@@ -85,11 +86,11 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 ## Tests (all passing at last run)
 
 - `bash tests/api-test.sh` — ~84 end-to-end dashboard API checks incl. site types, AI kit, image optimisation, cache tools, storage (S3 round trip runs when the Docker S3 service is up) (env `B=` base URL, `EMAIL=`, `PW=`). Needs `php` on PATH (`export PATH=/c/xampp/php:$PATH`). Passes on MySQL and PostgreSQL.
-- `node tests/ui-test.js` — headless Chrome (puppeteer-core in `%TEMP%\penrook_icons\node_modules`):
+- `node tests/ui-test.ts` — headless Chrome (puppeteer-core in `%TEMP%\penrook_icons\node_modules`):
   logs in, opens every dashboard section, fails on console/page/network errors, saves screenshots.
   Env: `B`, `OUT`, `EMAIL`, `PW`, `SCHEME=light|dark`, `PAGES`, `PUBLIC=0`. Submits login with Enter (theme login buttons differ).
 - `php engines/php/bin/penrook theme:lint themes/<name>`; JS syntax: copy to .mjs and `node --check`.
-- Copies of these scripts are in `tests/` (api-test.sh, ui-test.js, gen-site-types.php). ui-test.js expects puppeteer-core: `npm i puppeteer-core` and adjust its require path.
+- Copies of these scripts are in `tests/` (api-test.sh, ui-test.js, gen-site-types.php). ui-test.ts finds puppeteer-core via the `PUPPETEER` env var (default %TEMP%/penrook_icons/node_modules/puppeteer-core).
 
 - Fresh-install test copy: `%TEMP%penrook-fresh` (installed via the web installer as a **Recipes** site, Lumen theme) on :8002 with
   pdo_pgsql, DB `penrook_fresh` in Docker Postgres, login `admin@example.com` / `Penrook2026!`. Re-sync code with `cp -r` before testing.
@@ -155,7 +156,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
      docker/compose.test.yml (+ docker/seaweedfs-s3.json, docker/s3-setup.sh); signatures rejected with wrong keys.
      **Not tested live (no accounts):** Cloudinary upload/destroy, Bunny Storage. Google Drive/Dropbox/OneDrive deliberately not
      offered for serving media (rate limits, hotlink blocking, expiring tokens): idea for later = backups to Drive/Dropbox.
-   - 3.5 (user request 2026-12-06, do **before 3c**): **TypeScript for all JS.** Sources in TS, compiled by `tsc` (no bundler)
+   - 3.5 (done 2026-12-07, see "TypeScript workflow" at the top): **TypeScript for all JS.** Sources in TS, compiled by `tsc` (no bundler)
      to the same ES-module files the dashboard serves today; compiled JS committed so installs/updates need no build; a check
      that compiled output matches sources. Covers shared/dashboard/js and shared/theme-runtime (keep runtime output ES5-ish
      for themes), plus test scripts where sensible. The Node engine (later) is TS too.

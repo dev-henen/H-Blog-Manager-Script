@@ -1,18 +1,17 @@
 /* Posts: list (search, filters, bulk actions) and the editor (/dashboard/posts/new, /dashboard/posts/:id). */
-import { api, html, esc, toast, showError, confirmDialog, fmtDate, timeAgo, short, debounce, pager, can, statusBadge, boot } from '../ui.js';
+import { api, html, esc, toast, showError, confirmDialog, fmtDate, timeAgo, short, debounce, pager, can, statusBadge, boot, $, field, target } from '../ui.js';
 import { setHeader, navigate, setLeaveGuard } from '../app.js';
 import { createEditor } from '../editor.js';
 import { pickMedia } from './media.js';
-
 export async function render(root, { params, query }) {
-    if (params[0] === 'new') return editor(root, null);
-    if (params[0] && /^\d+$/.test(params[0])) return editor(root, Number(params[0]));
+    if (params[0] === 'new')
+        return editor(root, null);
+    if (params[0] && /^\d+$/.test(params[0]))
+        return editor(root, Number(params[0]));
     return list(root, query);
 }
-
-const siteType = boot.site_type || { labels: { post: 'Post', posts: 'Posts' }, fields: [] };
+const siteType = boot.site_type || { slug: 'blog', name: 'Blog', icon: '', description: '', labels: { post: 'Post', posts: 'Posts' }, fields: [], recommended_themes: [] };
 const L = siteType.labels;
-
 /* ---------------- List ---------------- */
 async function list(root, query) {
     setHeader(L.posts, `<a class="btn" href="/dashboard/posts/new" data-nav>New ${esc(L.post.toLowerCase())}</a>`);
@@ -43,33 +42,34 @@ async function list(root, query) {
             </table>
             <div data-pager></div>
         </div>`;
-
-    const rows = root.querySelector('[data-rows]');
-    const bulkbar = root.querySelector('.bulkbar');
+    const rows = $(root, '[data-rows]');
+    const bulkbar = $(root, '.bulkbar');
+    const selectAll = $(root, '[data-all]');
     const selected = new Set();
-
     function syncBulk() {
         bulkbar.hidden = selected.size === 0;
-        root.querySelector('[data-selected]').textContent = `${selected.size} selected`;
+        $(root, '[data-selected]').textContent = `${selected.size} selected`;
     }
-
     async function load() {
         rows.innerHTML = '<tr><td colspan="7" class="loading">Loading…</td></tr>';
-        selected.clear(); syncBulk();
-        root.querySelector('[data-all]').checked = false;
+        selected.clear();
+        syncBulk();
+        selectAll.checked = false;
         try {
             const res = await api('/posts', { query: { ...state, per_page: 25 } });
             rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No ${esc(L.posts.toLowerCase())} found. <a href="/dashboard/posts/new" data-nav>Add one</a>.</div></td></tr>`;
-            root.querySelector('[data-pager]').replaceChildren(pager(res, (p) => { state.page = p; load(); }));
-        } catch (err) { showError(err); }
+            $(root, '[data-pager]').replaceChildren(pager(res, (p) => { state.page = p; load(); }));
+        }
+        catch (err) {
+            showError(err);
+        }
     }
-
     function row(p) {
         const date = p.status === 'scheduled' ? `⏰ ${fmtDate(p.published_at, true)}` : p.published_at ? fmtDate(p.published_at) : `edited ${timeAgo(p.updated_at)}`;
-        return html`<tr data-id="${p.id}">
-            <td class="check">${p.can_edit ? html`<input type="checkbox" data-select="${p.id}" aria-label="Select">` : ''}</td>
+        return html `<tr data-id="${p.id}">
+            <td class="check">${p.can_edit ? html `<input type="checkbox" data-select="${p.id}" aria-label="Select">` : ''}</td>
             <td class="title-cell">
-                ${p.image ? html`<img class="thumb" src="${p.image}" alt="" loading="lazy">` : html`<span class="thumb empty-thumb"></span>`}
+                ${p.image ? html `<img class="thumb" src="${p.image}" alt="" loading="lazy">` : html `<span class="thumb empty-thumb"></span>`}
                 <div><a href="/dashboard/posts/${p.id}" data-nav class="strong">${p.title || 'Untitled'}</a>
                 <small class="muted">${p.author || '—'}${p.featured ? ' · ★ featured' : ''}</small></div>
             </td>
@@ -79,53 +79,84 @@ async function list(root, query) {
             <td class="hide-sm nowrap">${date}</td>
             <td class="actions">
                 <a class="icon-btn" href="${p.status === 'published' ? '/read/' + p.slug : '/preview/' + p.id}" target="_blank" rel="noopener" title="View">↗</a>
-                ${can('edit_others_posts') ? html`<button class="icon-btn" data-feature="${p.id}" title="${p.featured ? 'Unfeature' : 'Feature'}">${p.featured ? '★' : '☆'}</button>` : ''}
+                ${can('edit_others_posts') ? html `<button class="icon-btn" data-feature="${p.id}" title="${p.featured ? 'Unfeature' : 'Feature'}">${p.featured ? '★' : '☆'}</button>` : ''}
             </td></tr>`.value;
     }
-
-    root.querySelector('.seg').addEventListener('click', (e) => {
-        const b = e.target.closest('button');
-        if (!b) return;
-        if (b.dataset.featured !== undefined) { state.featured = state.featured ? '' : '1'; b.classList.toggle('on', !!state.featured); }
+    $(root, '.seg').addEventListener('click', (e) => {
+        const b = target(e).closest('button');
+        if (!b)
+            return;
+        if (b.dataset.featured !== undefined) {
+            state.featured = state.featured ? '' : '1';
+            b.classList.toggle('on', !!state.featured);
+        }
         else {
-            state.status = b.dataset.status;
+            state.status = b.dataset.status || '';
             root.querySelectorAll('[data-status]').forEach((x) => x.classList.toggle('on', x === b));
         }
-        state.page = 1; load();
+        state.page = 1;
+        load();
     });
-    root.querySelector('.search').addEventListener('input', debounce((e) => { state.q = e.target.value; state.page = 1; load(); }));
-    root.querySelector('[data-order]').addEventListener('change', (e) => { state.order = e.target.value; load(); });
-    root.querySelector('[data-all]').addEventListener('change', (e) => {
-        root.querySelectorAll('[data-select]').forEach((c) => { c.checked = e.target.checked; c.checked ? selected.add(Number(c.dataset.select)) : selected.delete(Number(c.dataset.select)); });
+    const search = $(root, '.search');
+    search.addEventListener('input', debounce(() => { state.q = search.value; state.page = 1; load(); }));
+    const order = $(root, '[data-order]');
+    order.addEventListener('change', () => { state.order = order.value; load(); });
+    selectAll.addEventListener('change', () => {
+        root.querySelectorAll('[data-select]').forEach((c) => {
+            c.checked = selectAll.checked;
+            if (c.checked)
+                selected.add(Number(c.dataset.select));
+            else
+                selected.delete(Number(c.dataset.select));
+        });
         syncBulk();
     });
     rows.addEventListener('change', (e) => {
-        const c = e.target.closest('[data-select]');
-        if (!c) return;
-        c.checked ? selected.add(Number(c.dataset.select)) : selected.delete(Number(c.dataset.select));
+        const c = target(e).closest('[data-select]');
+        if (!c)
+            return;
+        if (c.checked)
+            selected.add(Number(c.dataset.select));
+        else
+            selected.delete(Number(c.dataset.select));
         syncBulk();
     });
     rows.addEventListener('click', async (e) => {
-        const f = e.target.closest('[data-feature]');
-        if (!f) return;
-        try { const r = await api(`/posts/${f.dataset.feature}/feature`, { method: 'POST' }); toast(r.message); load(); } catch (err) { showError(err); }
+        const f = target(e).closest('[data-feature]');
+        if (!f)
+            return;
+        try {
+            const r = await api(`/posts/${f.dataset.feature}/feature`, { method: 'POST' });
+            toast(r.message);
+            load();
+        }
+        catch (err) {
+            showError(err);
+        }
     });
     bulkbar.addEventListener('click', async (e) => {
-        const b = e.target.closest('[data-bulk]');
-        if (!b) return;
+        const b = target(e).closest('[data-bulk]');
+        if (!b)
+            return;
         const action = b.dataset.bulk;
-        if (action === 'delete' && !(await confirmDialog(`Delete ${selected.size} post(s)? This cannot be undone.`, { confirm: 'Delete', danger: true }))) return;
-        try { const r = await api('/posts/bulk', { method: 'POST', body: { action, ids: [...selected] } }); toast(r.message); load(); } catch (err) { showError(err); }
+        if (action === 'delete' && !(await confirmDialog(`Delete ${selected.size} post(s)? This cannot be undone.`, { confirm: 'Delete', danger: true })))
+            return;
+        try {
+            const r = await api('/posts/bulk', { method: 'POST', body: { action, ids: [...selected] } });
+            toast(r.message);
+            load();
+        }
+        catch (err) {
+            showError(err);
+        }
     });
     load();
 }
-
 /* ---------------- Site-type fields ---------------- */
 function mediaThumbs(urls, accept) {
     return urls.map((u, i) => `<span class="media-thumb">${accept === 'image' || /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(u)
         ? `<img src="${esc(u)}" alt="">` : `<span class="small">${esc(u.split('/').pop())}</span>`}<button type="button" data-rm-media="${i}" aria-label="Remove">×</button></span>`).join('');
 }
-
 /** One input for a site-type field; named "fields.<key>" so server errors land next to it. */
 function fieldHtml(f, value) {
     const name = `fields.${f.key}`;
@@ -137,16 +168,30 @@ function fieldHtml(f, value) {
     switch (f.type) {
         case 'bool':
             return `<div class="field"><label class="check-row"><input type="checkbox" id="${id}" name="${name}" ${value ? 'checked' : ''}> ${esc(f.label)}</label>${help}</div>`;
-        case 'textarea': input = `<textarea id="${id}" name="${name}" rows="4">${esc(v)}</textarea>`; break;
-        case 'list': input = `<textarea id="${id}" name="${name}" rows="5" placeholder="One per line">${esc(Array.isArray(v) ? v.join('\n') : v)}</textarea>`; break;
-        case 'number': input = `<input id="${id}" name="${name}" type="number" step="any" value="${esc(v)}"${f.min !== undefined ? ` min="${f.min}"` : ''}${f.max !== undefined ? ` max="${f.max}"` : ''}>`; break;
-        case 'url': input = `<input id="${id}" name="${name}" type="url" placeholder="https://…" value="${esc(v)}">`; break;
-        case 'date': input = `<input id="${id}" name="${name}" type="date" value="${esc(v)}">`; break;
-        case 'datetime': input = `<input id="${id}" name="${name}" type="datetime-local" value="${esc(v)}">`; break;
-        case 'select': input = `<select id="${id}" name="${name}"><option value="">—</option>${(f.options || []).map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; break;
+        case 'textarea':
+            input = `<textarea id="${id}" name="${name}" rows="4">${esc(v)}</textarea>`;
+            break;
+        case 'list':
+            input = `<textarea id="${id}" name="${name}" rows="5" placeholder="One per line">${esc(Array.isArray(v) ? v.join('\n') : v)}</textarea>`;
+            break;
+        case 'number':
+            input = `<input id="${id}" name="${name}" type="number" step="any" value="${esc(v)}"${f.min !== undefined ? ` min="${f.min}"` : ''}${f.max !== undefined ? ` max="${f.max}"` : ''}>`;
+            break;
+        case 'url':
+            input = `<input id="${id}" name="${name}" type="url" placeholder="https://…" value="${esc(v)}">`;
+            break;
+        case 'date':
+            input = `<input id="${id}" name="${name}" type="date" value="${esc(v)}">`;
+            break;
+        case 'datetime':
+            input = `<input id="${id}" name="${name}" type="datetime-local" value="${esc(v)}">`;
+            break;
+        case 'select':
+            input = `<select id="${id}" name="${name}"><option value="">—</option>${(f.options || []).map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+            break;
         case 'media':
         case 'gallery': {
-            const urls = f.type === 'gallery' ? (Array.isArray(v) ? v : []) : (v ? [v] : []);
+            const urls = f.type === 'gallery' ? (Array.isArray(v) ? v.map(String) : []) : (v ? [String(v)] : []);
             const stored = f.type === 'gallery' ? JSON.stringify(urls) : (urls[0] || '');
             return `<div class="field" data-media-field="${esc(f.key)}"><label>${esc(f.label)}${req}</label>
                 <input type="hidden" name="${name}" value="${esc(stored)}">
@@ -157,7 +202,6 @@ function fieldHtml(f, value) {
     }
     return `<div class="field"><label for="${id}">${esc(f.label)}${req}</label>${input}${help}</div>`;
 }
-
 /* ---------------- Editor ---------------- */
 async function editor(root, id) {
     const typeFields = siteType.fields || [];
@@ -165,13 +209,21 @@ async function editor(root, id) {
     let post = { title: '', slug: '', editor_content: '', excerpt: '', image: '', status: 'draft', tags: [], meta_description: '', featured: false, notify_subscribers: false, published_at_local: '' };
     if (id) {
         root.innerHTML = '<div class="loading">Loading…</div>';
-        try { post = (await api(`/posts/${id}`)).post; } catch (err) { showError(err); root.innerHTML = '<div class="empty">Post not found.</div>'; return; }
+        try {
+            post = (await api(`/posts/${id}`)).post;
+        }
+        catch (err) {
+            showError(err);
+            root.innerHTML = '<div class="empty">Post not found.</div>';
+            return;
+        }
     }
     const draftKey = `penrook-draft-${id || 'new'}`;
     let dirty = false;
     const fieldValues = { ...(post.fields || {}) };
-    if (!id) typeFields.forEach((f) => { if (f.default !== undefined) fieldValues[f.key] = f.default; });
-
+    if (!id)
+        typeFields.forEach((f) => { if (f.default !== undefined)
+            fieldValues[f.key] = f.default; });
     root.innerHTML = `
         <form class="post-editor" novalidate>
             <div class="post-main">
@@ -219,142 +271,225 @@ async function editor(root, id) {
                 ${id ? '<button type="button" class="btn ghost danger block" data-delete>Delete post</button>' : ''}
             </aside>
         </form>`;
-
-    const form = root.querySelector('form');
-    form.status.value = post.status === 'scheduled' && post.published_at && new Date(post.published_at.replace(' ', 'T') + 'Z') <= new Date() ? 'published' : post.status;
-    const whenField = root.querySelector('[data-when]');
-    const syncWhen = () => { whenField.hidden = form.status.value === 'draft'; root.querySelector('[data-save]').textContent = { draft: 'Save draft', published: post.status === 'published' ? 'Update' : 'Publish', scheduled: 'Schedule' }[form.status.value]; };
-    form.status.addEventListener('change', syncWhen); syncWhen();
-
+    const form = $(root, 'form');
+    const f = {
+        title: field(form, 'title'),
+        slug: field(form, 'slug'),
+        status: field(form, 'status'),
+        publishedAt: field(form, 'published_at'),
+        notify: field(form, 'notify_subscribers'),
+        featured: can('edit_others_posts') ? field(form, 'featured') : null,
+        image: field(form, 'image'),
+        excerpt: field(form, 'excerpt'),
+        meta: field(form, 'meta_description'),
+    };
+    const saveBtn = $(root, '[data-save]');
+    f.status.value = post.status === 'scheduled' && post.published_at && new Date(post.published_at.replace(' ', 'T') + 'Z') <= new Date() ? 'published' : post.status;
+    const whenField = $(root, '[data-when]');
+    const saveLabels = { draft: 'Save draft', published: 'Publish', scheduled: 'Schedule' };
+    const syncWhen = () => {
+        whenField.hidden = f.status.value === 'draft';
+        saveBtn.textContent = f.status.value === 'published' && post.status === 'published' ? 'Update' : saveLabels[f.status.value] || 'Save';
+    };
+    f.status.addEventListener('change', syncWhen);
+    syncWhen();
     // Tags
-    const tags = [...(post.tags || []).map((t) => (typeof t === 'string' ? t : t.name))];
-    const tagBox = root.querySelector('[data-tags]');
+    const tags = (post.tags || []).map((t) => (typeof t === 'string' ? t : t.name));
+    const tagBox = $(root, '[data-tags]');
     function drawTags() {
-        tagBox.innerHTML = tags.map((t, i) => html`<span class="chip">${t}<button type="button" data-rm="${i}" aria-label="Remove ${t}">×</button></span>`.value).join('') + '<input list="tag-options" aria-label="Add tag" placeholder="Add tag">';
-        const input = tagBox.querySelector('input');
+        tagBox.innerHTML = tags.map((t, i) => html `<span class="chip">${t}<button type="button" data-rm="${i}" aria-label="Remove ${t}">×</button></span>`.value).join('') + '<input list="tag-options" aria-label="Add tag" placeholder="Add tag">';
+        const input = $(tagBox, 'input');
+        // Take the text out of the input before redrawing: removing a focused input that
+        // still has text fires "change" again in the middle of the redraw.
+        const take = () => { const v = input.value; input.value = ''; return v; };
         input.addEventListener('keydown', (e) => {
-            if ((e.key === 'Enter' || e.key === ',') && input.value.trim()) { e.preventDefault(); addTag(input.value); }
-            else if (e.key === 'Backspace' && !input.value && tags.length) { tags.pop(); markDirty(); drawTags(); tagBox.querySelector('input').focus(); }
+            if ((e.key === 'Enter' || e.key === ',') && input.value.trim()) {
+                e.preventDefault();
+                addTag(take());
+            }
+            else if (e.key === 'Backspace' && !input.value && tags.length) {
+                tags.pop();
+                markDirty();
+                drawTags();
+                $(tagBox, 'input').focus();
+            }
         });
-        input.addEventListener('change', () => input.value.trim() && addTag(input.value));
+        input.addEventListener('change', () => { if (input.value.trim())
+            addTag(take()); });
     }
     function addTag(v) {
         v = v.replace(/,/g, '').trim().slice(0, 60);
-        if (v && !tags.some((t) => t.toLowerCase() === v.toLowerCase()) && tags.length < 20) { tags.push(v); markDirty(); }
-        drawTags(); tagBox.querySelector('input').focus();
+        if (v && !tags.some((t) => t.toLowerCase() === v.toLowerCase()) && tags.length < 20) {
+            tags.push(v);
+            markDirty();
+        }
+        drawTags();
+        $(tagBox, 'input').focus();
     }
-    tagBox.addEventListener('click', (e) => { const r = e.target.closest('[data-rm]'); if (r) { tags.splice(Number(r.dataset.rm), 1); markDirty(); drawTags(); } });
+    tagBox.addEventListener('click', (e) => { const r = target(e).closest('[data-rm]'); if (r) {
+        tags.splice(Number(r.dataset.rm), 1);
+        markDirty();
+        drawTags();
+    } });
     drawTags();
     api('/tags').then(({ items }) => {
-        const dl = document.createElement('datalist'); dl.id = 'tag-options';
+        const dl = document.createElement('datalist');
+        dl.id = 'tag-options';
         dl.innerHTML = items.map((t) => `<option value="${esc(t.name)}">`).join('');
         root.appendChild(dl);
-    }).catch(() => {});
-
+    }).catch(() => { });
     // Cover image
-    const cover = root.querySelector('[data-cover]');
-    root.querySelector('[data-pick-cover]').addEventListener('click', async () => {
+    const cover = $(root, '[data-cover]');
+    $(root, '[data-pick-cover]').addEventListener('click', async () => {
         const m = await pickMedia({ type: 'image' });
-        if (m) { form.image.value = m.url; cover.innerHTML = `<img src="${esc(m.url)}" alt="">`; markDirty(); }
+        if (m) {
+            f.image.value = m.url;
+            cover.innerHTML = `<img src="${esc(m.url)}" alt="">`;
+            markDirty();
+        }
     });
-    root.querySelector('[data-clear-cover]').addEventListener('click', () => { form.image.value = ''; cover.innerHTML = '<span class="muted small">Uses the first image in the post if empty.</span>'; markDirty(); });
-
+    $(root, '[data-clear-cover]').addEventListener('click', () => { f.image.value = ''; cover.innerHTML = '<span class="muted small">Uses the first image in the post if empty.</span>'; markDirty(); });
     // Site-type media/gallery fields
-    const details = root.querySelector('[data-details]');
-    details?.addEventListener('click', async (e) => {
-        const box = e.target.closest('[data-media-field]');
-        if (!box) return;
-        const f = typeFields.find((x) => x.key === box.dataset.mediaField);
-        const hidden = box.querySelector('input[type=hidden]');
-        const urls = f.type === 'gallery' ? JSON.parse(hidden.value || '[]') : (hidden.value ? [hidden.value] : []);
-        if (e.target.closest('[data-pick]')) {
-            const m = await pickMedia({ type: f.accept === 'any' ? '' : f.accept });
-            if (!m) return;
-            if (f.type === 'gallery') urls.push(m.url); else urls.splice(0, urls.length, m.url);
-        } else if (e.target.closest('[data-rm-media]')) {
-            urls.splice(Number(e.target.closest('[data-rm-media]').dataset.rmMedia), 1);
-        } else return;
-        hidden.value = f.type === 'gallery' ? JSON.stringify(urls) : (urls[0] || '');
-        box.querySelector('[data-thumbs]').innerHTML = mediaThumbs(urls, f.accept);
+    root.querySelector('[data-details]')?.addEventListener('click', async (e) => {
+        const box = target(e).closest('[data-media-field]');
+        if (!box)
+            return;
+        const def = typeFields.find((x) => x.key === box.dataset.mediaField);
+        if (!def)
+            return;
+        const hidden = $(box, 'input[type=hidden]');
+        const urls = def.type === 'gallery' ? JSON.parse(hidden.value || '[]') : (hidden.value ? [hidden.value] : []);
+        const rm = target(e).closest('[data-rm-media]');
+        if (target(e).closest('[data-pick]')) {
+            const m = await pickMedia({ type: def.accept === 'any' || !def.accept ? '' : def.accept });
+            if (!m)
+                return;
+            if (def.type === 'gallery')
+                urls.push(m.url);
+            else
+                urls.splice(0, urls.length, m.url);
+        }
+        else if (rm) {
+            urls.splice(Number(rm.dataset.rmMedia), 1);
+        }
+        else
+            return;
+        hidden.value = def.type === 'gallery' ? JSON.stringify(urls) : (urls[0] || '');
+        $(box, '[data-thumbs]').innerHTML = mediaThumbs(urls, def.accept);
         markDirty();
     });
     function collectFields() {
         const out = {};
-        typeFields.forEach((f) => {
-            const el = form.elements[`fields.${f.key}`];
-            if (!el) return;
-            if (f.type === 'bool') out[f.key] = el.checked;
-            else if (f.type === 'gallery') out[f.key] = JSON.parse(el.value || '[]');
-            else out[f.key] = el.value;
+        typeFields.forEach((def) => {
+            const el = form.elements.namedItem(`fields.${def.key}`);
+            if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement))
+                return;
+            if (def.type === 'bool' && el instanceof HTMLInputElement)
+                out[def.key] = el.checked;
+            else if (def.type === 'gallery')
+                out[def.key] = JSON.parse(el.value || '[]');
+            else
+                out[def.key] = el.value;
         });
         return out;
     }
-
-    const metaCount = root.querySelector('[data-meta-count]');
-    const syncMeta = () => { metaCount.textContent = `(${form.meta_description.value.length}/160 ideal)`; };
-    form.meta_description.addEventListener('input', syncMeta); syncMeta();
-
+    const metaCount = $(root, '[data-meta-count]');
+    const syncMeta = () => { metaCount.textContent = `(${f.meta.value.length}/160 ideal)`; };
+    f.meta.addEventListener('input', syncMeta);
+    syncMeta();
     // Editor + local autosave
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch { /* ignore */ }
+    try {
+        saved = JSON.parse(localStorage.getItem(draftKey) || 'null');
+    }
+    catch { /* ignore */ }
     let ed = null;
     const autosave = debounce(() => {
-        if (!ed) return;
-        try { localStorage.setItem(draftKey, JSON.stringify({ content: ed.value, title: form.title.value, at: Date.now() })); } catch { /* quota */ }
+        if (!ed)
+            return;
+        try {
+            localStorage.setItem(draftKey, JSON.stringify({ content: ed.value, title: f.title.value, at: Date.now() }));
+        }
+        catch { /* quota */ }
     }, 800);
-    ed = createEditor(root.querySelector('[data-editor]'), {
+    const editorInstance = createEditor($(root, '[data-editor]'), {
         value: post.editor_content || '',
         onChange: () => { markDirty(); autosave(); },
         onSave: () => form.requestSubmit(),
     });
+    ed = editorInstance;
     dirty = false; // loading the editor is not an edit
     if (saved && saved.content !== (post.editor_content || '') && saved.at > Date.parse((post.updated_at || '1970-01-01').replace(' ', 'T') + 'Z')) {
         if (await confirmDialog('There is a newer unsaved version of this post in this browser. Restore it?', { title: 'Restore unsaved changes?', confirm: 'Restore' })) {
-            ed.setValue(saved.content);
-            if (saved.title) form.title.value = saved.title;
-        } else localStorage.removeItem(draftKey);
+            editorInstance.setValue(saved.content);
+            if (saved.title)
+                f.title.value = saved.title;
+        }
+        else
+            localStorage.removeItem(draftKey);
     }
-
     function markDirty() { dirty = true; }
-    form.addEventListener('input', (e) => { if (e.target.name) markDirty(); });
+    form.addEventListener('input', (e) => { if (e.target?.name)
+        markDirty(); });
     setLeaveGuard((silent) => !dirty || (silent ? false : confirm('You have unsaved changes. Leave anyway?')));
-
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const btn = root.querySelector('[data-save]');
-        btn.disabled = true;
+        saveBtn.disabled = true;
         const body = {
-            title: form.title.value,
-            slug: form.slug.value,
-            content: ed.value,
-            excerpt: form.excerpt.value,
-            image: form.image.value,
-            status: form.status.value,
-            published_at: form.published_at.value,
+            title: f.title.value,
+            slug: f.slug.value,
+            content: editorInstance.value,
+            excerpt: f.excerpt.value,
+            image: f.image.value,
+            status: f.status.value,
+            published_at: f.publishedAt.value,
             tags,
-            meta_description: form.meta_description.value,
-            notify_subscribers: form.notify_subscribers.checked,
+            meta_description: f.meta.value,
+            notify_subscribers: f.notify.checked,
         };
-        if (form.featured) body.featured = form.featured.checked;
-        if (typeFields.length) body.fields = collectFields();
+        if (f.featured)
+            body.featured = f.featured.checked;
+        if (typeFields.length)
+            body.fields = collectFields();
         try {
-            const res = id ? await api(`/posts/${id}`, { method: 'PUT', body }) : await api('/posts', { method: 'POST', body });
+            const res = id
+                ? await api(`/posts/${id}`, { method: 'PUT', body })
+                : await api('/posts', { method: 'POST', body });
             dirty = false;
             localStorage.removeItem(draftKey);
             toast(res.message);
-            if (!id) { setLeaveGuard(null); navigate(`/dashboard/posts/${res.post.id}`, { replace: true }); return; }
+            if (!id) {
+                setLeaveGuard(null);
+                navigate(`/dashboard/posts/${res.post.id}`, { replace: true });
+                return;
+            }
             post = res.post;
-            form.slug.value = post.slug;
-            root.querySelector('[data-saved]').textContent = 'Saved just now';
+            f.slug.value = post.slug;
+            $(root, '[data-saved]').textContent = 'Saved just now';
             syncWhen();
-        } catch (err) { showError(err, form); } finally { btn.disabled = false; }
+        }
+        catch (err) {
+            showError(err, form);
+        }
+        finally {
+            saveBtn.disabled = false;
+        }
     });
-
     root.querySelector('[data-delete]')?.addEventListener('click', async () => {
-        if (!(await confirmDialog(`Delete "${post.title}"? This cannot be undone.`, { confirm: 'Delete', danger: true }))) return;
-        try { await api(`/posts/${id}`, { method: 'DELETE' }); dirty = false; localStorage.removeItem(draftKey); toast('Post deleted'); navigate('/dashboard/posts'); } catch (err) { showError(err); }
+        if (!(await confirmDialog(`Delete "${post.title}"? This cannot be undone.`, { confirm: 'Delete', danger: true })))
+            return;
+        try {
+            await api(`/posts/${id}`, { method: 'DELETE' });
+            dirty = false;
+            localStorage.removeItem(draftKey);
+            toast('Post deleted');
+            navigate('/dashboard/posts');
+        }
+        catch (err) {
+            showError(err);
+        }
     });
-
-    if (!id) form.title.focus();
-    return () => { ed.destroy(); setLeaveGuard(null); };
+    if (!id)
+        f.title.focus();
+    return () => { editorInstance.destroy(); setLeaveGuard(null); };
 }

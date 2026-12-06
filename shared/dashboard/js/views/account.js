@@ -1,7 +1,6 @@
 /* My account: profile, password, email change (with code), signed-in devices. */
-import { api, html, esc, toast, showError, timeAgo, fmtDate, formData, boot } from '../ui.js';
+import { api, html, esc, toast, showError, timeAgo, fmtDate, formData, boot, $, field, target } from '../ui.js';
 import { setHeader } from '../app.js';
-
 export async function render(root) {
     setHeader('My account');
     const u = boot.user;
@@ -38,55 +37,94 @@ export async function render(root) {
                 <ul class="list" data-sessions><li class="loading">Loading…</li></ul>
             </section>
         </div>`;
-
-    root.querySelector('[data-profile]').addEventListener('submit', async (e) => {
+    const profileForm = $(root, '[data-profile]');
+    profileForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        try { const r = await api('/account/profile', { method: 'PUT', body: formData(e.target) }); Object.assign(boot.user, r.user); toast(r.message); } catch (err) { showError(err, e.target); }
+        try {
+            const r = await api('/account/profile', { method: 'PUT', body: formData(profileForm) });
+            Object.assign(boot.user, r.user);
+            toast(r.message);
+        }
+        catch (err) {
+            showError(err, profileForm);
+        }
     });
-    root.querySelector('[data-password]').addEventListener('submit', async (e) => {
+    const passwordForm = $(root, '[data-password]');
+    passwordForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        try { const r = await api('/account/password', { method: 'POST', body: formData(e.target) }); e.target.reset(); toast(r.message); loadSessions(); } catch (err) { showError(err, e.target); }
+        try {
+            const r = await api('/account/password', { method: 'POST', body: formData(passwordForm) });
+            passwordForm.reset();
+            toast(r.message);
+            loadSessions();
+        }
+        catch (err) {
+            showError(err, passwordForm);
+        }
     });
-    const emailForm = root.querySelector('[data-email]');
+    const emailForm = $(root, '[data-email]');
+    const step1 = $(emailForm, '[data-step1]');
+    const step2El = $(emailForm, '[data-step2]');
     emailForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const step2 = !emailForm.querySelector('[data-step2]').hidden;
+        const step2 = !step2El.hidden;
         const body = formData(emailForm);
         try {
             if (!step2) {
                 const r = await api('/account/email', { method: 'POST', body: { email: body.email, password: body.password } });
                 toast(r.message);
-                emailForm.querySelector('[data-step1]').hidden = true;
-                emailForm.querySelector('[data-step2]').hidden = false;
-                emailForm.code.focus();
-            } else {
+                step1.hidden = true;
+                step2El.hidden = false;
+                field(emailForm, 'code').focus();
+            }
+            else {
                 const r = await api('/account/email/confirm', { method: 'POST', body: { code: body.code } });
                 toast(r.message);
                 boot.user.email = r.user.email;
-                emailForm.querySelector('[data-current-email]').textContent = r.user.email;
+                $(emailForm, '[data-current-email]').textContent = r.user.email;
                 emailForm.reset();
-                emailForm.querySelector('[data-step1]').hidden = false;
-                emailForm.querySelector('[data-step2]').hidden = true;
+                step1.hidden = false;
+                step2El.hidden = true;
             }
-        } catch (err) { showError(err, emailForm); }
+        }
+        catch (err) {
+            showError(err, emailForm);
+        }
     });
-
-    const list = root.querySelector('[data-sessions]');
+    const list = $(root, '[data-sessions]');
     async function loadSessions() {
         try {
             const { items } = await api('/account/sessions');
-            list.innerHTML = items.map((s) => html`<li><div><strong>${s.device || 'Unknown device'}</strong> ${s.current ? html`<span class="badge green">this device</span>` : ''}
+            list.innerHTML = items.map((s) => html `<li><div><strong>${s.device || 'Unknown device'}</strong> ${s.current ? html `<span class="badge green">this device</span>` : ''}
                 <br><small class="muted">${s.ip} · active ${timeAgo(s.last_seen_at)} · signed in ${fmtDate(s.created_at)}</small></div>
-                ${s.current ? '' : html`<button class="btn ghost small" data-revoke="${s.id}">Sign out</button>`}</li>`.value).join('');
-        } catch (err) { showError(err); }
+                ${s.current ? '' : html `<button class="btn ghost small" data-revoke="${s.id}">Sign out</button>`}</li>`.value).join('');
+        }
+        catch (err) {
+            showError(err);
+        }
     }
     list.addEventListener('click', async (e) => {
-        const b = e.target.closest('[data-revoke]');
-        if (!b) return;
-        try { const r = await api(`/account/sessions/${b.dataset.revoke}`, { method: 'DELETE' }); toast(r.message); loadSessions(); } catch (err) { showError(err); }
+        const b = target(e).closest('[data-revoke]');
+        if (!b)
+            return;
+        try {
+            const r = await api(`/account/sessions/${b.dataset.revoke}`, { method: 'DELETE' });
+            toast(r.message);
+            loadSessions();
+        }
+        catch (err) {
+            showError(err);
+        }
     });
-    root.querySelector('[data-others]').addEventListener('click', async () => {
-        try { const r = await api('/account/sessions/revoke-others', { method: 'POST' }); toast(r.message); loadSessions(); } catch (err) { showError(err); }
+    $(root, '[data-others]').addEventListener('click', async () => {
+        try {
+            const r = await api('/account/sessions/revoke-others', { method: 'POST' });
+            toast(r.message);
+            loadSessions();
+        }
+        catch (err) {
+            showError(err);
+        }
     });
     loadSessions();
 }

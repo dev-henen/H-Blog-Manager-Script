@@ -1,0 +1,19 @@
+{
+    // Dashboard: src/**/*.ts compile one-to-one into js/ (plain ES modules, no bundler).
+    // The compiled js/ is committed so sites never need a build. Run `npm run build:ts`.
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "js",
+        "target": "ES2022",
+        "module": "ES2022",
+        "moduleResolution": "bundler",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "strict": true,
+        "noImplicitOverride": true,
+        "noFallthroughCasesInSwitch": true,
+        "removeComments": false,
+        "newLine": "lf",
+        "skipLibCheck": true
+    },
+    "include": ["src"]
+}

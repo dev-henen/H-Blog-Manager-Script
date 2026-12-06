@@ -1,55 +1,69 @@
 /* Pages: drag-to-reorder list (menu order) and the page editor. */
-import { api, html, esc, toast, showError, confirmDialog, timeAgo, statusBadge } from '../ui.js';
+import { api, html, esc, toast, showError, confirmDialog, timeAgo, statusBadge, $, field, target } from '../ui.js';
 import { setHeader, navigate, setLeaveGuard } from '../app.js';
 import { createEditor } from '../editor.js';
-
 export async function render(root, { params }) {
-    if (params[0] === 'new') return editor(root, null);
-    if (params[0] && /^\d+$/.test(params[0])) return editor(root, Number(params[0]));
+    if (params[0] === 'new')
+        return editor(root, null);
+    if (params[0] && /^\d+$/.test(params[0]))
+        return editor(root, Number(params[0]));
     return list(root);
 }
-
 async function list(root) {
     setHeader('Pages', '<a class="btn" href="/dashboard/pages/new" data-nav>New page</a>');
     root.innerHTML = `<div class="panel"><p class="muted">Drag pages to change their order in the site menu.</p><ul class="sortable" data-list><li class="loading">Loading…</li></ul></div>`;
-    const ul = root.querySelector('[data-list]');
-
+    const ul = $(root, '[data-list]');
     async function load() {
         try {
             const { items } = await api('/pages');
-            ul.innerHTML = items.length ? items.map((p) => html`<li draggable="true" data-id="${p.id}">
+            ul.innerHTML = items.length ? items.map((p) => html `<li draggable="true" data-id="${p.id}">
                 <span class="handle" aria-hidden="true">⋮⋮</span>
                 <div class="grow"><a href="/dashboard/pages/${p.id}" data-nav class="strong">${p.title}</a>
                     <small class="muted">/p/${p.slug} · edited ${timeAgo(p.updated_at)}${p.is_system ? ' · built-in' : ''}</small></div>
-                ${p.show_in_menu ? html`<span class="badge">in menu</span>` : ''} ${statusBadge(p.status)}
+                ${p.show_in_menu ? html `<span class="badge">in menu</span>` : ''} ${statusBadge(p.status)}
                 <a class="icon-btn" href="/p/${p.slug}" target="_blank" rel="noopener" title="View">↗</a></li>`.value).join('')
                 : '<li class="empty">No pages yet.</li>';
-        } catch (err) { showError(err); }
+        }
+        catch (err) {
+            showError(err);
+        }
     }
-
     let dragged = null;
-    ul.addEventListener('dragstart', (e) => { dragged = e.target.closest('li'); dragged?.classList.add('dragging'); });
+    ul.addEventListener('dragstart', (e) => { dragged = target(e).closest('li'); dragged?.classList.add('dragging'); });
     ul.addEventListener('dragover', (e) => {
         e.preventDefault();
-        const over = e.target.closest('li');
-        if (!dragged || !over || over === dragged) return;
+        const over = target(e).closest('li');
+        if (!dragged || !over || over === dragged)
+            return;
         const r = over.getBoundingClientRect();
-        over.parentNode.insertBefore(dragged, e.clientY > r.top + r.height / 2 ? over.nextSibling : over);
+        over.parentNode?.insertBefore(dragged, e.clientY > r.top + r.height / 2 ? over.nextSibling : over);
     });
     ul.addEventListener('dragend', async () => {
         dragged?.classList.remove('dragging');
         dragged = null;
         const ids = [...ul.querySelectorAll('li[data-id]')].map((li) => Number(li.dataset.id));
-        try { await api('/pages/reorder', { method: 'POST', body: { ids } }); toast('Menu order saved'); } catch (err) { showError(err); }
+        try {
+            await api('/pages/reorder', { method: 'POST', body: { ids } });
+            toast('Menu order saved');
+        }
+        catch (err) {
+            showError(err);
+        }
     });
     load();
 }
-
 async function editor(root, id) {
     setHeader(id ? 'Edit page' : 'New page');
     let page = { title: '', slug: '', editor_content: '', status: 'published', show_in_menu: 1, meta_description: '', is_system: 0 };
     if (id) {
-        try { page = (await api(`/pages/${id}`)).page; } catch (err) { showError(err); root.innerHTML = '<div class="empty">Page not found.</div>'; return; }
+        try {
+            page = (await api(`/pages/${id}`)).page;
+        }
+        catch (err) {
+            showError(err);
+            root.innerHTML = '<div class="empty">Page not found.</div>';
+            return;
+        }
     }
     let dirty = false;
     root.innerHTML = `
@@ -70,27 +84,47 @@ async function editor(root, id) {
                 ${id && !Number(page.is_system) ? '<button type="button" class="btn ghost danger block" data-delete>Delete page</button>' : ''}
             </aside>
         </form>`;
-    const form = root.querySelector('form');
-    form.status.value = page.status;
-    const ed = createEditor(root.querySelector('[data-editor]'), { value: page.editor_content || '', onChange: () => { dirty = true; }, onSave: () => form.requestSubmit() });
+    const form = $(root, 'form');
+    const status = field(form, 'status');
+    const slug = field(form, 'slug');
+    status.value = page.status;
+    const ed = createEditor($(root, '[data-editor]'), { value: page.editor_content || '', onChange: () => { dirty = true; }, onSave: () => form.requestSubmit() });
     dirty = false; // loading the editor is not an edit
     form.addEventListener('input', () => { dirty = true; });
     setLeaveGuard((silent) => !dirty || (silent ? false : confirm('You have unsaved changes. Leave anyway?')));
-
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const body = { title: form.title.value, slug: form.slug.value, content: ed.value, status: form.status.value, show_in_menu: form.show_in_menu.checked, meta_description: form.meta_description.value };
+        const body = {
+            title: field(form, 'title').value, slug: slug.value, content: ed.value, status: status.value,
+            show_in_menu: field(form, 'show_in_menu').checked, meta_description: field(form, 'meta_description').value,
+        };
         try {
             const res = id ? await api(`/pages/${id}`, { method: 'PUT', body }) : await api('/pages', { method: 'POST', body });
             dirty = false;
             toast(res.message);
-            if (!id) { setLeaveGuard(null); navigate(`/dashboard/pages/${res.page.id}`, { replace: true }); }
-            else form.slug.value = res.page.slug;
-        } catch (err) { showError(err, form); }
+            if (!id) {
+                setLeaveGuard(null);
+                navigate(`/dashboard/pages/${res.page.id}`, { replace: true });
+            }
+            else
+                slug.value = res.page.slug;
+        }
+        catch (err) {
+            showError(err, form);
+        }
     });
     root.querySelector('[data-delete]')?.addEventListener('click', async () => {
-        if (!(await confirmDialog(`Delete the page "${page.title}"?`, { confirm: 'Delete', danger: true }))) return;
-        try { await api(`/pages/${id}`, { method: 'DELETE' }); dirty = false; toast('Page deleted'); navigate('/dashboard/pages'); } catch (err) { showError(err); }
+        if (!(await confirmDialog(`Delete the page "${page.title}"?`, { confirm: 'Delete', danger: true })))
+            return;
+        try {
+            await api(`/pages/${id}`, { method: 'DELETE' });
+            dirty = false;
+            toast('Page deleted');
+            navigate('/dashboard/pages');
+        }
+        catch (err) {
+            showError(err);
+        }
     });
     return () => { ed.destroy(); setLeaveGuard(null); };
 }

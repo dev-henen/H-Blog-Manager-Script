@@ -1,8 +1,7 @@
 /* Subscribers: list, add/import, export CSV, compose newsletter, mail queue. */
-import { api, html, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can } from '../ui.js';
+import { api, html, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can, $, target } from '../ui.js';
 import { setHeader } from '../app.js';
 import { createEditor } from '../editor.js';
-
 export async function render(root) {
     setHeader('Subscribers', `${can('send_newsletter') ? '<button class="btn" data-compose>Send newsletter</button>' : ''}`);
     const state = { q: '', status: 'active', page: 1 };
@@ -18,63 +17,98 @@ export async function render(root) {
             <table class="table"><thead><tr><th>Email</th><th>Status</th><th>Subscribed</th><th></th></tr></thead><tbody data-rows></tbody></table>
             <div data-pager></div>
         </div>`;
-
-    const rows = root.querySelector('[data-rows]');
+    const rows = $(root, '[data-rows]');
     async function load() {
         rows.innerHTML = '<tr><td colspan="4" class="loading">Loading…</td></tr>';
         try {
             const res = await api('/subscribers', { query: state });
             const q = res.queue;
-            root.querySelector('[data-counts]').innerHTML = html`
+            $(root, '[data-counts]').innerHTML = html `
                 <div class="stat"><span class="stat-label">Active</span><strong class="stat-value">${num(res.counts.active)}</strong></div>
                 <div class="stat"><span class="stat-label">Unsubscribed</span><strong class="stat-value">${num(res.counts.unsubscribed)}</strong></div>
                 <div class="stat"><span class="stat-label">Emails waiting</span><strong class="stat-value">${num(q.pending)}</strong>
-                    <span class="stat-sub">${num(q.sent)} sent · ${num(q.failed)} failed ${q.pending ? html`· <button class="link" data-process>send now</button>` : ''} ${q.failed ? html`· <button class="link" data-retry>retry failed</button>` : ''}</span></div>`.value;
-            rows.innerHTML = res.items.length ? res.items.map((s) => html`<tr>
+                    <span class="stat-sub">${num(q.sent)} sent · ${num(q.failed)} failed ${q.pending ? html `· <button class="link" data-process>send now</button>` : ''} ${q.failed ? html `· <button class="link" data-retry>retry failed</button>` : ''}</span></div>`.value;
+            rows.innerHTML = res.items.length ? res.items.map((s) => html `<tr>
                 <td>${s.email}</td><td>${statusBadge(s.status)}</td><td>${fmtDate(s.created_at)}</td>
                 <td class="actions"><button class="icon-btn" data-del="${s.id}" data-email="${s.email}" title="Remove">🗑</button></td></tr>`.value).join('')
                 : '<tr><td colspan="4"><div class="empty">No subscribers here yet. Visitors sign up through the newsletter form in your theme.</div></td></tr>';
-            root.querySelector('[data-pager]').replaceChildren(pager(res, (p) => { state.page = p; load(); }));
-        } catch (err) { showError(err); }
+            $(root, '[data-pager]').replaceChildren(pager(res, (p) => { state.page = p; load(); }));
+        }
+        catch (err) {
+            showError(err);
+        }
     }
-
-    root.querySelector('.seg').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-status]');
-        if (!b) return;
-        state.status = b.dataset.status; state.page = 1;
+    $(root, '.seg').addEventListener('click', (e) => {
+        const b = target(e).closest('[data-status]');
+        if (!b)
+            return;
+        state.status = b.dataset.status || '';
+        state.page = 1;
         root.querySelectorAll('[data-status]').forEach((x) => x.classList.toggle('on', x === b));
         load();
     });
-    root.querySelector('.search').addEventListener('input', debounce((e) => { state.q = e.target.value; state.page = 1; load(); }));
-    root.querySelector('[data-export]').addEventListener('click', () => download(`/subscribers/export?status=${state.status || 'all'}`, 'subscribers.csv').catch(showError));
-    root.querySelector('[data-add]').addEventListener('click', async () => {
+    const search = $(root, '.search');
+    search.addEventListener('input', debounce(() => { state.q = search.value; state.page = 1; load(); }));
+    $(root, '[data-export]').addEventListener('click', () => download(`/subscribers/export?status=${state.status || 'all'}`, 'subscribers.csv').catch(showError));
+    $(root, '[data-add]').addEventListener('click', async () => {
         let text = '';
         const v = await modal({
             title: 'Add subscribers',
             body: '<p class="muted">Paste one or more email addresses, separated by commas, spaces or new lines. Only add people who agreed to receive your emails.</p><textarea rows="8" style="width:100%" data-emails></textarea>',
             actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: 'Add', value: 'add' }],
-            onOpen: (dlg) => dlg.querySelector('[data-emails]').addEventListener('input', (e) => { text = e.target.value; }),
+            onOpen: (dlg) => {
+                const area = $(dlg, '[data-emails]');
+                area.addEventListener('input', () => { text = area.value; });
+            },
         });
-        if (v !== 'add' || !text.trim()) return;
-        try { const r = await api('/subscribers', { method: 'POST', body: { emails: text } }); toast(r.message); load(); } catch (err) { showError(err); }
+        if (v !== 'add' || !text.trim())
+            return;
+        try {
+            const r = await api('/subscribers', { method: 'POST', body: { emails: text } });
+            toast(r.message);
+            load();
+        }
+        catch (err) {
+            showError(err);
+        }
     });
     root.addEventListener('click', async (e) => {
-        const del = e.target.closest('[data-del]');
+        const del = target(e).closest('[data-del]');
         if (del && await confirmDialog(`Remove ${del.dataset.email} from the list?`, { confirm: 'Remove', danger: true })) {
-            try { await api(`/subscribers/${del.dataset.del}`, { method: 'DELETE' }); toast('Removed'); load(); } catch (err) { showError(err); }
+            try {
+                await api(`/subscribers/${del.dataset.del}`, { method: 'DELETE' });
+                toast('Removed');
+                load();
+            }
+            catch (err) {
+                showError(err);
+            }
         }
-        if (e.target.closest('[data-process]')) {
-            try { const r = await api('/newsletter/queue/process', { method: 'POST' }); toast(r.message); load(); } catch (err) { showError(err); }
+        if (target(e).closest('[data-process]')) {
+            try {
+                const r = await api('/newsletter/queue/process', { method: 'POST' });
+                toast(r.message);
+                load();
+            }
+            catch (err) {
+                showError(err);
+            }
         }
-        if (e.target.closest('[data-retry]')) {
-            try { const r = await api('/newsletter/queue/retry', { method: 'POST' }); toast(r.message); load(); } catch (err) { showError(err); }
+        if (target(e).closest('[data-retry]')) {
+            try {
+                const r = await api('/newsletter/queue/retry', { method: 'POST' });
+                toast(r.message);
+                load();
+            }
+            catch (err) {
+                showError(err);
+            }
         }
     });
     document.querySelector('[data-compose]')?.addEventListener('click', compose);
     load();
-
     async function compose() {
-        let ed;
+        let ed = null; // assigned in onOpen (TS cannot see callback assignments)
         let subject = '';
         const v = await modal({
             title: 'Send a newsletter',
@@ -82,18 +116,22 @@ export async function render(root) {
             body: '<div class="form"><div class="field"><label>Subject</label><input data-subject maxlength="200"></div><div class="field"><label>Message</label><div data-ed></div></div><p class="muted small">Each subscriber gets their own unsubscribe link. Emails go out in batches in the background.</p></div>',
             actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: 'Send me a test', value: 'test', class: 'ghost' }, { label: 'Send to all active subscribers', value: 'send' }],
             onOpen: (dlg) => {
-                ed = createEditor(dlg.querySelector('[data-ed]'), { placeholder: 'Write your newsletter in Markdown…' });
-                dlg.querySelector('[data-subject]').addEventListener('input', (e) => { subject = e.target.value; });
+                ed = createEditor($(dlg, '[data-ed]'), { placeholder: 'Write your newsletter in Markdown…' });
+                const subjectInput = $(dlg, '[data-subject]');
+                subjectInput.addEventListener('input', () => { subject = subjectInput.value; });
             },
         });
-        if (v !== 'test' && v !== 'send') return;
+        if ((v !== 'test' && v !== 'send') || !ed)
+            return;
         try {
             const { html: body } = await api('/markdown/preview', { method: 'POST', body: { content: ed.value } });
             const r = await api('/newsletter/send', { method: 'POST', body: { subject, body, test: v === 'test' } });
             toast(r.message);
             load();
-        } catch (err) { showError(err); }
+        }
+        catch (err) {
+            showError(err);
+        }
     }
 }
-
 export { esc };

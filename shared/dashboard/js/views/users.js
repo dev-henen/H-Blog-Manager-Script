@@ -1,63 +1,83 @@
 /* Users & roles (admins only). */
-import { api, html, esc, toast, showError, confirmDialog, modal, fmtDate, timeAgo, statusBadge, boot } from '../ui.js';
+import { api, html, esc, toast, showError, confirmDialog, modal, fmtDate, timeAgo, statusBadge, boot, $, target } from '../ui.js';
 import { setHeader } from '../app.js';
-
 const ROLES = {
     admin: 'Everything, including settings, users, themes and updates.',
     editor: 'All posts, pages, media, tags and subscribers.',
     author: 'Writes and publishes their own posts and uploads media.',
 };
-
 export async function render(root) {
     setHeader('Users', '<button class="btn" data-new>Add user</button>');
     root.innerHTML = `<div class="panel"><table class="table"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th class="num">Posts</th><th class="hide-sm">Last login</th><th></th></tr></thead><tbody data-rows></tbody></table></div>
         <div class="panel"><h3>Roles</h3><dl class="facts">${Object.entries(ROLES).map(([r, d]) => `<dt>${r}</dt><dd>${d}</dd>`).join('')}</dl></div>`;
-    const rows = root.querySelector('[data-rows]');
+    const rows = $(root, '[data-rows]');
     let users = [];
-
     async function load() {
         try {
             users = (await api('/users')).items;
-            rows.innerHTML = users.map((u) => html`<tr>
-                <td><strong>${u.name}</strong>${u.id === boot.user.id ? html` <span class="badge">you</span>` : ''}<br><small class="muted">${u.email}</small></td>
+            rows.innerHTML = users.map((u) => html `<tr>
+                <td><strong>${u.name}</strong>${u.id === boot.user.id ? html ` <span class="badge">you</span>` : ''}<br><small class="muted">${u.email}</small></td>
                 <td>${u.role}</td><td>${statusBadge(u.status)}</td><td class="num">${u.posts}</td>
                 <td class="hide-sm">${u.last_login_at ? timeAgo(u.last_login_at) : 'never'}</td>
                 <td class="actions"><button class="btn ghost small" data-edit="${u.id}">Edit</button></td></tr>`.value).join('');
-        } catch (err) { showError(err); }
+        }
+        catch (err) {
+            showError(err);
+        }
     }
-
     async function edit(user) {
         const isNew = !user;
-        user = user || { name: '', email: '', role: 'author', status: 'active' };
-        const values = { ...user, password: '' };
+        const form = user || { name: '', email: '', role: 'author', status: 'active' };
+        const values = { name: form.name, email: form.email, role: form.role, status: form.status, password: '' };
         const v = await modal({
-            title: isNew ? 'Add user' : `Edit ${user.name}`,
-            body: html`<div class="form" data-f>
-                <div class="field"><label>Name</label><input name="name" value="${user.name}"></div>
-                <div class="field"><label>Email</label><input name="email" type="email" value="${user.email}"></div>
-                <div class="field"><label>Role</label><select name="role">${Object.keys(ROLES).map((r) => html`<option value="${r}" ${r === user.role ? 'selected' : ''}>${r}</option>`)}</select></div>
-                <div class="field"><label>Status</label><select name="status"><option value="active">active</option><option value="disabled" ${user.status === 'disabled' ? 'selected' : ''}>disabled</option></select></div>
+            title: isNew ? 'Add user' : `Edit ${form.name}`,
+            body: html `<div class="form" data-f>
+                <div class="field"><label>Name</label><input name="name" value="${form.name}"></div>
+                <div class="field"><label>Email</label><input name="email" type="email" value="${form.email}"></div>
+                <div class="field"><label>Role</label><select name="role">${Object.keys(ROLES).map((r) => html `<option value="${r}" ${r === form.role ? 'selected' : ''}>${r}</option>`)}</select></div>
+                <div class="field"><label>Status</label><select name="status"><option value="active">active</option><option value="disabled" ${form.status === 'disabled' ? 'selected' : ''}>disabled</option></select></div>
                 <div class="field"><label>${isNew ? 'Password' : 'New password'} <small>${isNew ? '' : '(leave empty to keep)'}</small></label><input name="password" type="password" autocomplete="new-password"></div>
             </div>`,
             actions: [
-                ...(isNew || user.id === boot.user.id ? [] : [{ label: 'Delete', value: 'delete', class: 'ghost danger' }]),
+                ...(!user || user.id === boot.user.id ? [] : [{ label: 'Delete', value: 'delete', class: 'ghost danger' }]),
                 { label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: isNew ? 'Create' : 'Save', value: 'save' },
             ],
-            onOpen: (dlg) => dlg.querySelector('[data-f]').addEventListener('input', (e) => { values[e.target.name] = e.target.value; }),
+            onOpen: (dlg) => {
+                $(dlg, '[data-f]').addEventListener('input', (e) => {
+                    const el = e.target;
+                    if (el.name)
+                        values[el.name] = el.value;
+                });
+            },
         });
         if (v === 'save') {
             try {
-                const r = isNew ? await api('/users', { method: 'POST', body: values }) : await api(`/users/${user.id}`, { method: 'PUT', body: values });
-                toast(r.message); load();
-            } catch (err) { showError(err); }
-        } else if (v === 'delete' && await confirmDialog(`Delete ${user.name}? Their posts are kept.`, { confirm: 'Delete', danger: true })) {
-            try { await api(`/users/${user.id}`, { method: 'DELETE' }); toast('User deleted'); load(); } catch (err) { showError(err); }
+                const r = !user ? await api('/users', { method: 'POST', body: values }) : await api(`/users/${user.id}`, { method: 'PUT', body: values });
+                toast(r.message);
+                load();
+            }
+            catch (err) {
+                showError(err);
+            }
+        }
+        else if (v === 'delete' && user && await confirmDialog(`Delete ${user.name}? Their posts are kept.`, { confirm: 'Delete', danger: true })) {
+            try {
+                await api(`/users/${user.id}`, { method: 'DELETE' });
+                toast('User deleted');
+                load();
+            }
+            catch (err) {
+                showError(err);
+            }
         }
     }
-
-    document.querySelector('[data-new]').addEventListener('click', () => edit(null));
-    rows.addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) edit(users.find((u) => String(u.id) === b.dataset.edit)); });
+    $(document, '[data-new]').addEventListener('click', () => edit(null));
+    rows.addEventListener('click', (e) => {
+        const b = target(e).closest('[data-edit]');
+        const u = b && users.find((x) => String(x.id) === b.dataset.edit);
+        if (u)
+            edit(u);
+    });
     load();
 }
-
 export { esc, fmtDate };

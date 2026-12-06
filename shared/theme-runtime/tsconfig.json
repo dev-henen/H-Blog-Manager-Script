@@ -1,0 +1,18 @@
+{
+    // Theme runtime: src/*.ts compile to plain scripts (no modules) next to this file.
+    // Every installed theme gets a copy in its runtime/ folder (src/ and this file excluded).
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": ".",
+        "target": "ES2018",
+        "module": "none",
+        "moduleDetection": "legacy",
+        "lib": ["ES2018", "DOM", "DOM.Iterable"],
+        "strict": true,
+        "removeComments": false,
+        "newLine": "lf",
+        "skipLibCheck": true
+    },
+    "include": ["src"],
+    "exclude": []
+}

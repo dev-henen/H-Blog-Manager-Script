@@ -1,6 +1,5 @@
 /* Penrook dashboard: layout, client-side router and section loader. */
-import { boot, can, esc, toast, api, confirmDialog } from './ui.js';
-
+import { boot, can, esc, toast, api, confirmDialog, $, target } from './ui.js';
 const ICONS = {
     home: '<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
     posts: '<path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -16,9 +15,7 @@ const ICONS = {
     logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
-export const icon = (name, size = 18) =>
-    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
-
+export const icon = (name, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 /** Sections: path prefix, label, icon, module, required ability. */
 const SECTIONS = [
     { path: '', label: 'Overview', icon: 'home', module: 'overview', ability: 'access_dashboard' },
@@ -32,14 +29,11 @@ const SECTIONS = [
     { path: 'system', label: 'System', icon: 'system', module: 'system', ability: 'use_tools' },
     { path: 'account', label: 'My account', icon: 'account', module: 'account', ability: 'access_dashboard', hidden: true },
 ];
-
-const app = document.getElementById('app');
+const app = $(document, '#app');
 let current = { cleanup: null };
 let leaveGuard = null;
-
 /** Views can block navigation (e.g. unsaved editor changes). */
 export function setLeaveGuard(fn) { leaveGuard = fn; }
-
 function layout() {
     const u = boot.user;
     const initials = (u.name || u.email).split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
@@ -76,49 +70,43 @@ function layout() {
             <main class="content" id="view" tabindex="-1"></main>
         </div>`;
     app.removeAttribute('aria-busy');
-
-    document.getElementById('menu-btn').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
-    document.getElementById('logout').addEventListener('click', logout);
+    $(document, '#menu-btn').addEventListener('click', () => $(document, '#sidebar').classList.toggle('open'));
+    $(document, '#logout').addEventListener('click', logout);
 }
-
 async function logout() {
     const form = document.createElement('form');
     form.method = 'post';
     form.action = '/logout';
-    form.innerHTML = `<input type="hidden" name="_token" value="${esc(document.querySelector('meta[name="csrf-token"]').content)}">`;
+    form.innerHTML = `<input type="hidden" name="_token" value="${esc($(document, 'meta[name="csrf-token"]').content)}">`;
     document.body.appendChild(form);
     form.submit();
 }
-
 /** Set the title and the action buttons in the top bar. */
 export function setHeader(title, actionsHtml = '') {
-    document.getElementById('page-title').textContent = title;
+    $(document, '#page-title').textContent = title;
     document.title = `${title} · ${boot.site.name}`;
-    document.getElementById('page-actions').innerHTML = actionsHtml;
+    $(document, '#page-actions').innerHTML = actionsHtml;
 }
-
 export function navigate(url, { replace = false } = {}) {
-    if (leaveGuard && !leaveGuard()) return;
+    if (leaveGuard && !leaveGuard())
+        return;
     leaveGuard = null;
     history[replace ? 'replaceState' : 'pushState']({}, '', url);
     route();
 }
-
 async function route() {
     const path = location.pathname.replace(/^\/dashboard\/?/, '').replace(/\/$/, '');
     const parts = path === '' ? [] : path.split('/');
     const section = SECTIONS.find((s) => s.path === (parts[0] || '')) || SECTIONS[0];
-
     document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.section === section.path));
-    document.getElementById('sidebar').classList.remove('open');
+    $(document, '#sidebar').classList.remove('open');
     document.querySelector('.user-menu')?.removeAttribute('open');
-
-    if (typeof current.cleanup === 'function') current.cleanup();
+    if (typeof current.cleanup === 'function')
+        current.cleanup();
     current = { cleanup: null };
-    const view = document.getElementById('view');
+    const view = $(document, '#view');
     view.innerHTML = '<div class="loading">Loading…</div>';
     setHeader(section.label);
-
     if (!can(section.ability)) {
         view.innerHTML = '<div class="empty">You do not have access to this section.</div>';
         return;
@@ -128,42 +116,52 @@ async function route() {
         const cleanup = await mod.render(view, { params: parts.slice(1), query: new URLSearchParams(location.search) });
         current.cleanup = cleanup || null;
         view.focus({ preventScroll: true });
-    } catch (err) {
+    }
+    catch (err) {
         console.error(err);
-        view.innerHTML = `<div class="empty error">Could not load this section: ${esc(err.message)}</div>`;
+        view.innerHTML = `<div class="empty error">Could not load this section: ${esc(err instanceof Error ? err.message : err)}</div>`;
     }
 }
-
 /* Intercept in-app links. */
 document.addEventListener('click', (e) => {
-    const a = e.target.closest('a[data-nav], a[href^="/dashboard"]');
-    if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    const href = a.getAttribute('href');
-    if (!href.startsWith('/dashboard') || href.startsWith('/dashboard/api') || href.startsWith('/dashboard/assets')) return;
+    const a = target(e).closest('a[data-nav], a[href^="/dashboard"]');
+    if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
+        return;
+    const href = a.getAttribute('href') || '';
+    if (!href.startsWith('/dashboard') || href.startsWith('/dashboard/api') || href.startsWith('/dashboard/assets'))
+        return;
     e.preventDefault();
     navigate(href);
 });
 window.addEventListener('popstate', () => {
-    if (leaveGuard && !leaveGuard()) { history.forward(); return; }
+    if (leaveGuard && !leaveGuard()) {
+        history.forward();
+        return;
+    }
     route();
 });
 window.addEventListener('beforeunload', (e) => {
-    if (leaveGuard && !leaveGuard(true)) { e.preventDefault(); e.returnValue = ''; }
+    if (leaveGuard && !leaveGuard(true)) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
 });
-
 /* Keyboard shortcut: "g" then a letter jumps between sections. */
 let gPressed = 0;
 document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, textarea, select, [contenteditable]')) return;
-    if (e.key === 'g') { gPressed = Date.now(); return; }
+    if (target(e).closest('input, textarea, select, [contenteditable]'))
+        return;
+    if (e.key === 'g') {
+        gPressed = Date.now();
+        return;
+    }
     if (Date.now() - gPressed < 800) {
         const map = { o: '', p: 'posts', a: 'pages', m: 'media', s: 'settings', u: 'subscribers' };
-        if (e.key in map) navigate('/dashboard' + (map[e.key] ? '/' + map[e.key] : ''));
+        if (e.key in map)
+            navigate('/dashboard' + (map[e.key] ? '/' + map[e.key] : ''));
         gPressed = 0;
     }
 });
-
 layout();
 route();
-
 export { toast, confirmDialog, api };
