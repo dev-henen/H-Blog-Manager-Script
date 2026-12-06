@@ -146,6 +146,18 @@ final class ThemeManager
                 $errors
             );
         }
+        // Only themes shipped with Penrook are "bundled" (protected from deletion);
+        // an uploaded theme copied from the default one must not inherit that.
+        $metaFile = $root . '/theme.json';
+        $meta = json_decode((string) @file_get_contents($metaFile), true);
+        if (is_array($meta) && array_key_exists('bundled', $meta)) {
+            unset($meta['bundled']);
+            file_put_contents($metaFile, json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+        }
+        // Every theme gets the current shared runtime (cookie notice, media player,
+        // infinite scroll, Font Awesome) in runtime/, so themes never ship it.
+        LegacyThemeConverter::copyRuntime($root);
+
         $slug = $this->uniqueSlug(Str::slug($baseName, 40) ?: 'theme');
         $dest = $this->app->path("themes/$slug");
         if (!@rename($root, $dest)) {

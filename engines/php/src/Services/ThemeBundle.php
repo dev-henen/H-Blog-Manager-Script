@@ -43,8 +43,12 @@ final class ThemeBundle
             || str_contains(substr($head, 0, 4096), '@@@ FILE ');
     }
 
-    /** Pack a theme folder into .penrook text. */
-    public function pack(string $themeDir): string
+    /**
+     * Pack a theme folder into .penrook text.
+     *
+     * @param list<string> $exclude path prefixes to leave out (e.g. "runtime/")
+     */
+    public function pack(string $themeDir, array $exclude = []): string
     {
         $themeDir = rtrim(str_replace('\\', '/', $themeDir), '/');
         $meta = json_decode((string) @file_get_contents($themeDir . '/theme.json'), true);
@@ -68,6 +72,11 @@ final class ThemeBundle
             $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
             if (!array_key_exists($ext, self::ALLOWED)) {
                 continue;
+            }
+            foreach ($exclude as $prefix) {
+                if (str_starts_with($rel, $prefix)) {
+                    continue 2;
+                }
             }
             $data = (string) file_get_contents($themeDir . '/' . $rel);
             if (self::ALLOWED[$ext] && mb_check_encoding($data, 'UTF-8') && !str_contains($data, "\n@@@ ")) {

@@ -75,13 +75,42 @@ final class AppearanceController extends AdminController
         if ($guide === '') {
             throw new HttpException(500, 'docs/penrook-theme-kit.md is missing.');
         }
-        $example = $this->app->get(ThemeBundle::class)->pack($this->app->path('themes/default'));
+        // runtime/ is added to every theme on install, so the example leaves it out.
+        $example = $this->app->get(ThemeBundle::class)->pack($this->app->path('themes/default'), ['runtime/']);
+        $types = $this->app->get(\App\Services\SiteTypes::class);
+        $current = $types->current();
         $kit = strtr($guide, [
             '{{SITE_NAME}}' => (string) $this->app->setting('site.name'),
             '{{VERSION}}' => \App\Core\Application::VERSION,
+            '{{SITE_TYPE}}' => $current['name'] . ' (`' . $current['slug'] . '`)',
+            '{{SITE_TYPE_FIELDS}}' => $this->fieldTable($current),
+            '{{SITE_TYPES}}' => implode(', ', array_map(fn ($t) => '`' . $t['slug'] . '`', $types->all())),
             '{{DEFAULT_THEME_BUNDLE}}' => $example,
         ]);
         return Response::download($kit, 'penrook-theme-kit.md', 'text/markdown; charset=UTF-8');
+    }
+
+    /** Markdown table of a site type's post fields, for the AI theme kit. */
+    private function fieldTable(array $type): string
+    {
+        if ($type['fields'] === []) {
+            return '_This site type has no extra fields: `post.fields` is empty._';
+        }
+        $rows = ["| Key | Label | Type | Notes |", "|---|---|---|---|"];
+        foreach ($type['fields'] as $f) {
+            $notes = [];
+            if ($f['type'] === 'select') {
+                $notes[] = 'one of: ' . implode(', ', $f['options']);
+            }
+            if (in_array($f['type'], ['media', 'gallery'], true)) {
+                $notes[] = 'accepts ' . $f['accept'];
+            }
+            if ($f['required']) {
+                $notes[] = 'required when published';
+            }
+            $rows[] = sprintf('| `%s` | %s | %s | %s |', $f['key'], str_replace('|', '/', $f['label']), $f['type'], implode('; ', $notes));
+        }
+        return implode("\n", $rows);
     }
 
     public function plugins(): Response

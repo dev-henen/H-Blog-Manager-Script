@@ -91,8 +91,15 @@ req DELETE "/posts/$FID"; check "delete field post" 200 "$CODE" "$BODY"
 req POST /site-types/apply "{\"type\":\"$ORIG_TYPE\",\"create_pages\":false}"; check "restore site type" 200 "$CODE" "$BODY"
 code=$(curl -s -b $J -o /tmp/theme.penrook -w "%{http_code}" "${H[@]}" "$B/dashboard/api/themes/metro/export"); check "export theme .penrook" 200 "$code"
 req POST /themes '{"bundle":"PENROOK-THEME 1\nname: Broken AI\n\n@@@ FILE templates/home.twig @@@\n{% if %}\n@@@ END @@@\n"}'; check "reject broken AI theme" 422 "$CODE" "$BODY"
-req POST /themes '{"bundle":"PENROOK-THEME 1\nname: Tiny AI\n\n@@@ FILE templates/home.twig @@@\n<h1>{{ site.name }}</h1>{% for post in posts %}<a href=\"{{ post.url }}\">{{ post.title }}</a>{% endfor %}\n@@@ FILE css/x.css @@@\nbody{}\n@@@ FILE evil.php @@@\n<?php echo 1;\n@@@ END @@@\n"}'; check "install AI theme" 201 "$CODE" "$BODY"
+req POST /themes '{"bundle":"PENROOK-THEME 1\nname: Tiny AI\n\n@@@ FILE templates/home.twig @@@\n<h1>{{ site.name }}</h1>{% for post in posts %}<a href=\"{{ post.url }}\">{{ post.title }}</a>{% endfor %}\n@@@ FILE theme.json @@@\n{\"name\": \"Tiny AI\", \"bundled\": true}\n@@@ FILE css/x.css @@@\nbody{}\n@@@ FILE evil.php @@@\n<?php echo 1;\n@@@ END @@@\n"}'; check "install AI theme" 201 "$CODE" "$BODY"
+rt=$(curl -s -o /dev/null -w "%{http_code}" "$B/themes/tiny-ai/runtime/cookies.js"); check "runtime added to AI theme" 200 "$rt"
+req GET /themes
+echo "$BODY" | php -r '$t = array_values(array_filter(json_decode(stream_get_contents(STDIN), true)["items"], fn ($t) => $t["slug"] === "tiny-ai"))[0] ?? null; exit($t && !$t["protected"] ? 0 : 1);' \
+  && check "AI theme not protected" ok ok || check "AI theme not protected" ok no "$BODY"
 req DELETE /themes/tiny-ai; check "delete AI theme" 200 "$CODE" "$BODY"
+KIT=$(curl -s -b $J "${H[@]}" "$B/dashboard/api/themes/ai-kit")
+echo "$KIT" | grep -q '^PENROOK-THEME 1' && ! echo "$KIT" | grep -qE '\{\{(SITE_NAME|VERSION|SITE_TYPE|SITE_TYPE_FIELDS|SITE_TYPES|DEFAULT_THEME_BUNDLE)\}\}' && ! echo "$KIT" | grep -q '@@@ FILE runtime/' \
+  && check "AI theme kit" ok ok || check "AI theme kit" ok bad "$(echo "$KIT" | head -c 300)"
 req GET /plugins; check "GET /plugins" 200 "$CODE" "$BODY"
 req GET /account/sessions; check "GET sessions" 200 "$CODE" "$BODY"
 req GET /system; check "GET /system" 200 "$CODE" "$BODY"

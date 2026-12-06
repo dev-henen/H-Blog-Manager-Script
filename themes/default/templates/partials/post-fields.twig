@@ -10,7 +10,7 @@
 {% set _shown = [] %}
 {% for f in _fields %}
     {% set v = _values[f.key] ?? null %}
-    {% if v is not null and v is not same as('') and v is not same as([]) and f.type != 'gallery' %}{% set _shown = _shown|merge([f]) %}{% endif %}
+    {% if f.type != 'gallery' and (v is not empty or (f.type == 'bool' and v is not null)) %}{% set _shown = _shown|merge([f]) %}{% endif %}
 {% endfor %}
 {% if _shown is not empty %}
 <dl class="post-fields post-fields--{{ site_type.slug }}">

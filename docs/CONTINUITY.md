@@ -1,7 +1,7 @@
 # Penrook rewrite — continuity notes
 
 Handoff for the next working session. Branch: `penrook-v2` (pushed to GitHub, `main` untouched).
-Last updated: 2026-12-06 (site types wired in).
+Last updated: 2026-12-06 (site types + AI theme kit done).
 
 ## What Penrook is
 
@@ -47,7 +47,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 
 ## Tests (all passing at last run)
 
-- `bash tests/api-test.sh` — 61 end-to-end dashboard API checks incl. site types (env `B=` base URL, `EMAIL=`, `PW=`). Needs `php` on PATH (`export PATH=/c/xampp/php:$PATH`). Passes on MySQL and PostgreSQL.
+- `bash tests/api-test.sh` — 64 end-to-end dashboard API checks incl. site types and the AI kit (env `B=` base URL, `EMAIL=`, `PW=`). Needs `php` on PATH (`export PATH=/c/xampp/php:$PATH`). Passes on MySQL and PostgreSQL.
 - `node tests/ui-test.js` — headless Chrome (puppeteer-core in `%TEMP%\penrook_icons\node_modules`):
   logs in, opens every dashboard section, fails on console/page/network errors, saves screenshots.
   Env: `B`, `OUT`, `EMAIL`, `PW`, `SCHEME=light|dark`, `PAGES`, `PUBLIC=0`. Submits login with Enter (theme login buttons differ).
@@ -91,9 +91,14 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 
 ## Backlog (in rough priority order)
 
-1. ~~Site types~~ **done 2026-12-06** — see "Site types (how they work)" above. **Next: item 2.**
-2. **AI theme kit**: write `docs/penrook-theme-kit.md` (endpoint `/dashboard/api/themes/ai-kit` returns 500 until it exists).
-   Placeholders `{{SITE_NAME}}`, `{{VERSION}}`, `{{DEFAULT_THEME_BUNDLE}}`. Include the full template contract, site-type fields, `.penrook` format rules, Twig.js-safe subset.
+1. ~~Site types~~ **done 2026-12-06** — see "Site types (how they work)" above. 
+2. ~~AI theme kit~~ **done 2026-12-06**: `docs/penrook-theme-kit.md`, served by `/dashboard/api/themes/ai-kit` with placeholders
+   `{{SITE_NAME}}`, `{{VERSION}}`, `{{SITE_TYPE}}`, `{{SITE_TYPE_FIELDS}}` (table of the active type's fields), `{{SITE_TYPES}}`,
+   `{{DEFAULT_THEME_BUNDLE}}` (Default theme packed **without** `runtime/`, ~64 KB kit in total). It is the de-facto theme contract
+   (templates + variables, routes/forms, runtime scripts, site-type fields, Twig.js-safe subset): keep it in sync when the context changes.
+   Install now strips `bundled` from uploaded theme.json and copies `shared/theme-runtime` into every installed theme's `runtime/`.
+   Still open: `themes/<slug>/runtime` copies go stale after a Penrook update (refresh them in the Updater); `docs/themes.md` referenced in
+   Appearance doesn't exist yet (item 6). **Next: item 3.**
 3. **Efficiency tools**: image optimisation on upload (GD/Imagick optional — XAMPP lacks GD by default; resize + WebP), cache warm-up after flush,
    DB optimise (`Dialect::optimizeSql` exists, needs endpoint + button), CDN URL rewrite setting for /uploads, ETag/304 for cached public pages,
    System → Cache panel (driver, `Cache::stats()`, switch driver = rewrite config via `Application::writeConfig`).
