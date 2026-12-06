@@ -1,11 +1,13 @@
 /* Appearance: themes (preview, activate, install .penrook/.zip, export, AI builder) and plugins. */
-import { api, upload, html, esc, toast, showError, confirmDialog, modal, download, boot, can, $, target, ApiError } from '../ui.js';
+import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, download, boot, can, $, target, ApiError } from '../ui.js';
 import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
 
 interface Theme {
     slug: string; name: string; version: string; author: string; description: string;
     screenshot: string | null; active: boolean; protected: boolean; site_types: string[]; legacy: boolean;
+    /** Enabled features this theme has no pages for. */
+    missing_features?: string[];
 }
 interface Plugin { slug: string; name: string; description: string; version: string; author: string; enabled: boolean }
 interface InstallResult { message: string; warnings?: string[] }
@@ -47,6 +49,7 @@ export async function render(root: HTMLElement): Promise<void> {
                 <div class="theme-body">
                     <h3>${t.name} ${t.active ? html`<span class="badge green">active</span>` : ''} ${t.legacy ? html`<span class="badge">converted</span>` : ''} ${suits(t) ? html`<span class="badge blue" title="Suits your site type">${type.name}</span>` : ''}</h3>
                     <p class="muted small">${t.description || ''} ${t.version ? html`· v${t.version}` : ''}</p>
+                    ${(t.missing_features || []).length ? html`<p class="small warn-note">${raw(icon('layers', 14))} No pages for ${(t.missing_features || []).join(', ')}: the Default theme's pages are used.</p>` : ''}
                     <div class="row-actions">
                         ${t.active ? '' : html`<button class="btn small" data-activate="${t.slug}">Activate</button>`}
                         <a class="btn ghost small" href="${boot.site.url}/?preview_theme=${t.slug}" target="_blank" rel="noopener">Preview</a>

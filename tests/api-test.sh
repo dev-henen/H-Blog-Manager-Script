@@ -143,7 +143,7 @@ echo "$BODY" | php -r '$t = array_values(array_filter(json_decode(stream_get_con
   && check "AI theme not protected" ok ok || check "AI theme not protected" ok no "$BODY"
 req DELETE /themes/tiny-ai; check "delete AI theme" 200 "$CODE" "$BODY"
 KIT=$(curl -s -b $J "${H[@]}" "$B/dashboard/api/themes/ai-kit")
-echo "$KIT" | grep -q '^PENROOK-THEME 1' && ! echo "$KIT" | grep -qE '\{\{(SITE_NAME|VERSION|SITE_TYPE|SITE_TYPE_FIELDS|SITE_TYPES|DEFAULT_THEME_BUNDLE)\}\}' && ! echo "$KIT" | grep -q '@@@ FILE runtime/' \
+echo "$KIT" | grep -q '^PENROOK-THEME 1' && ! echo "$KIT" | grep -qE '\{\{(SITE_NAME|VERSION|SITE_TYPE|SITE_TYPE_FIELDS|SITE_TYPES|FEATURES|DEFAULT_THEME_BUNDLE)\}\}' && ! echo "$KIT" | grep -q '@@@ FILE runtime/' \
   && check "AI theme kit" ok ok || check "AI theme kit" ok bad "$(echo "$KIT" | head -c 300)"
 req GET /plugins; check "GET /plugins" 200 "$CODE" "$BODY"
 req GET /account/sessions; check "GET sessions" 200 "$CODE" "$BODY"
@@ -153,6 +153,24 @@ req POST /system/cache/clear; check "clear cache" 200 "$CODE" "$BODY"
 code=$(curl -s -b $J -o /dev/null -w "%{http_code}" "${H[@]}" "$B/dashboard/api/system/backup"); check "download backup" 200 "$code"
 for a in /dashboard/assets/dashboard.css /dashboard/assets/js/app.js /dashboard/assets/js/views/posts.js; do c=$(curl -s -o /dev/null -w "%{http_code}" "$B$a?v=1"); check "asset $a" 200 "$c"; done
 c=$(curl -s -o /dev/null -w "%{http_code}" "$B/dashboard/assets/../../config/config.php"); check "asset traversal blocked" 404 "$c"
+
+# Features: turn Downloads on, add an app and a release, check pages, counted download, API; restore the setting
+FWAS=$(echo "$(req GET /features; echo "$BODY")" | php -r '$d=json_decode(stream_get_contents(STDIN),true); foreach ($d["items"] as $f) if ($f["id"]==="downloads") echo $f["enabled"]?"1":"0";')
+req POST /features/downloads '{"enabled":true}'; check "enable downloads" 200 "$CODE" "$BODY"
+req POST /items/downloads.apps '{"title":"API Test App","status":"published","content":"An **app**.","fields":{"license":"Free"}}'; check "create app" 201 "$CODE" "$BODY"
+AID=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo $d["item"]["id"] ?? "";')
+req POST /items/downloads.releases "{\"status\":\"published\",\"fields\":{\"app\":$AID,\"version\":\"9.9\",\"platform\":\"Linux\",\"external_url\":\"https://example.com/app.tar.gz\"}}"; check "create release" 201 "$CODE" "$BODY"
+RID=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo $d["item"]["id"] ?? "";')
+echo "$BODY" | grep -q '"title":"9.9 Linux"' && check "release title from fields" ok ok || check "release title from fields" ok no "$BODY"
+req POST /items/downloads.releases '{"status":"published","fields":{"version":"1","platform":"Nope"}}'; check "release validation" 422 "$CODE" "$BODY"
+req DELETE "/items/downloads.apps/$AID"; check "app with releases kept" 422 "$CODE" "$BODY"
+c=$(curl -s -o /dev/null -w "%{http_code}" "$B/downloads/api-test-app"); check "app page public" 200 "$c"
+loc=$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" "$B/downloads/api-test-app/get/$RID"); check "counted download redirect" "302 https://example.com/app.tar.gz" "$loc"
+c=$(curl -s "$B/api/v1/items/downloads.apps/api-test-app" | grep -c '"counter":1'); check "download counted (API)" 1 "$c"
+req GET "/items/downloads.releases?parent=$AID"; check "list releases of app" 200 "$CODE" "$BODY"
+req DELETE "/items/downloads.releases/$RID"; check "delete release" 200 "$CODE" "$BODY"
+req DELETE "/items/downloads.apps/$AID"; check "delete app" 200 "$CODE" "$BODY"
+[ "$FWAS" = "1" ] || { req POST /features/downloads '{"enabled":false}'; check "restore downloads off" 200 "$CODE" "$BODY"; }
 
 # CSRF: missing token must be rejected
 out=$(curl -s -b $J "${H[@]}" -H "Content-Type: application/json" -X POST -d '{"title":"x"}' -w "\n%{http_code}" "$B/dashboard/api/posts"); check "csrf required" 419 "$(echo "$out" | tail -1)" "$out"

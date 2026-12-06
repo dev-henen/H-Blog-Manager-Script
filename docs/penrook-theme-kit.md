@@ -73,12 +73,14 @@ Rules:
     "description": "A calm, airy theme with large photos.",
     "screenshot": "images/screenshot.svg",
     "engine": "twig",
-    "site_types": ["photography", "portfolio", "travel"]
+    "site_types": ["photography", "portfolio", "travel"],
+    "features": ["downloads"]
 }
 ```
 
 `site_types` lists the site types the theme is designed for (any of: {{SITE_TYPES}}). The dashboard highlights
-matching themes. `screenshot` is optional (an SVG mock-up of the home page, about 1200×750, works well).
+matching themes. `features` lists the features (section 8b) the theme has pages for; enabled features the theme does
+not cover are shown with the Default theme's pages. `screenshot` is optional (an SVG mock-up of the home page, about 1200×750, works well).
 
 ### Folder layout
 
@@ -182,6 +184,7 @@ Link to `/reset-password`.
 | `site.type` | Active site type slug, e.g. `recipes` |
 | `site_type` | Active site type: `slug`, `name`, `icon` (an icon name such as `utensils`, not an image), `description`, `labels.post` / `labels.posts` (e.g. "Recipe" / "Recipes"), `fields` (definitions, section 8) |
 | `menu_pages` | Pages for the main menu: each `{id, title, slug, url}` |
+| `feature_links` | Sections of enabled features for the main menu (section 8b): each `{title, url}`, e.g. Downloads → `/downloads` |
 | `social_links` | Each `{name, url}`; `name` is a lowercase network such as `instagram`, `x`, `facebook`, `youtube`, `linkedin`, `github`, `tiktok`, `mastodon`, `email` |
 | `current_path` | Current URL path, for `aria-current="page"` in menus |
 | `theme.name`, `theme.url` | Active theme slug and its base URL |
@@ -305,6 +308,35 @@ How to use fields in templates:
   e.g. "Latest {{ site_type.labels.posts|lower }}".
 - Write the theme so it also works for other site types: never assume a field exists.
 
+## 8b. Features (Downloads and more)
+
+Besides posts and pages, a site can turn on **features**: Downloads, and more to come (video, music, images,
+streaming). Each feature has **collections** of items (Downloads: `apps`, and `releases` that belong to an app). A
+collection with an address gets two pages, rendered by your theme:
+
+- **List** (`<route>`, e.g. `/downloads`): template `collection.templates.index` (e.g. `downloads/index.twig`).
+  Variables: `collection`, `feature`, `items`, `pagination` (same shape as for posts).
+- **One item** (`<route>/{slug}`): template `collection.templates.item` (e.g. `downloads/item.twig`).
+  Variables: `collection`, `feature`, `item`, `children` (items that belong to this one, keyed by collection id,
+  e.g. `children.releases`, newest first), `parent` (or null).
+
+Shapes:
+
+- `collection`: `id`, `full_id` (e.g. `downloads.apps`), `labels.item` / `labels.items`, `description`, `route`,
+  `counter` (label of the item counter, e.g. "Downloads", or null), `fields` (definitions, as in section 8).
+- `item`: `id`, `title`, `slug`, `url` (null for items without their own page, such as releases), `excerpt`,
+  `image`, `has_image`, `date`, `published_at`, `updated_at`, `counter`, `fields` (values by key), and `content`
+  (HTML; only on the item page and for children).
+
+Add `feature_links` to your main menu. Include a feature's templates only if you want the theme to style it, and list
+it in `theme.json` `features`; anything you leave out uses the Default theme's pages. The Default theme (section 12)
+has a complete example of every feature, including `partials/item-fields.twig` (a details list built from
+`collection.fields`) and `css/features.css`.
+
+Features enabled on this site:
+
+{{FEATURES}}
+
 ## 9. Twig features you may use
 
 Penrook will also run themes on a JavaScript engine (Twig.js), so stay inside this subset:
@@ -353,7 +385,7 @@ Before you reply, make sure that:
 - [ ] `<html lang="{{ site.language|default('en') }}">`, `<meta charset>`, viewport meta, `<title>{{ page_title|default(site.name) }}</title>`,
       description, canonical and Open Graph tags (guarded with `og is defined`), and
       `<link rel="alternate" type="application/rss+xml" href="/rss.xml">`.
-- [ ] Main navigation: Home, the `menu_pages`, and search; `aria-current="page"` on the current link. A mobile menu
+- [ ] Main navigation: Home, the `feature_links`, the `menu_pages`, and search; `aria-current="page"` on the current link. A mobile menu
       that works without breaking the layout (a small script in `js/` is fine).
 - [ ] Footer: site name, social links, RSS link, newsletter form (when enabled), `© {{ site.year }}`, a link to
       `/login`.

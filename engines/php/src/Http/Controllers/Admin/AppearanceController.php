@@ -85,9 +85,34 @@ final class AppearanceController extends AdminController
             '{{SITE_TYPE}}' => $current['name'] . ' (`' . $current['slug'] . '`)',
             '{{SITE_TYPE_FIELDS}}' => $this->fieldTable($current),
             '{{SITE_TYPES}}' => implode(', ', array_map(fn ($t) => '`' . $t['slug'] . '`', $types->all())),
+            '{{FEATURES}}' => $this->featureList(),
             '{{DEFAULT_THEME_BUNDLE}}' => $example,
         ]);
         return Response::download($kit, 'penrook-theme-kit.md', 'text/markdown; charset=UTF-8');
+    }
+
+    /** Enabled features with their collections and fields, for the AI theme kit. */
+    private function featureList(): string
+    {
+        $enabled = $this->app->get(\App\Services\Features\FeatureManager::class)->enabled();
+        if ($enabled === []) {
+            return '_None yet. The theme may still include feature pages; they are used when a feature is turned on._';
+        }
+        $out = [];
+        foreach ($enabled as $f) {
+            $out[] = '### ' . $f['name'] . ' (`' . $f['id'] . '`)';
+            foreach ($f['collections'] as $c) {
+                $where = $c['route'] !== null
+                    ? 'pages `' . $c['route'] . '` (`' . $c['templates']['index'] . '`) and `' . $c['route'] . '/{slug}` (`' . $c['templates']['item'] . '`)'
+                    : 'no pages of its own' . ($c['parent'] ? '; shown on its parent\'s page as `children.' . $c['id'] . '`' : '');
+                $out[] = '';
+                $out[] = '**' . $c['labels']['items'] . '** (`' . $c['id'] . '`): ' . $where . '.';
+                $out[] = '';
+                $out[] = $this->fieldTable(['fields' => $c['fields']]);
+            }
+            $out[] = '';
+        }
+        return implode("\n", $out);
     }
 
     /** Markdown table of a site type's post fields, for the AI theme kit. */
@@ -104,6 +129,9 @@ final class AppearanceController extends AdminController
             }
             if (in_array($f['type'], ['media', 'gallery'], true)) {
                 $notes[] = 'accepts ' . $f['accept'];
+            }
+            if ($f['type'] === 'relation') {
+                $notes[] = 'id of an item in ' . $f['collection'] . ($f['parent'] ? ' (its parent)' : '');
             }
             if ($f['required']) {
                 $notes[] = 'required when published';

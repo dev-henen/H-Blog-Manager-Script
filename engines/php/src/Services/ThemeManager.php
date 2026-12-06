@@ -22,6 +22,8 @@ final class ThemeManager
     public function all(): array
     {
         $active = $this->app->view()->activeTheme();
+        $features = $this->app->get(\App\Services\Features\FeatureManager::class);
+        $enabled = $features->enabled();
         $themes = [];
         foreach (glob($this->app->path('themes/*'), GLOB_ONLYDIR) ?: [] as $dir) {
             if (!is_dir($dir . '/templates')) {
@@ -41,10 +43,33 @@ final class ThemeManager
                 'protected' => $slug === 'default' || !empty($meta['bundled']),
                 'site_types' => array_values((array) ($meta['site_types'] ?? [])),
                 'legacy' => (bool) ($meta['converted_from_legacy'] ?? false) && empty($meta['bundled']),
+                // Enabled features this theme has no pages for (they use the Default theme's pages).
+                'missing_features' => $slug === 'default' ? [] : array_values(array_map(
+                    fn ($f) => $f['name'],
+                    array_filter($enabled, fn ($f) => !$this->supports($dir, $meta, $f['id']))
+                )),
             ];
         }
         usort($themes, fn ($a, $b) => [$b['active'], $a['name']] <=> [$a['active'], $b['name']]);
         return $themes;
+    }
+
+    /**
+     * A theme supports a feature when theme.json lists it in "features", or when it
+     * has every template the feature's pages use.
+     */
+    private function supports(string $dir, array $meta, string $featureId): bool
+    {
+        if (in_array($featureId, array_map('strval', (array) ($meta['features'] ?? [])), true)) {
+            return true;
+        }
+        $templates = $this->app->get(\App\Services\Features\FeatureManager::class)->templatesOf($featureId);
+        foreach ($templates as $name) {
+            if (!is_file($dir . '/templates/' . $name)) {
+                return false;
+            }
+        }
+        return $templates !== [];
     }
 
     public function activate(string $slug): void
