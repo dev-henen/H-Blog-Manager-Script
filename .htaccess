@@ -8,7 +8,6 @@ DirectoryIndex index.php
     # Private folders and files are never served directly.
     RewriteRule ^(config|engines|shared|storage|docs|node_modules)(/|$) - [F,L]
     RewriteRule \.(twig|tpl|lock|sql|ini|env|md|penrook)$ - [F,L,NC]
-    RewriteRule ^(composer\.json|package\.json|server\.php)$ - [F,L]
 
     # Optional: force HTTPS (uncomment after installing an SSL certificate).
     # RewriteCond %{HTTPS} !=on

@@ -1,0 +1,131 @@
+/* System: updates, health, tools (cache, backups, migrations, jobs) and activity log. */
+import { api, upload, html, esc, toast, showError, confirmDialog, fmtDate, timeAgo, bytes, num, download, pager, can } from '../ui.js';
+import { setHeader } from '../app.js';
+
+const TABS = { updates: 'Updates', health: 'Health', tools: 'Tools & backups', activity: 'Activity log' };
+
+export async function render(root, { params }) {
+    setHeader('System');
+    const tab = TABS[params[0]] ? params[0] : 'updates';
+    root.innerHTML = `<nav class="tabs">${Object.entries(TABS).map(([k, l]) => `<a href="/dashboard/system/${k}" data-nav class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav><div data-body><div class="loading">Loading…</div></div>`;
+    const body = root.querySelector('[data-body]');
+    ({ updates, health, tools, activity })[tab](body);
+}
+
+async function updates(body) {
+    if (!can('manage_updates')) { body.innerHTML = '<div class="empty">Only admins can manage updates.</div>'; return; }
+    let s;
+    const draw = () => {
+        const latest = s.latest;
+        const reqs = Object.entries(s.requirements);
+        body.innerHTML = html`
+            <section class="panel update-card ${s.available ? 'available' : ''}">
+                <div>
+                    <p class="muted small">Installed version</p>
+                    <p class="version-big">${s.current}</p>
+                    <p>${s.available ? html`<strong>Version ${latest.version} is available.</strong>` : 'You are running the latest version.'}
+                       <br><small class="muted">Last checked ${s.last_check ? timeAgo(new Date(s.last_check * 1000).toISOString()) : 'never'} · source github.com/${s.repo} · mode: <strong>${s.mode}</strong>
+                       (<a href="/dashboard/settings/advanced" data-nav>change</a>)</small></p>
+                </div>
+                <div class="row-actions">
+                    <button class="btn ghost" data-check>Check now</button>
+                    ${s.installable ? html`<button class="btn" data-install>Update to ${latest.version}</button>` : ''}
+                    ${s.available && !s.installable ? html`<a class="btn ghost" href="${latest.html_url}" target="_blank" rel="noopener">View release</a>` : ''}
+                </div>
+            </section>
+            ${s.available && latest.notes ? html`<section class="panel"><h3>What's new in ${latest.version}</h3><pre class="notes">${latest.notes}</pre></section>` : ''}
+            ${s.available && !s.installable ? html`<div class="callout">This release has no installable package (a <code>penrook-*.zip</code> asset). Download it from GitHub and upload the files, or wait for the maintainers to attach one.</div>` : ''}
+            ${s.last_result ? html`<div class="callout ${s.last_result.ok ? '' : 'error'}">Last update ${s.last_result.ok ? html`went from ${s.last_result.from} to ${s.last_result.to}` : html`failed: ${s.last_result.error}`} · ${fmtDate(new Date(s.last_result.at * 1000).toISOString(), true)}</div>` : ''}
+            <section class="panel"><h3>Requirements for one-click updates</h3><ul class="checklist">${reqs.map(([k, ok]) => html`<li class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${k}</li>`)}</ul></section>
+            <section class="panel"><h3>Code backups</h3><p class="muted small">Taken automatically before each update. Your content, uploads and settings are never touched by updates.</p>
+                ${s.backups.length ? html`<ul class="list">${s.backups.map((b) => html`<li><span>${b.name} <small class="muted">${bytes(b.size)} · ${fmtDate(new Date(b.created * 1000).toISOString(), true)}</small></span><button class="btn ghost small" data-rollback="${b.name}">Restore</button></li>`)}</ul>` : html`<p class="muted">No backups yet.</p>`}</section>`.value;
+    };
+    async function load() { try { s = await api('/updates'); draw(); } catch (err) { showError(err); } }
+    body.addEventListener('click', async (e) => {
+        try {
+            if (e.target.closest('[data-check]')) { e.target.disabled = true; s = await api('/updates/check', { method: 'POST' }); toast(s.message); draw(); }
+            if (e.target.closest('[data-install]')) {
+                if (!(await confirmDialog(`Install version ${s.latest.version}? A backup of the current code is made first, and the site is restored automatically if anything fails.`, { title: 'Update Penrook', confirm: 'Update now' }))) return;
+                e.target.disabled = true; e.target.textContent = 'Updating… do not close this page';
+                const r = await api('/updates/install', { method: 'POST' });
+                toast(r.message);
+                setTimeout(() => location.reload(), 1500);
+            }
+            const rb = e.target.closest('[data-rollback]');
+            if (rb && await confirmDialog(`Restore the code from ${rb.dataset.rollback}?`, { confirm: 'Restore', danger: true })) {
+                const r = await api('/updates/rollback', { method: 'POST', body: { backup: rb.dataset.rollback } });
+                toast(r.message); setTimeout(() => location.reload(), 1500);
+            }
+        } catch (err) { showError(err); load(); }
+    });
+    load();
+}
+
+async function health(body) {
+    try {
+        const i = await api('/system');
+        const diskUsed = i.disk.total ? Math.round((1 - i.disk.free / i.disk.total) * 100) : null;
+        body.innerHTML = html`<div class="cols-2">
+            <section class="panel"><h3>Server</h3><dl class="facts">
+                <dt>Penrook</dt><dd>${i.app.version}</dd><dt>PHP</dt><dd>${i.php.version}</dd>
+                <dt>Database</dt><dd>${i.database.server} · ${bytes(i.database.size)}</dd>
+                <dt>Upload limit</dt><dd>${i.php.upload_max_filesize} per file · ${i.php.post_max_size} per request</dd>
+                <dt>Memory limit</dt><dd>${i.php.memory_limit}</dd><dt>OPcache</dt><dd>${i.php.opcache ? 'enabled' : 'off (enable it for speed)'}</dd>
+                <dt>Extensions</dt><dd>${i.php.extensions.join(', ')}</dd></dl></section>
+            <section class="panel"><h3>Storage &amp; jobs</h3><dl class="facts">
+                <dt>Disk</dt><dd>${i.disk.total ? html`${bytes(i.disk.free)} free of ${bytes(i.disk.total)} <div class="meter"><span style="width:${diskUsed}%"></span></div>` : 'unknown'}</dd>
+                <dt>Mail queue</dt><dd>${num(i.mail_queue.pending)} waiting · ${num(i.mail_queue.sent)} sent · ${num(i.mail_queue.failed)} failed</dd>
+                <dt>Background jobs</dt><dd>${i.cron.last_run ? 'last ran ' + timeAgo(new Date(i.cron.last_run * 1000).toISOString()) : 'not run yet'}</dd>
+                <dt>Pending migrations</dt><dd>${i.database.pending_migrations.length ? i.database.pending_migrations.join(', ') : 'none'}</dd></dl></section></div>`.value;
+    } catch (err) { showError(err); }
+}
+
+function tools(body) {
+    body.innerHTML = `<div class="cols-2">
+        <section class="panel"><h3>Cache</h3><p class="muted">Public pages are cached for speed. Clear it if something looks stale after editing theme files by hand.</p><button class="btn ghost" data-act="cache">Clear cache</button></section>
+        <section class="panel"><h3>Background jobs</h3><p class="muted">Publish due posts and send queued emails right now.</p><button class="btn ghost" data-act="jobs">Run now</button></section>
+        <section class="panel"><h3>Backup</h3><p class="muted">Download everything except media files as one JSON file: posts, pages, tags, users, subscribers and settings (SMTP password excluded).</p>
+            <div class="row-actions"><button class="btn ghost" data-act="backup">Download content backup</button><button class="btn ghost" data-act="uploads">Download media (.zip)</button></div></section>
+        <section class="panel"><h3>Restore</h3><p class="muted"><strong>Replaces all content</strong> with the backup. Make a fresh backup first.</p>
+            <label class="btn ghost danger">Restore from backup…<input type="file" accept=".json,application/json" hidden data-restore></label></section>
+        <section class="panel"><h3>Database</h3><p class="muted">Apply database changes from an update that was uploaded by hand.</p><button class="btn ghost" data-act="migrate">Run migrations</button></section>
+        <section class="panel"><h3>Tags</h3><p class="muted">Remove tags that are no longer used by any post.</p><button class="btn ghost" data-act="tags">Clean up tags</button></section>
+    </div>`;
+    body.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-act]');
+        if (!b) return;
+        b.disabled = true;
+        try {
+            const act = b.dataset.act;
+            if (act === 'cache') toast((await api('/system/cache/clear', { method: 'POST' })).message);
+            if (act === 'jobs') toast((await api('/system/scheduler', { method: 'POST' })).message);
+            if (act === 'migrate') toast((await api('/system/migrate', { method: 'POST' })).message);
+            if (act === 'tags') toast((await api('/tags/clean', { method: 'POST' })).message);
+            if (act === 'backup') await download('/system/backup', 'penrook-backup.json');
+            if (act === 'uploads') await download('/system/uploads.zip', 'penrook-uploads.zip');
+        } catch (err) { showError(err); } finally { b.disabled = false; }
+    });
+    body.querySelector('[data-restore]').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file || !(await confirmDialog(`Replace ALL content with "${file.name}"? This cannot be undone.`, { title: 'Restore backup', confirm: 'Replace everything', danger: true }))) return;
+        const fd = new FormData(); fd.append('backup', file); fd.append('confirm', '1');
+        try { const r = await upload('/system/backup', fd); toast(r.message); setTimeout(() => location.reload(), 1500); } catch (err) { showError(err); }
+    });
+}
+
+async function activity(body) {
+    let page = 1;
+    async function load() {
+        try {
+            const res = await api('/activity', { query: { page } });
+            body.innerHTML = `<div class="panel"><table class="table"><thead><tr><th>When</th><th>Who</th><th>What</th><th class="hide-sm">IP</th></tr></thead><tbody>${res.items.map((a) => html`<tr>
+                <td class="nowrap" title="${fmtDate(a.created_at, true)}">${timeAgo(a.created_at)}</td><td>${a.user_name || '—'}</td>
+                <td><code>${a.action}</code> ${a.subject}</td><td class="hide-sm">${a.ip}</td></tr>`.value).join('') || '<tr><td colspan="4" class="muted">Nothing yet.</td></tr>'}</tbody></table><div data-pager></div></div>`;
+            body.querySelector('[data-pager]').replaceChildren(pager(res, (p) => { page = p; load(); }));
+        } catch (err) { showError(err); }
+    }
+    load();
+}
+
+export { esc };

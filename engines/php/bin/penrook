@@ -43,7 +43,7 @@ switch ($command) {
     case 'serve':
         $host = $args[0] ?? '127.0.0.1:8000';
         $out("Penrook dev server on http://$host (Ctrl+C to stop)");
-        passthru(escapeshellarg(PHP_BINARY) . ' -S ' . escapeshellarg($host) . ' -t ' . escapeshellarg($root) . ' ' . escapeshellarg($root . '/server.php'));
+        passthru(escapeshellarg(PHP_BINARY) . ' -S ' . escapeshellarg($host) . ' -t ' . escapeshellarg($root) . ' ' . escapeshellarg($root . '/engines/php/server.php'));
         break;
 
     case 'migrate':
