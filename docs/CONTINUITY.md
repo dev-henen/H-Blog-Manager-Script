@@ -1,15 +1,16 @@
 # Penrook rewrite — continuity notes
 
 Handoff for the next working session. Repo: **github.com/dev-henen/penrook** (renamed from H-Blog-Manager-Script on 2026-12-07; old URLs redirect). Work continues on branch `penrook-v2`; `main` was last fast-forwarded to it on 2026-12-07 at the user's request (commit 515b175, everything up to the server-installer plan). Fast-forward `main` again **only when the user asks** (a push to main without a fresh request is blocked by the permission classifier).
-Last updated: 2026-12-07 (milestone: SVG icons, no emojis; full README).
+Last updated: 2026-12-07 (3c rendering modes done: client renderer + installer questions).
 
 ## Where we stopped (start here)
 
 Done and pushed: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisation, cache warm-up, ETag/304, DB optimise,
 cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**, repo rename, **full README** (with screenshots in
-`docs/images/` from the :8002 demo install), **3c part 1** (below), and the **icons milestone** (below).
+`docs/images/` from the :8002 demo install), **3c (all of it, below)**, and the **icons milestone** (below).
 
-**Order from here:** 3c remainder (client renderer + installer questions) → 3d (Features system + dashboard redesign) → items 4+.
+**Order from here:** 3d (Features system + dashboard redesign; **confirm the design with the user first**, see backlog 3d)
+→ items 4+.
 
 ### Icons milestone (2026-12-07): no emojis, SVG icons only (standing user rule)
 
@@ -30,25 +31,38 @@ cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**
   buttons (removed) and a Share button with no handler (now uses the share sheet or copies the link). Journal's hero is a stock
   photo of a person: consider replacing it during 3d.
 
-**3c in progress (rendering modes).** Done (commit "Add page context endpoint, headless mode and API CORS origins"):
-- `View::render()`: request header `X-Penrook-Render: context` → JSON `{template, status, context}` (page data + shared vars);
-  works for every themed page incl. 404/error; page cache keys it separately and stores Content-Type; `Vary: X-Penrook-Render`.
-- `site.render_mode` = server | client | headless. Headless: themed pages redirect to `site.frontend_url` + same path/query
-  (any status), or show core `headless.twig`; login, reset-password and newsletter pages stay themed.
-- `api.cors_origins` (validated list; empty = `*`) applied in PublicApiController. Settings → Advanced has mode (server/headless),
-  front-end URL, CORS origins.
-- `View::themeSources()` (all templates of the active theme incl. default fallbacks) exists but is **not routed yet**.
-Remaining for 3c:
-1. Client renderer (TypeScript, e.g. `shared/client/src/router.ts` + own tsconfig, add to `build:ts`): vendor Twig.js
-   (`npm i -D twig`, copy dist min + LICENSE into `shared/client/vendor/`); route GET `/_penrook/templates` → themeSources() JSON
-   (ETag); route to serve `shared/client/{js,vendor}` (copy AssetController::dashboard rules); in client mode View::finalize injects
-   twig + router scripts. Router: intercept same-origin links/GET search forms (skip /dashboard /login /logout /reset-password /api
-   /uploads /themes /images /rss.xml /feed /sitemap /cron and file extensions), fetch context JSON, render with Twig.js (register every
-   template by name, allowInlineIncludes), swap title/meta/body, re-run body scripts, history + scroll restore, full-page fallback on
-   any error. Twig.js extensions: excerpt, short_number, bytes, asset(), url(), setting() (public keys only), csrf_token().
-   Then add "client" to the Settings → Advanced mode select and test all four themes.
-2. Installer: ask render mode + timezone, language, posts per page, newsletter on/off, cookie notice.
-3c's client-side code must be written in TypeScript in `shared/dashboard/src` or a new `shared/<name>/src` with its own tsconfig.
+**3c done (rendering modes), 2026-12-07.** `site.render_mode` = server | client | headless (installer + Settings → Advanced).
+- Context endpoint: request header `X-Penrook-Render: context` → JSON `{template, status, theme_version, context}` for every
+  themed page incl. 404/error (Application::errorResponse lets it through even with `Accept: application/json`); media URLs
+  CDN-rewritten like the HTML; page cache keys it separately; `Vary: X-Penrook-Render`.
+- Headless: themed pages redirect to `site.frontend_url` + path, or core `headless.twig`; login/reset/newsletter stay themed.
+  `api.cors_origins` for the public API.
+- **Client mode** (`shared/client/`): `src/penrook-client.ts` (own tsconfig, ES2020 plain script, in `build:ts`/`check:ts`) +
+  `vendor/twig.min.js` (Twig.js 3.0.0, BSD-2, licence next to it; `twig` is a devDependency only to refresh the copy).
+  View::finalize injects `<script id="penrook-client" type="application/json">` config (theme, version, templates URL, site
+  URL, timezone, date format, whitelisted public settings `View::CLIENT_SETTINGS`) + both scripts, except with `?preview_theme`.
+  Routes: `GET /_penrook/templates?v=<themeVersion>` (client mode only; all theme templates incl. default fallbacks; ETag;
+  immutable when v matches) and `GET /_penrook/client/{js,vendor}/*` (AssetController::client).
+  `View::themeVersion()` = hash of Penrook version + theme + template names/mtimes/sizes; a context answer with another
+  version makes the router do a full load.
+  Router: same-origin links + GET forms (skips /dashboard /login /logout /reset-password /api /uploads /themes /images /_penrook
+  /preview /subscribe /cron /feed /rss.xml /sitemap /robots.txt, file extensions, target/download/rel=external/data-no-client),
+  fetches context + templates, renders with Twig.js (each template registered once by name, autoescape on), syncs title/meta/
+  canonical/OG/ld+json/new stylesheets/lang, swaps body, re-creates scripts (external ones once per visit, inline every time),
+  history + scroll restore (manual), focuses `main`, fires `penrook:load` (also on the first page, after new external scripts
+  load), `<html class="penrook-navigating" aria-busy>` while loading, full-page fallback + console.warn on any error.
+  Twig.js extensions mirror View::makeEnv: excerpt, short_number, bytes, date (PHP format chars, **site time zone**, zone-less
+  `date`/`datetime` field values treated as site-local), asset, url, setting, csrf_token (from a meta tag, else '').
+- Runtime scripts and bundled themes made re-render safe (delegated listeners / `penrook:load`); theme kit section 7 documents
+  the rules ("App-style rendering"). Fixed on the way: Lumen/Metro relative `read/` links (broke on nested pages), Journal/Metro
+  player stylesheet paths, Metro dead hero preload, dead `colors.css` import in player.css, converted themes now use
+  `site.language` for `<html lang>`; LegacyThemeConverter does both fixes for future 1.x conversions.
+- Installer section "4 · Settings": render mode, time zone (preselected from the browser), language (from the browser),
+  posts per page, newsletter, cookie notice; validated; applied on fresh installs and 1.x upgrades.
+- Tests: `node tests/client-render-test.ts` (Twig.js output == PHP output for 11 pages × 4 themes + helper unit checks) and
+  `node tests/client-nav-test.ts` (headless Chrome: no-reload navigation, back/forward, search form, feed load-more, 404,
+  /login full load, no errors). Both sign in, switch theme/mode, and restore them.
+- Ideas not done: progress bar styling in the bundled themes; prefetch on hover; client mode for `?preview_theme`.
 
 ### TypeScript workflow (3.5, done 2026-12-07)
 
@@ -128,6 +142,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 - `node tests/ui-test.ts` — headless Chrome (puppeteer-core in `%TEMP%\penrook_icons\node_modules`):
   logs in, opens every dashboard section, fails on console/page/network errors, saves screenshots.
   Env: `B`, `OUT`, `EMAIL`, `PW`, `SCHEME=light|dark`, `PAGES`, `PUBLIC=0`. Submits login with Enter (theme login buttons differ).
+- `node tests/client-render-test.ts` and `node tests/client-nav-test.ts` — client rendering mode (see 3c above).
 - `php engines/php/bin/penrook theme:lint themes/<name>`; JS syntax: copy to .mjs and `node --check`.
 - Copies of these scripts are in `tests/` (api-test.sh, ui-test.js, gen-site-types.php). ui-test.ts finds puppeteer-core via the `PUPPETEER` env var (default %TEMP%/penrook_icons/node_modules/puppeteer-core).
 
@@ -176,7 +191,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
    Install now strips `bundled` from uploaded theme.json and copies `shared/theme-runtime` into every installed theme's `runtime/`.
    Still open: `themes/<slug>/runtime` copies go stale after a Penrook update (refresh them in the Updater); `docs/themes.md` referenced in
    Appearance doesn't exist yet (item 6). **Next: item 3.**
-3. **Efficiency tools** — 3a done 2026-12-06, 3b in progress.
+3. **Efficiency tools** — 3a, 3b, 3.5 and 3c done (2026-12-06/07). Next: 3d.
    - 3a (done): `Services/ImageOptimizer` (GD or Imagick; EXIF rotate, strip metadata, resize to `media.max_width`, WebP when smaller;
      settings `media.optimize|max_width|quality|webp`, shown in Settings → Content & media). `Services/CacheWarmer`: `Cache::flush()`
      touches `storage/cache/warm.pending`; warmed after the response on FPM, by Scheduler::tick, `penrook cache:warm`, System → Cache button;
@@ -207,6 +222,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
      **Decision (user):** React/Svelte/Vue/Angular are NOT added as template engines: they can't consume Twig templates (own
      component formats + build step). Users who want them use `headless` mode.
      Installer also asks a few more settings (timezone, language, posts per page, newsletter, cookie notice).
+     **Done 2026-12-07** (see "3c done" at the top).
 3d. **Features (opt-in site modules) + dashboard redesign** (user request 2026-12-07, after 3c). User's words: people should be able
    to use Penrook for other kinds of sites, e.g. downloading apps or games, videos, music, streaming, images; each is a feature
    the admin enables; a **Features page** lists everything not enabled so they can enable it and start using it (or not);

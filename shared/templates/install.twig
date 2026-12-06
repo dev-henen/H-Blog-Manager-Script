@@ -91,7 +91,49 @@
         </div>
         <small id="site_type_help">Adds fields that suit your content (for example prep time for recipes, dates for events) and starter pages. You can change both later.</small>
 
-        <h2>4 · Admin account</h2>
+        <h2>4 · Settings</h2>
+        <label for="render_mode">How visitors see the site</label>
+        <select id="render_mode" name="render_mode">
+            <option value="server" {{ values.render_mode == 'server' ? 'selected' }}>Classic: Penrook renders each page with the theme</option>
+            <option value="client" {{ values.render_mode == 'client' ? 'selected' }}>App-style: the browser renders pages after the first one</option>
+            <option value="headless" {{ values.render_mode == 'headless' ? 'selected' }}>Headless: my own front end (React, Vue…) uses the API</option>
+        </select>
+        {% if errors.render_mode is defined %}<div class="err">{{ errors.render_mode }}</div>{% endif %}
+        <small>App-style keeps search engines happy (the first page still comes from the server) and makes moving around the site faster. Not sure? Keep Classic; you can change it in Settings.</small>
+        <div class="row">
+            <div>
+                <label for="timezone">Time zone</label>
+                <select id="timezone" name="timezone" data-auto="{{ submitted ? '' : '1' }}">
+                    {% for tz in timezones %}
+                        <option value="{{ tz }}" {{ values.timezone == tz ? 'selected' }}>{{ tz|replace({'_': ' '}) }}</option>
+                    {% endfor %}
+                </select>
+                {% if errors.timezone is defined %}<div class="err">{{ errors.timezone }}</div>{% endif %}
+            </div>
+            <div>
+                <label for="language">Language code</label>
+                <input id="language" name="language" value="{{ values.language }}" maxlength="10" required data-auto="{{ submitted ? '' : '1' }}">
+                {% if errors.language is defined %}<div class="err">{{ errors.language }}</div>{% else %}<small>For example en, fr or pt-BR.</small>{% endif %}
+            </div>
+        </div>
+        <label for="posts_per_page">Posts per page</label>
+        <input id="posts_per_page" name="posts_per_page" type="number" min="1" max="100" value="{{ values.posts_per_page }}" required>
+        {% if errors.posts_per_page is defined %}<div class="err">{{ errors.posts_per_page }}</div>{% endif %}
+        <label class="check"><input type="checkbox" name="newsletter" value="1" {{ values.newsletter ? 'checked' }}> Newsletter: visitors can subscribe to new posts by email</label>
+        <label class="check"><input type="checkbox" name="cookie_notice" value="1" {{ values.cookie_notice ? 'checked' }}> Show a cookie notice to visitors</label>
+        <script>
+            // Start with this computer's time zone and language (only before the first submit).
+            (function () {
+                var tz = document.getElementById('timezone'), lang = document.getElementById('language');
+                try {
+                    var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                    if (tz.dataset.auto && zone && tz.querySelector('option[value="' + zone + '"]')) tz.value = zone;
+                } catch (e) {}
+                if (lang.dataset.auto && navigator.language && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(navigator.language)) lang.value = navigator.language;
+            })();
+        </script>
+
+        <h2>5 · Admin account</h2>
         <label for="admin_name">Your name</label>
         <input id="admin_name" name="admin_name" value="{{ values.admin_name }}" required>
         {% if errors.admin_name is defined %}<div class="err">{{ errors.admin_name }}</div>{% endif %}

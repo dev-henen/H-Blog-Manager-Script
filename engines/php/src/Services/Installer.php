@@ -36,6 +36,8 @@ final class Installer
             'db_driver' => 'mysql', 'db_host' => '127.0.0.1', 'db_port' => '', 'db_name' => '', 'db_user' => '', 'db_pass' => '',
             'site_name' => 'My Blog', 'site_description' => 'Thoughts, stories and ideas.',
             'site_type' => SiteTypes::DEFAULT, 'theme' => 'default',
+            'render_mode' => 'server', 'timezone' => 'UTC', 'language' => 'en', 'posts_per_page' => '20',
+            'newsletter' => '1', 'cookie_notice' => '1',
             'admin_name' => '', 'admin_email' => '', 'admin_password' => '',
         ];
         $errors = [];
@@ -45,9 +47,12 @@ final class Installer
                 $errors['form'] = 'The request did not come from this page. Reload and try again.';
             }
             foreach ($values as $key => $default) {
-                $values[$key] = $key === 'admin_password' || $key === 'db_pass'
-                    ? (string) $request->input($key, '')
-                    : $request->string($key, $default);
+                $values[$key] = match (true) {
+                    $key === 'admin_password' || $key === 'db_pass' => (string) $request->input($key, ''),
+                    // Checkboxes: an unticked box is simply missing from the form.
+                    in_array($key, self::CHECKBOXES, true) => $request->input($key) !== null ? '1' : '',
+                    default => $request->string($key, $default),
+                };
             }
             $errors += $this->validate($values);
             if ($errors === [] && $ready) {
@@ -76,8 +81,12 @@ final class Installer
             'errors' => $errors,
             'site_types' => $this->app->get(SiteTypes::class)->summaries(),
             'themes' => $this->themes(),
+            'timezones' => \DateTimeZone::listIdentifiers(),
+            'submitted' => $request->method === 'POST',
         ], $errors !== [] ? 422 : 200);
     }
+
+    private const CHECKBOXES = ['newsletter', 'cookie_notice'];
 
     /** @return list<array{label:string,ok:bool,hint:string}> */
     public function requirements(): array
@@ -122,6 +131,18 @@ final class Installer
         }
         if (!array_key_exists($v['theme'], $this->themes())) {
             $e['theme'] = 'Choose a theme';
+        }
+        if (!in_array($v['render_mode'], ['server', 'client', 'headless'], true)) {
+            $e['render_mode'] = 'Choose how visitors see the site';
+        }
+        if (!in_array($v['timezone'], \DateTimeZone::listIdentifiers(), true)) {
+            $e['timezone'] = 'Choose a time zone';
+        }
+        if (!preg_match('/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/', $v['language']) || strlen($v['language']) > 10) {
+            $e['language'] = 'Use a language code such as en, fr or pt-BR';
+        }
+        if (!ctype_digit($v['posts_per_page']) || (int) $v['posts_per_page'] < 1 || (int) $v['posts_per_page'] > 100) {
+            $e['posts_per_page'] = 'Enter a number from 1 to 100';
         }
         if ($v['admin_name'] === '') {
             $e['admin_name'] = 'Required';
@@ -185,6 +206,12 @@ final class Installer
             'updates.repo' => Updater::DEFAULT_REPO,
             'updates.mode' => 'manual',
             'site.type' => $v['site_type'],
+            'site.render_mode' => $v['render_mode'],
+            'site.timezone' => $v['timezone'],
+            'site.language' => $v['language'],
+            'site.posts_per_page' => (int) $v['posts_per_page'],
+            'newsletter.enabled' => $v['newsletter'] === '1',
+            'site.cookie_notice' => $v['cookie_notice'] === '1',
         ];
         if (!$upgraded) {
             $toSave['theme.active'] = $v['theme'];

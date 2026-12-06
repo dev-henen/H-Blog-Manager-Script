@@ -164,6 +164,11 @@ final class LegacyThemeConverter
         // The 1.x engine removed every HTML comment when rendering; do the same.
         $tpl = preg_replace('/<!--(?!\[if).*?-->/s', '', $tpl) ?? $tpl;
 
+        // Use the site's language, and make 1.x relative links ("read/slug") absolute so they
+        // work on nested pages and in client rendering mode.
+        $tpl = preg_replace('/<html\s+lang="[^"]*"/i', '<html lang="{{ site.language|default(\'en\') }}"', $tpl) ?? $tpl;
+        $tpl = preg_replace('/\b(href|action)="(read|p|tag)\//', '$1="/$2/', $tpl) ?? $tpl;
+
         return strtr($tpl, [
             "\x01" => "{{ '{{' }}",
             "\x02" => "{{ '{%' }}",
