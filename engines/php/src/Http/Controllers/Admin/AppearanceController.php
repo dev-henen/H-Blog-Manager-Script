@@ -136,6 +136,21 @@ final class AppearanceController extends AdminController
         return implode("\n", $rows);
     }
 
+    /** Header and footer menus: every link, in order, with its places. */
+    public function menus(): Response
+    {
+        $this->authorize('manage_themes');
+        return $this->ok(['items' => $this->app->get(\App\Services\Menus::class)->items()]);
+    }
+
+    public function saveMenus(Request $request): Response
+    {
+        $this->authorize('manage_themes');
+        $menus = $this->app->get(\App\Services\Menus::class);
+        $menus->save((array) $request->input('items', []));
+        return $this->ok(['message' => 'Menus saved', 'items' => $menus->items()]);
+    }
+
     public function plugins(): Response
     {
         $this->authorize('manage_plugins');

@@ -22,6 +22,7 @@ final class SettingsRepository
         'site.date_format' => 'M d, Y',
         'site.logo' => '',
         'features.enabled' => ['blog'],
+        'menu.items' => [],
         'site.posts_per_page' => 20,
         'site.cookie_notice' => true,
         'site.maintenance' => false,

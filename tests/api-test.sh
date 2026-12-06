@@ -171,6 +171,14 @@ req DELETE "/items/downloads.releases/$RID"; check "delete release" 200 "$CODE" 
 req DELETE "/items/downloads.apps/$AID"; check "delete app" 200 "$CODE" "$BODY"
 [ "$FWAS" = "1" ] || { req POST /features/downloads '{"enabled":false}'; check "restore downloads off" 200 "$CODE" "$BODY"; }
 
+# Menus: save a custom header link, see it on the site, restore
+req GET /menus; check "GET /menus" 200 "$CODE" "$BODY"
+MENUS_BEFORE=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo json_encode(["items"=>$d["items"]]);')
+req PUT /menus '{"items":[{"key":"custom","title":"","url":"nope","header":true}]}'; check "menu validation" 422 "$CODE" "$BODY"
+req PUT /menus '{"items":[{"key":"home","header":true,"footer":true},{"key":"custom","title":"API Shop","url":"https://example.com/shop","header":true,"footer":false}]}'; check "save menus" 200 "$CODE" "$BODY"
+curl -s "$B/" | grep -q 'href="https://example.com/shop"' && check "custom link in header" ok ok || check "custom link in header" ok no
+req PUT /menus "$MENUS_BEFORE"; check "restore menus" 200 "$CODE" "$BODY"
+
 # CSRF: missing token must be rejected
 out=$(curl -s -b $J "${H[@]}" -H "Content-Type: application/json" -X POST -d '{"title":"x"}' -w "\n%{http_code}" "$B/dashboard/api/posts"); check "csrf required" 419 "$(echo "$out" | tail -1)" "$out"
 # Logged-out API call

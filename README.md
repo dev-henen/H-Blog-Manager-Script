@@ -86,6 +86,8 @@ as About and Contact, and a place in the site menu. Turning one off keeps everyt
   look you want, and import the theme it returns. Every template is checked before installing.
 - **1.x themes** are converted automatically.
 - Live **preview** of any installed theme before activating it.
+- **Menus:** choose which links go in the header and which in the footer, add your own links, and drag to reorder.
+  The header shows the first few and puts the rest under "More".
 
 ### Newsletter
 

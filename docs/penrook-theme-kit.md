@@ -183,8 +183,10 @@ Link to `/reset-password`.
 | `site.blog` | True when the Blog (posts) is on |
 | `site.features` | Ids of the features the site uses, e.g. `["blog", "recipes"]` (section 8) |
 | `site.blog` | True when the Blog (posts) is on |
-| `menu_pages` | Pages for the main menu: each `{id, title, slug, url}` |
-| `feature_links` | Sections of enabled features for the main menu (section 8): each `{title, url}`, e.g. Downloads → `/downloads` |
+| `header_links` | **The header menu** the owner chose (Appearance, Menus): each `{title, url}`, in order, including Home. Show up to about six and put the rest under a "More" menu; on phones show all of them |
+| `footer_links` | **The footer menu** the owner chose: each `{title, url}`. Show all of them |
+| `menu_pages` | Pages marked "show in menu" (older themes; prefer `header_links`): each `{id, title, slug, url}` |
+| `feature_links` | Sections of enabled features (section 8): each `{title, url}`, e.g. Downloads → `/downloads`. Already part of `header_links` when the owner wants them there |
 | `social_links` | Each `{name, url}`; `name` is a lowercase network such as `instagram`, `x`, `facebook`, `youtube`, `linkedin`, `github`, `tiktok`, `mastodon`, `email` |
 | `current_path` | Current URL path, for `aria-current="page"` in menus |
 | `theme.name`, `theme.url` | Active theme slug and its base URL |
@@ -319,7 +321,7 @@ Helpers in the Default theme you may include: `partials/item-fields.twig` (a det
 `partials/pf-icons.twig`, `partials/pf-fields.twig` (macros `value(definition, value)` and `card(collection, item)`).
 Its `feature-index.twig` and `feature-item.twig` show how to use `display`; `css/features.css` styles every `pf-` class.
 
-Add `feature_links` to your main menu. Include templates only for the features you want the theme to style, and list
+The owner places feature sections in `header_links` / `footer_links`. Include templates only for the features you want the theme to style, and list
 them in `theme.json` `features`; anything you leave out uses the Default theme's pages. Never assume a field exists.
 
 Features enabled on this site:
@@ -374,9 +376,9 @@ Before you reply, make sure that:
 - [ ] `<html lang="{{ site.language|default('en') }}">`, `<meta charset>`, viewport meta, `<title>{{ page_title|default(site.name) }}</title>`,
       description, canonical and Open Graph tags (guarded with `og is defined`), and
       `<link rel="alternate" type="application/rss+xml" href="/rss.xml">` (when `site.blog`).
-- [ ] Main navigation: Home, the `feature_links`, the `menu_pages`, and search; `aria-current="page"` on the current link. A mobile menu
+- [ ] Main navigation: the `header_links` (first six, the rest under "More"; all of them in the mobile menu), and search; `aria-current="page"` on the current link. A mobile menu
       that works without breaking the layout (a small script in `js/` is fine).
-- [ ] Footer: site name, social links, RSS link, newsletter form (when enabled), `© {{ site.year }}`, a link to
+- [ ] Footer: site name, the `footer_links`, social links, RSS link, newsletter form (when enabled), `© {{ site.year }}`, a link to
       `/login`.
 - [ ] Post page: title, date (`<time datetime="{{ post.published_at }}">`), author, reading time, tags, cover image
       (when `post.has_image` and the image is not already in the content), content, previous/next

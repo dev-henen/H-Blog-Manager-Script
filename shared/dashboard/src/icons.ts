@@ -1,6 +1,6 @@
 /*
  * Dashboard icon set: 24×24 outline SVG icons drawn for Penrook (no emoji, no icon fonts).
- * Use icon('name') in templates; site types reference these names in their "icon" field.
+ * Use icon('name') in templates; features reference these names in their "icon" field.
  */
 const ICONS: Record<string, string> = {
     // Navigation
@@ -62,6 +62,8 @@ const ICONS: Record<string, string> = {
     camera: '<path d="M4 8.5a1.5 1.5 0 0 1 1.5-1.5h2.5l1.5-2.5h5l1.5 2.5h2.5A1.5 1.5 0 0 1 20 8.5v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><circle cx="12" cy="13" r="3.5"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
     layers: '<path d="m12 3.5 9 4.5-9 4.5L3 8z"/><path d="m3 12 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',
+    grip: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
     utensils: '<path d="M6.5 3v7a2 2 0 0 0 4 0V3M8.5 10v11M17 21V3c-2 1-3 3.5-3 6.5V13h3"/>',
     coffee: '<path d="M4.5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM16.5 10.5h1.5a2.5 2.5 0 0 1 0 5h-1.8M8 3.5v2.5M11 3.5v2.5M14 3.5v2.5"/>',
     plane: '<path d="M10.5 13.5 3.5 11l1.5-1.5 7 1 4.5-5.5a1.8 1.8 0 0 1 2.5 2.5L13.5 12l1 7L13 20.5l-2.5-7z"/>',

@@ -286,3 +286,10 @@ form.panel .seg { margin-bottom: 14px; }
 .feature-icon { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); }
 .feature-card.on .feature-icon { color: var(--accent); }
 .warn-note { color: var(--ink-2); display: flex; gap: 6px; align-items: center; margin: 4px 0 8px; } .warn-note .icon { color: var(--accent); flex: none; }
+
+/* Menus panel (Appearance) */
+.menu-table td { vertical-align: middle; }
+.menu-table .handle { cursor: grab; color: var(--muted); }
+.menu-table tr.in-more td { opacity: .75; }
+.menu-table .badge { margin-left: 6px; }
+.inline-input { width: auto; min-width: 160px; padding: 5px 8px; margin-right: 6px; font-size: 14px; }

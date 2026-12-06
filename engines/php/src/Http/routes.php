@@ -193,6 +193,8 @@ return function (Router $r, Application $app): void {
         $r->put('/items/{collection}/{id:\d+}', [FeaturesController::class, 'update']);
         $r->delete('/items/{collection}/{id:\d+}', [FeaturesController::class, 'destroy']);
 
+        $r->get('/menus', [AppearanceController::class, 'menus']);
+        $r->put('/menus', [AppearanceController::class, 'saveMenus']);
         $r->get('/plugins', [AppearanceController::class, 'plugins']);
         $r->post('/plugins/{slug}', [AppearanceController::class, 'togglePlugin']);
 

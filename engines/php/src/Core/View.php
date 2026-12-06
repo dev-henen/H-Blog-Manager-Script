@@ -379,6 +379,10 @@ final class View
             'menu_pages' => $this->app->get(PageRepository::class)->menu(),
             // Enabled features' sections for the main menu, e.g. [{title: 'Downloads', url: '/downloads'}].
             'feature_links' => $features->navLinks(),
+            // The owner's menus (Appearance → Menus): lists of {title, url}. The header shows a few and
+            // puts the rest under "More" (all of them in the phone menu); the footer shows all.
+            'header_links' => $this->app->get(\App\Services\Menus::class)->resolve()['header'],
+            'footer_links' => $this->app->get(\App\Services\Menus::class)->resolve()['footer'],
             'social_links' => $social,
             'theme' => ['name' => $this->activeTheme(), 'url' => '/themes/' . $this->activeTheme()],
             'current_path' => $this->app->request()->path,

@@ -23,12 +23,10 @@
         <li> <a href="javascript:void(0)" onclick="searchPanel()">Search <i class="bi bi-search"></i> </a> </li>
         <li> <a href="/login"> <i class="fa fa-user"></i> Login </a> </li>
         <li> <a href="/trends"> Important news </a> </li>
-        {% for link in feature_links|default([]) %}
+        {# The owner's header menu (Home and Featured are built in above). #}
+        {% for link in header_links|default([]) %}{% if link.url not in ['/', '/trends'] %}
         <li> <a href="{{ link.url }}"> {{ link.title }} </a> </li>
-        {% endfor %}
-        {% for item in menu_pages %}
-        <li> <a href="/p/{{ item.slug }}"> {{ item.title }} </a> </li>
-        {% endfor %}
+        {% endif %}{% endfor %}
     </ul>
 </aside>
 

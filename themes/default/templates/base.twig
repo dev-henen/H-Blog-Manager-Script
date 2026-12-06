@@ -43,11 +43,11 @@
             {{ icons.icon('menu', 22) }}<span class="sr">Menu</span>
         </button>
         <nav id="site-nav" class="site-nav" aria-label="Main">
-            {# Menu: Home, Featured (blog), features, pages. The first six are shown, the rest go under "More". #}
-            {% set links = [{title: 'Home', url: '/', current: current_path == '/'}] %}
-            {% if site.blog is not defined or site.blog %}{% set links = links|merge([{title: 'Featured', url: '/trends', current: current_path == '/trends'}]) %}{% endif %}
-            {% for f in feature_links|default([]) %}{% set links = links|merge([{title: f.title, url: f.url, current: current_path == f.url or current_path starts with f.url ~ '/'}]) %}{% endfor %}
-            {% for p in menu_pages %}{% set links = links|merge([{title: p.title, url: p.url, current: current_path == p.url}]) %}{% endfor %}
+            {# Header menu, chosen in the dashboard (Appearance, Menus): six links, the rest under "More". #}
+            {% set links = [] %}
+            {% for l in header_links|default([]) %}
+                {% set links = links|merge([{title: l.title, url: l.url, current: current_path == l.url or (l.url != '/' and current_path starts with l.url ~ '/')}]) %}
+            {% endfor %}
             <ul>
                 {% for l in links|slice(0, links|length > 7 ? 6 : 7) %}
                     <li><a href="{{ l.url }}" {% if l.current %}aria-current="page"{% endif %}>{{ l.title }}</a></li>
@@ -99,8 +99,7 @@
     <div class="wrap footer-bottom">
         <span>© {{ site.year }} {{ site.name }}</span>
         <nav aria-label="Footer">
-            {% for p in menu_pages %}<a href="{{ p.url }}">{{ p.title }}</a>{% endfor %}
-            <a href="/p/privacy-policy">Privacy</a>
+            {% for l in footer_links|default([]) %}<a href="{{ l.url }}">{{ l.title }}</a>{% endfor %}
             <a href="/login">Log in</a>
         </nav>
     </div>

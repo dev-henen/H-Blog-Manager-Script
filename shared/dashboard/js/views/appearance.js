@@ -2,6 +2,7 @@
 import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, download, boot, can, $, target, ApiError } from '../ui.js';
 import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
+import { mountMenus } from './menus-panel.js';
 export async function render(root) {
     setHeader('Appearance', '<label class="btn ghost">Install theme<input type="file" accept=".penrook,.zip" hidden data-upload></label>');
     root.innerHTML = `
@@ -23,8 +24,11 @@ export async function render(root) {
         </section>
         <h2 class="section-title">Themes</h2>
         <div class="theme-grid" data-themes><div class="loading">Loading…</div></div>
+        <h2 class="section-title">Menus</h2>
+        <div class="panel" data-menus></div>
         ${can('manage_plugins') ? '<h2 class="section-title">Plugins</h2><div class="panel" data-plugins></div>' : ''}
         <p class="muted small">Building a theme by hand? Read docs/themes.md in the Penrook folder, and pack it with <code>php engines/php/bin/penrook theme:pack themes/your-theme</code>.</p>`;
+    mountMenus($(root, '[data-menus]'));
     const grid = $(root, '[data-themes]');
     async function loadThemes() {
         try {
