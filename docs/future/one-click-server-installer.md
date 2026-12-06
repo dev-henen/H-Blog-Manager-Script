@@ -1,0 +1,115 @@
+# One-click server installer (future feature)
+
+**Status:** planned, not started. To be built **after everything else in the backlog** (see `docs/CONTINUITY.md`).
+This document records the idea and the decisions to make. Nothing here is implemented yet.
+
+## Goal
+
+A desktop installer for **Windows, macOS and Linux** that turns any computer or server into a live Penrook site in one
+click, for people with no technical knowledge.
+
+Think of it like Docker, but made for this one app: the installer brings everything Penrook needs, configures it, keeps it
+running, and (optionally) puts it online on the owner's own domain. The owner then only has to buy a domain, connect it, and
+start publishing.
+
+## What the user experiences
+
+1. Download the installer for their system and run it.
+2. Answer a few questions. **Every question has a recommended answer, so they can just press Continue:**
+   - **Database:** MySQL, MariaDB, PostgreSQL or MongoDB (or "use an existing database server").
+   - **Engine:** PHP or Node.js. Both are packaged; the recommended one is preselected.
+   - **Going online:** Cloudflare Tunnel, ngrok, another option, or "only on this computer for now".
+   - **Start automatically** when the computer starts (on by default; can be turned off later).
+   - **Domain** (optional): connect a domain now or later.
+3. The installer downloads what was chosen, sets everything up, and opens Penrook's web installer (or completes it for them:
+   site name and admin account).
+4. The site is running. A small manager app shows its status and lets them start, stop, back up, update and connect a domain.
+
+## Components
+
+### Installer packages
+
+| System | Package | Notes |
+|---|---|---|
+| Windows | `.exe` or `.msi` | Code-signed, otherwise SmartScreen warns |
+| macOS | `.pkg` or `.dmg` | Signed and notarised by Apple; separate builds (or a universal build) for Apple silicon and Intel |
+| Linux | `.deb`, `.rpm`, AppImage, plus a one-line install script | x86-64 and ARM64 (e.g. Raspberry Pi) |
+
+### Runtimes (packaged)
+
+- **PHP** with the extensions Penrook uses (`pdo_mysql`, `pdo_pgsql`, `mbstring`, `fileinfo`, `zip`, `gd`, `curl`, `redis`).
+- **Node.js** for the Node engine (requires the Node engine milestone, written in TypeScript).
+- **A production web server.** PHP's built-in server is for development only. Options to evaluate: Caddy (single binary,
+  automatic HTTPS) with PHP-FPM or FastCGI, or FrankenPHP (Caddy with PHP built in; check Windows support).
+
+### Databases (downloaded during setup, not bundled)
+
+Downloading the chosen database from its official source during setup keeps the installer small and avoids redistributing
+software under licences that restrict it.
+
+| Database | Licence to check before shipping | Penrook support today |
+|---|---|---|
+| MySQL Community | GPL | Supported |
+| MariaDB | GPL | Supported (tested) |
+| PostgreSQL | PostgreSQL licence | Supported (tested) |
+| MongoDB Community | SSPL (redistribution limits) | **Not yet**: depends on the MongoDB backlog item |
+
+The installer creates the database, a dedicated user with a generated password, and writes `config/config.php`.
+
+### Going online (tunnels)
+
+A tunnel publishes the site without opening router ports, and works behind home internet connections.
+
+| Option | Account needed | Custom domain | Notes |
+|---|---|---|---|
+| Cloudflare Tunnel (`cloudflared`) | Free Cloudflare account for a custom domain; quick tunnels work without one | Yes, with the domain on Cloudflare | Free, HTTPS included. **Proposed default** |
+| ngrok | Free account (auth token) | Paid plans; one free static subdomain | Simple setup |
+| Others to evaluate | Varies | Varies | Tailscale Funnel, self-hosted frp, or classic port forwarding with Caddy's automatic HTTPS |
+| None | No | No | Site is only reachable on this computer or local network |
+
+"Connect a domain" walks the owner through the steps for the chosen tunnel, then sets Penrook's site address.
+
+### Run on start-up (service)
+
+Registers Penrook (web server, engine, database, tunnel) as a background service, on by default and switchable off:
+
+- **Windows:** a Windows service (via a service wrapper such as WinSW or NSSM, or a native service host).
+- **macOS:** `launchd` agents or daemons.
+- **Linux:** `systemd` units.
+
+### Manager app
+
+A small app (system tray or menu bar) for everyday tasks without a terminal:
+
+- Status of each part, start and stop, open the site and the dashboard.
+- Turn start-up launch on or off; change the tunnel; connect a domain.
+- Backups (database and uploads) and restore; updates for Penrook and the bundled runtimes.
+- Logs for troubleshooting.
+
+Technology to decide (keep it TypeScript, per the project's rule for new JavaScript): e.g. Tauri with a TypeScript UI, or
+Electron.
+
+## Design principles
+
+- **Defaults for everything.** Someone who presses Continue on every screen ends up with a working, secure, online site.
+- **Everything configured for them:** ports, permissions, passwords, HTTPS, background jobs (cron equivalent), cache.
+- **Safe by default:** generated passwords, database reachable only locally, the dashboard served over HTTPS when online,
+  automatic security updates offered.
+- **Uninstall cleanly**, with an option to keep or export the site's data.
+- **No emojis in the UI; SVG icons only** (project rule).
+
+## Depends on (do these first)
+
+- Release packages for Penrook (backlog: one-file installer and GitHub release workflow).
+- Node.js engine (TypeScript) for the Node option.
+- MongoDB support (repository bindings and a Mongo implementation) for the MongoDB option.
+- Penrook's web installer accepting answers non-interactively, so the desktop installer can complete setup.
+
+## Open questions
+
+- Which database and engine are the recommended defaults?
+- One manager app for all systems, or native installers plus a web-based manager served by Penrook itself?
+- How to update bundled runtimes and databases safely (with backups and rollback)?
+- Code-signing certificates (Windows) and an Apple Developer account (macOS) are needed for trusted installers.
+- Hosting several sites on one machine: in scope or not?
+- Antivirus and firewall prompts on first run: how to explain them to non-technical users.

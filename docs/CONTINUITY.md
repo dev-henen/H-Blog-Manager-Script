@@ -235,6 +235,10 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 10. Known gaps: `Request::isSameOrigin()` requires Origin/Referer on public POSTs (fine for browsers, note in docs);
     two images referenced by a 1.x sample post never existed in the repo (not a regression).
 
+11. **Later, after everything else:** one-click server installer for Windows, macOS and Linux (bundled PHP and Node,
+    database downloaded during setup, Cloudflare Tunnel / ngrok, start-up service, manager app, custom domain). Plan and open
+    questions: `docs/future/one-click-server-installer.md` (user request 2026-12-07).
+
 ## Gotchas learned
 
 - Don't build PHP with `php -r '...'` containing `$vars` inside double-quoted PHP strings — bash/PHP interpolation mangled files twice. Use Write/Edit.
