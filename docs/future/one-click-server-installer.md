@@ -105,18 +105,19 @@ app.
   several hostnames per tunnel).
 - Settings: start the app with the computer, update channel, backup location, notifications.
 
-**Technology: native apps** (decided 2026-12-07), not a web view wrapper such as Electron or Tauri:
+**Technology: .NET, one codebase for Windows, macOS and Linux** (decided 2026-12-07). A native desktop app (compiled .NET,
+no web view wrapper such as Electron or Tauri), written once in C#:
 
-| System | UI |
-|---|---|
-| Windows | WinUI 3 (Windows App SDK) |
-| macOS | SwiftUI |
-| Linux | GTK 4 with libadwaita |
+| Part | Technology | Notes |
+|---|---|---|
+| Core service | .NET Worker Service | Does the real work: projects, downloads, services, tunnels, backups. Runs in the background as the start-up service (Windows service, systemd unit, launchd daemon); the .NET hosting libraries support all three |
+| Desktop app | **Avalonia UI** (recommended) | Cross-platform .NET UI that runs on Windows, macOS and Linux from the same code. Alternative: Uno Platform |
 
-To avoid writing the server logic three times, a shared **core service** (runs in the background as the start-up service and
-does the real work: projects, downloads, services, tunnels, backups) exposes a local API, and each native app is a thin UI on
-top of it. The core's language is still to decide. The apps follow Penrook's design rules: plain monochrome, light and dark
-mode, SVG icons, skeleton loading while data loads.
+Note: **.NET MAUI does not support Linux** (Windows, macOS, iOS, Android only), so it is not an option here; Avalonia and Uno
+are the .NET UI frameworks that cover all three systems.
+
+The app talks to the core service through a local API, so the server keeps running when the app is closed. The app follows
+Penrook's design rules: plain monochrome, light and dark mode, SVG icons, skeleton loading while data loads.
 
 ## Design principles
 
@@ -137,8 +138,8 @@ mode, SVG icons, skeleton loading while data loads.
 ## Open questions
 
 - Which database and engine are the recommended defaults?
-- Which language for the shared core service (for example Rust, Go or C#), and how the native apps talk to it (local HTTP API
-  or a socket)?
+- Avalonia or Uno Platform for the desktop app (Avalonia recommended), and whether the app talks to the core service over a
+  local HTTP API or a named pipe / Unix socket?
 - Limits per machine: how many projects, and how to warn when the computer is short on memory or disk?
 - How to update bundled runtimes and databases safely (with backups and rollback)?
 - Code-signing certificates (Windows) and an Apple Developer account (macOS) are needed for trusted installers.
