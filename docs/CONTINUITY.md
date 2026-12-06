@@ -9,8 +9,8 @@ Done and pushed: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisatio
 cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**, repo rename, **full README** (with screenshots in
 `docs/images/` from the :8002 demo install), **3c (all of it, below)**, and the **icons milestone** (below).
 
-**Order from here:** 3d (Features system + dashboard redesign; **confirm the design with the user first**, see backlog 3d)
-→ items 4+.
+**Order from here:** 3d (design confirmed by the user, see backlog 3d "Decisions"): Features framework + Features page →
+built-ins (Downloads, Video, Music, Images, Streaming) → dashboard redesign → items 4+.
 
 ### Icons milestone (2026-12-07): no emojis, SVG icons only (standing user rule)
 
@@ -226,7 +226,12 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 3d. **Features (opt-in site modules) + dashboard redesign** (user request 2026-12-07, after 3c). User's words: people should be able
    to use Penrook for other kinds of sites, e.g. downloading apps or games, videos, music, streaming, images; each is a feature
    the admin enables; a **Features page** lists everything not enabled so they can enable it and start using it (or not);
-   they can **add more features** or **remove some**. Proposed design (confirm details with the user when starting):
+   they can **add more features** or **remove some**.
+   **Decisions (user, 2026-12-07):** a feature is a **rich plugin** (one extension system; built-ins in `features/<id>/`,
+   extras install as zip packages; plain plugins stay for small hooks). **Features system first**, then the built-ins,
+   then the dashboard redesign. First round of built-ins: **all five** (Downloads, Video, Music, Images, Streaming).
+   **Disable keeps data**; a separate Uninstall confirms (and offers a backup) before dropping the feature's tables.
+   Design notes:
    - A feature = a module with a manifest (id, name, icon, description, version, dashboard sections + nav entries, routes,
      theme templates with default-theme fallbacks, DB migrations, settings, abilities). Built-ins live in e.g. `features/<id>/`;
      extra ones install as packages (zip, like plugins/themes) and can be removed (disable keeps data; uninstall asks first).
