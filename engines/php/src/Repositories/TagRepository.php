@@ -43,7 +43,7 @@ final class TagRepository
         if ($id !== null) {
             return (int) $id;
         }
-        $db->run('INSERT IGNORE INTO tags (name, slug) VALUES (?, ?)', [$name, $slug]);
+        $db->insertIgnore('tags', ['name' => $name, 'slug' => $slug]);
         return (int) $db->value('SELECT id FROM tags WHERE slug = ?', [$slug]);
     }
 
@@ -57,7 +57,10 @@ final class TagRepository
         $clash = $this->app->db()->value('SELECT id FROM tags WHERE slug = ? AND id <> ?', [$slug, $id]);
         if ($clash !== null) {
             // Merge into the existing tag.
-            $this->app->db()->run('INSERT IGNORE INTO post_tags (post_id, tag_id) SELECT post_id, ? FROM post_tags WHERE tag_id = ?', [(int) $clash, $id]);
+            $db = $this->app->db();
+            foreach ($db->column('SELECT post_id FROM post_tags WHERE tag_id = ?', [$id]) as $postId) {
+                $db->insertIgnore('post_tags', ['post_id' => (int) $postId, 'tag_id' => (int) $clash]);
+            }
             $this->delete($id);
             return;
         }
@@ -71,6 +74,6 @@ final class TagRepository
 
     public function deleteUnused(): int
     {
-        return $this->app->db()->run('DELETE t FROM tags t LEFT JOIN post_tags pt ON pt.tag_id = t.id WHERE pt.post_id IS NULL')->rowCount();
+        return $this->app->db()->run('DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM post_tags)')->rowCount();
     }
 }

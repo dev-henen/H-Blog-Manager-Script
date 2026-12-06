@@ -42,6 +42,6 @@ final class ActivityRepository
 
     public function prune(int $days = 180): void
     {
-        $this->app->db()->run('DELETE FROM activity_log WHERE created_at < UTC_TIMESTAMP() - INTERVAL ? DAY', [$days]);
+        $this->app->db()->run('DELETE FROM activity_log WHERE created_at < ?', [\App\Core\Database::ago($days * 86400)]);
     }
 }

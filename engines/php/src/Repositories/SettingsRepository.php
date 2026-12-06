@@ -83,12 +83,11 @@ final class SettingsRepository
     public function setMany(array $values): void
     {
         $db = $this->app->db();
-        $db->transaction(function () use ($db, $values) {
+        $d = $db->dialect();
+        $sql = $d->upsert('settings', ['name', 'value'], ['name'], ['value' => $d->excluded('value')]);
+        $db->transaction(function () use ($db, $values, $sql) {
             foreach ($values as $key => $value) {
-                $db->run(
-                    'INSERT INTO settings (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
-                    [$key, json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]
-                );
+                $db->run($sql, ['name' => $key, 'value' => json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
             }
         });
         $this->rebuild();

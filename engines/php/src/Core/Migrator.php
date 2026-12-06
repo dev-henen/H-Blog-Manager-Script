@@ -7,7 +7,7 @@ namespace App\Core;
 /**
  * Runs migrations once each, in filename order, merged from two places:
  *
- *   shared/database/migrations/*.sql        schema shared by every engine
+ *   shared/database/migrations/<driver>/*.sql   schema shared by every engine (mysql/, pgsql/)
  *   engines/php/database/migrations/*.php   PHP-only steps (e.g. 1.x upgrade)
  *
  * A .php migration returns `function (Database $db, Application $app): void`.
@@ -23,10 +23,10 @@ final class Migrator
     public function migrate(): array
     {
         $db = $this->app->db();
-        $db->run('CREATE TABLE IF NOT EXISTS migrations (
-            name VARCHAR(191) NOT NULL PRIMARY KEY,
-            applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+        $db->run($db->driver() === 'pgsql'
+            ? 'CREATE TABLE IF NOT EXISTS migrations (name VARCHAR(191) NOT NULL PRIMARY KEY, applied_at TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP)'
+            : 'CREATE TABLE IF NOT EXISTS migrations (name VARCHAR(191) NOT NULL PRIMARY KEY, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)
+               ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
 
         $done = array_flip(array_map('strval', $db->column('SELECT name FROM migrations')));
         $ran = [];
@@ -63,8 +63,9 @@ final class Migrator
     /** @return array<string, string> name => file, sorted by name */
     private function files(): array
     {
+        $driver = $this->app->db()->driver();
         $files = array_merge(
-            glob($this->app->path('shared/database/migrations/*.sql')) ?: [],
+            glob($this->app->path("shared/database/migrations/$driver/*.sql")) ?: [],
             glob($this->app->path('engines/php/database/migrations/*.php')) ?: []
         );
         $out = [];

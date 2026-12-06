@@ -37,7 +37,8 @@ final class SystemController extends AdminController
                 'extensions' => array_values(array_filter(['pdo_mysql', 'mbstring', 'fileinfo', 'zip', 'curl', 'openssl', 'intl', 'gd'], 'extension_loaded')),
             ],
             'database' => [
-                'server' => (string) $this->app->db()->value('SELECT VERSION()'),
+                'driver' => $this->app->db()->driver(),
+                'server' => (string) $this->app->db()->value($this->app->db()->dialect()->versionSql()),
                 'size' => $this->app->get(StatsRepository::class)->databaseSize(),
                 'pending_migrations' => $this->app->get(Migrator::class)->pending(),
             ],

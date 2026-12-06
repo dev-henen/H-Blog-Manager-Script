@@ -167,7 +167,7 @@ final class Auth
         $session->set('uid', (int) $user['id']);
         $session->set('sid', $sid);
         $this->setRememberCookie($token, $expires);
-        $this->app->db()->run('UPDATE users SET last_login_at = UTC_TIMESTAMP() WHERE id = ?', [(int) $user['id']]);
+        $this->app->db()->run('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?', [(int) $user['id']]);
         unset($user['password_hash']);
         $this->user = $user;
         $this->resolved = true;
@@ -178,7 +178,7 @@ final class Auth
     {
         $sid = $this->sessionId();
         if ($sid !== null) {
-            $this->app->db()->run('UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE id = ?', [$sid]);
+            $this->app->db()->run('UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?', [$sid]);
         }
         $this->app->session()->destroy();
         $this->setRememberCookie('', time() - 3600);
@@ -191,7 +191,7 @@ final class Auth
         $current = $this->sessionId();
         $rows = $this->app->db()->all(
             'SELECT id, device, ip, created_at, last_seen_at, expires_at FROM user_sessions
-             WHERE user_id = ? AND revoked_at IS NULL AND expires_at > UTC_TIMESTAMP()
+             WHERE user_id = ? AND revoked_at IS NULL AND expires_at > CURRENT_TIMESTAMP
              ORDER BY last_seen_at DESC',
             [$userId]
         );
@@ -204,7 +204,7 @@ final class Auth
     public function revokeSession(int $sessionId, int $userId): void
     {
         $this->app->db()->run(
-            'UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE id = ? AND user_id = ?',
+            'UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?',
             [$sessionId, $userId]
         );
     }
@@ -212,7 +212,7 @@ final class Auth
     public function revokeOtherSessions(int $userId): int
     {
         return $this->app->db()->run(
-            'UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND id <> ? AND revoked_at IS NULL',
+            'UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND id <> ? AND revoked_at IS NULL',
             [$userId, $this->sessionId() ?? 0]
         )->rowCount();
     }
@@ -220,7 +220,7 @@ final class Auth
     public function revokeAllSessions(int $userId): void
     {
         $this->app->db()->run(
-            'UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL',
+            'UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND revoked_at IS NULL',
             [$userId]
         );
     }
@@ -262,7 +262,7 @@ final class Auth
 
         if (is_string($token) && preg_match('/^[a-f0-9]{64}$/', $token)) {
             $row = $this->app->db()->one(
-                'SELECT id, user_id FROM user_sessions WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > UTC_TIMESTAMP()',
+                'SELECT id, user_id FROM user_sessions WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > CURRENT_TIMESTAMP',
                 [hash('sha256', $token)]
             );
             if ($row !== null) {
@@ -285,7 +285,7 @@ final class Auth
         $row = $this->app->db()->one(
             "SELECT u.id, u.name, u.email, u.role, u.status, u.avatar, u.bio, s.last_seen_at
              FROM user_sessions s JOIN users u ON u.id = s.user_id
-             WHERE s.id = ? AND s.user_id = ? AND s.revoked_at IS NULL AND s.expires_at > UTC_TIMESTAMP()
+             WHERE s.id = ? AND s.user_id = ? AND s.revoked_at IS NULL AND s.expires_at > CURRENT_TIMESTAMP
                AND u.status = 'active'",
             [$sessionId, $userId]
         );
@@ -294,7 +294,7 @@ final class Auth
         }
         if (strtotime((string) $row['last_seen_at'] . ' UTC') < time() - 300) {
             $this->app->db()->run(
-                'UPDATE user_sessions SET last_seen_at = UTC_TIMESTAMP(), ip = ? WHERE id = ?',
+                'UPDATE user_sessions SET last_seen_at = CURRENT_TIMESTAMP, ip = ? WHERE id = ?',
                 [$this->app->request()->ip(), $sessionId]
             );
         }

@@ -191,7 +191,7 @@ final class AuthController extends SiteController
         }
         $db = $this->app->db();
         $row = $db->one(
-            "SELECT * FROM password_resets WHERE user_id = ? AND purpose = 'reset' AND expires_at > UTC_TIMESTAMP() ORDER BY id DESC LIMIT 1",
+            "SELECT * FROM password_resets WHERE user_id = ? AND purpose = 'reset' AND expires_at > CURRENT_TIMESTAMP ORDER BY id DESC LIMIT 1",
             [(int) $user['id']]
         );
         if ($row === null || (int) $row['attempts'] >= 5) {

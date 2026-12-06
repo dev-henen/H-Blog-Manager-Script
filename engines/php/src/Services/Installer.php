@@ -33,7 +33,7 @@ final class Installer
         $ready = !in_array(false, array_column($requirements, 'ok'), true);
 
         $values = [
-            'db_host' => '127.0.0.1', 'db_port' => '3306', 'db_name' => '', 'db_user' => '', 'db_pass' => '',
+            'db_driver' => 'mysql', 'db_host' => '127.0.0.1', 'db_port' => '', 'db_name' => '', 'db_user' => '', 'db_pass' => '',
             'site_name' => 'My Blog', 'site_description' => 'Thoughts, stories and ideas.',
             'admin_name' => '', 'admin_email' => '', 'admin_password' => '',
         ];
@@ -82,7 +82,7 @@ final class Installer
         $writable = fn (string $p) => is_dir($this->app->path($p)) ? is_writable($this->app->path($p)) : is_writable($this->app->root);
         return [
             ['label' => 'PHP 8.1 or newer', 'ok' => PHP_VERSION_ID >= 80100, 'hint' => 'You have PHP ' . PHP_VERSION . '. Ask your host to switch to PHP 8.1+.'],
-            ['label' => 'PDO MySQL extension', 'ok' => extension_loaded('pdo_mysql'), 'hint' => 'Enable the pdo_mysql extension.'],
+            ['label' => 'Database driver (pdo_mysql or pdo_pgsql)', 'ok' => extension_loaded('pdo_mysql') || extension_loaded('pdo_pgsql'), 'hint' => 'Enable pdo_mysql (MySQL/MariaDB) or pdo_pgsql (PostgreSQL).'],
             ['label' => 'Fileinfo extension', 'ok' => extension_loaded('fileinfo'), 'hint' => 'Enable the fileinfo extension (needed for uploads).'],
             ['label' => 'Mbstring extension', 'ok' => extension_loaded('mbstring') || function_exists('mb_substr'), 'hint' => 'Enable the mbstring extension.'],
             ['label' => 'Dependencies (vendor/) present', 'ok' => is_file($this->app->path('engines/php/vendor/autoload.php')), 'hint' => 'Upload the full release zip, or run "composer install".'],
@@ -97,6 +97,11 @@ final class Installer
     private function validate(array $v): array
     {
         $e = [];
+        if (!in_array($v['db_driver'], ['mysql', 'pgsql'], true)) {
+            $e['db_driver'] = 'Choose MySQL/MariaDB or PostgreSQL';
+        } elseif (!extension_loaded($v['db_driver'] === 'pgsql' ? 'pdo_pgsql' : 'pdo_mysql')) {
+            $e['db_driver'] = 'The PHP extension for this database (' . ($v['db_driver'] === 'pgsql' ? 'pdo_pgsql' : 'pdo_mysql') . ') is not enabled on this server';
+        }
         if ($v['db_host'] === '') {
             $e['db_host'] = 'Required';
         }
@@ -124,9 +129,11 @@ final class Installer
     /** @return array{upgraded:bool} */
     public function install(array $v): array
     {
+        $driver = $v['db_driver'] === 'pgsql' ? 'pgsql' : 'mysql';
         $dbConfig = [
+            'driver' => $driver,
             'host' => $v['db_host'],
-            'port' => (int) ($v['db_port'] ?: 3306),
+            'port' => (int) ($v['db_port'] ?: ($driver === 'pgsql' ? 5432 : 3306)),
             'name' => $v['db_name'],
             'user' => $v['db_user'],
             'pass' => $v['db_pass'],
@@ -185,14 +192,25 @@ final class Installer
 
     private function createDatabaseIfMissing(array $c): void
     {
+        $name = preg_replace('/[^A-Za-z0-9_$-]/', '', (string) $c['name']);
         try {
+            if ($c['driver'] === 'pgsql') {
+                // Connect to the maintenance database to create the site database if needed.
+                $pdo = new \PDO(sprintf('pgsql:host=%s;port=%d;dbname=postgres', $c['host'], $c['port']), $c['user'], $c['pass'], [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+                $exists = $pdo->prepare('SELECT 1 FROM pg_database WHERE datname = ?');
+                $exists->execute([$name]);
+                if (!$exists->fetchColumn()) {
+                    $pdo->exec('CREATE DATABASE "' . $name . '" ENCODING \'UTF8\'');
+                }
+                return;
+            }
             $pdo = new \PDO(
                 sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $c['host'], $c['port']),
                 $c['user'],
                 $c['pass'],
                 [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]
             );
-            $pdo->exec('CREATE DATABASE IF NOT EXISTS `' . str_replace('`', '', $c['name']) . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+            $pdo->exec('CREATE DATABASE IF NOT EXISTS `' . $name . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
         } catch (\PDOException) {
             // Shared hosts often forbid CREATE DATABASE; the database must then already exist.
         }
@@ -200,26 +218,27 @@ final class Installer
 
     private function seedContent(string $siteName): void
     {
+        $md = $this->app->get(Markdown::class);
+        $page = fn (string $text) => ['content_md' => $text, 'content' => $md->toHtml($text)];
         $pages = $this->app->get(\App\Repositories\PageRepository::class);
-        $name = htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8');
-        $pages->create(['title' => 'About', 'slug' => 'about', 'is_system' => 1, 'menu_order' => 0,
-            'content' => "<h2>About $name</h2><p>Tell your readers who you are and what this site is about. Edit this page in Dashboard &rarr; Pages.</p>"]);
-        $pages->create(['title' => 'Contact', 'slug' => 'contact', 'is_system' => 1, 'menu_order' => 1,
-            'content' => '<h2>Get in touch</h2><p>Add your email address or social links here.</p>']);
-        $pages->create(['title' => 'Privacy Policy', 'slug' => 'privacy-policy', 'is_system' => 1, 'menu_order' => 2, 'show_in_menu' => 0,
-            'content' => '<h2>Privacy Policy</h2><p>Describe what data you collect (for example newsletter emails) and how you use it.</p>']);
+        $name = str_replace(['*', '_', '#'], '', $siteName);
+        $pages->create(['title' => 'About', 'slug' => 'about', 'is_system' => 1, 'menu_order' => 0]
+            + $page("## About $name\n\nTell your readers who you are and what this site is about. Edit this page in **Dashboard → Pages**."));
+        $pages->create(['title' => 'Contact', 'slug' => 'contact', 'is_system' => 1, 'menu_order' => 1]
+            + $page("## Get in touch\n\nAdd your email address or social links here."));
+        $pages->create(['title' => 'Privacy Policy', 'slug' => 'privacy-policy', 'is_system' => 1, 'menu_order' => 2, 'show_in_menu' => 0]
+            + $page("## Privacy Policy\n\nDescribe what data you collect (for example newsletter emails) and how you use it."));
 
         $this->app->get(\App\Repositories\PostRepository::class)->create([
             'author_id' => (int) $this->app->db()->value('SELECT id FROM users ORDER BY id LIMIT 1'),
             'title' => 'Welcome to ' . $siteName,
             'slug' => 'welcome',
-            'content' => '<p>This is your first post. Open the <a href="/dashboard">dashboard</a> to edit or delete it, then start writing.</p>'
-                . '<h2>Things to try</h2><ul><li>Pick a theme in <strong>Appearance</strong>.</li><li>Upload images in <strong>Media</strong>.</li>'
-                . '<li>Set up email in <strong>Settings &rarr; Email</strong> so newsletters work.</li></ul>',
             'status' => 'published',
             'published_at' => gmdate('Y-m-d H:i:s'),
             'notified_at' => gmdate('Y-m-d H:i:s'),
-        ]);
+        ] + $page("This is your first post. Open the [dashboard](/dashboard) to edit or delete it, then start writing.\n\n"
+            . "## Things to try\n\n- Pick a theme in **Appearance**.\n- Upload images in **Media**.\n"
+            . "- Set up email in **Settings → Email** so newsletters work.\n- Write in Markdown: `**bold**`, `## headings`, lists, tables, and paste a YouTube link on its own line to embed it."));
     }
 
     private function writeConfig(array $config): void
@@ -233,9 +252,10 @@ final class Installer
     {
         $msg = $e->getMessage();
         return match (true) {
-            str_contains($msg, '1045') => 'wrong username or password.',
-            str_contains($msg, '1049') => 'the database does not exist. Create it in your hosting panel first.',
-            str_contains($msg, '2002') => 'cannot reach the database server. Check the host (often "localhost").',
+            str_contains($msg, '1045'), str_contains($msg, 'password authentication failed') => 'wrong username or password.',
+            str_contains($msg, '1049'), (bool) preg_match('/database ".*" does not exist/', $msg) => 'the database does not exist. Create it in your hosting panel first.',
+            str_contains($msg, '2002'), str_contains($msg, 'could not connect'), str_contains($msg, 'Connection refused') => 'cannot reach the database server. Check the host and port.',
+            str_contains($msg, 'could not find driver') => 'the PHP extension for this database is not enabled (pdo_mysql or pdo_pgsql).',
             default => $msg,
         };
     }

@@ -155,7 +155,7 @@ final class PostService
     {
         if (!empty($post['notify_subscribers']) && empty($post['notified_at'])
             && $this->app->setting('newsletter.enabled', true)) {
-            $this->app->db()->run('UPDATE posts SET notified_at = UTC_TIMESTAMP() WHERE id = ?', [(int) $post['id']]);
+            $this->app->db()->run('UPDATE posts SET notified_at = CURRENT_TIMESTAMP WHERE id = ?', [(int) $post['id']]);
             $this->app->get(Newsletter::class)->announcePost($post);
         }
         $this->app->hooks()->dispatch('post.published', $post);

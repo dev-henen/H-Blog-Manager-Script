@@ -72,7 +72,7 @@ final class PageRepository
 
     public function update(int $id, array $data): void
     {
-        $this->app->db()->update('pages', $data, ['id' => $id]);
+        $this->app->db()->update('pages', $data + ['updated_at' => gmdate('Y-m-d H:i:s')], ['id' => $id]);
     }
 
     public function delete(int $id): void

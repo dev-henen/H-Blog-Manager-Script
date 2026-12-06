@@ -73,7 +73,7 @@ final class Mailer
                 $mail->Body = $this->wrap((string) $row['subject'], (string) $row['body'], (string) $row['recipient']);
                 $mail->AltBody = trim(html_entity_decode(strip_tags((string) $row['body'])));
                 $mail->send();
-                $db->run("UPDATE mail_queue SET status = 'sent', sent_at = UTC_TIMESTAMP(), attempts = attempts + 1 WHERE id = ?", [(int) $row['id']]);
+                $db->run("UPDATE mail_queue SET status = 'sent', sent_at = CURRENT_TIMESTAMP, attempts = attempts + 1 WHERE id = ?", [(int) $row['id']]);
                 $result['sent']++;
             } catch (\Throwable $e) {
                 $attempts = (int) $row['attempts'] + 1;
@@ -107,7 +107,7 @@ final class Mailer
 
     public function purgeSent(int $days = 30): void
     {
-        $this->app->db()->run("DELETE FROM mail_queue WHERE status = 'sent' AND sent_at < UTC_TIMESTAMP() - INTERVAL ? DAY", [$days]);
+        $this->app->db()->run("DELETE FROM mail_queue WHERE status = 'sent' AND sent_at < ?", [\App\Core\Database::ago($days * 86400)]);
     }
 
     private function make(): PHPMailer

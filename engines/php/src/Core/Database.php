@@ -8,37 +8,49 @@ use PDO;
 use PDOStatement;
 
 /**
- * Thin PDO wrapper. Every query goes through prepared statements;
- * the connection is opened lazily so cached pages never touch MySQL.
+ * Thin PDO wrapper for MySQL/MariaDB and PostgreSQL.
+ *
+ * Every query goes through prepared statements; the connection opens lazily
+ * so cached pages never touch the database. Database-specific SQL lives in
+ * Dialect; everything else is portable.
  */
 final class Database
 {
     private ?PDO $pdo = null;
+    private ?Dialect $dialect = null;
 
-    /** @param array{host:string,port?:int,name:string,user:string,pass:string,charset?:string} $config */
+    /** Tables without an auto-increment id column (no RETURNING id on PostgreSQL). */
+    private const NO_ID = ['settings', 'post_tags', 'post_views_daily', 'throttle', 'migrations'];
+
+    /** @param array{driver?:string,host:string,port?:int,name:string,user:string,pass:string,charset?:string} $config */
     public function __construct(private readonly array $config)
     {
+    }
+
+    public function driver(): string
+    {
+        return ($this->config['driver'] ?? 'mysql') === 'pgsql' ? 'pgsql' : 'mysql';
+    }
+
+    public function dialect(): Dialect
+    {
+        return $this->dialect ??= new Dialect($this->driver());
     }
 
     public function pdo(): PDO
     {
         if ($this->pdo === null) {
             $c = $this->config;
-            $dsn = sprintf(
-                'mysql:host=%s;port=%d;dbname=%s;charset=%s',
-                $c['host'],
-                (int) ($c['port'] ?? 3306),
-                $c['name'],
-                $c['charset'] ?? 'utf8mb4'
-            );
-            $this->pdo = new PDO($dsn, $c['user'], $c['pass'], [
+            $this->pdo = new PDO($this->dialect()->dsn($c), $c['user'], $c['pass'], [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
                 PDO::ATTR_STRINGIFY_FETCHES => false,
             ]);
             // All timestamps are stored in UTC; display conversion happens in PHP.
-            $this->pdo->exec("SET time_zone = '+00:00'");
+            foreach ($this->dialect()->sessionInit() as $sql) {
+                $this->pdo->exec($sql);
+            }
         }
         return $this->pdo;
     }
@@ -89,15 +101,29 @@ final class Database
     /** @param array<string, mixed> $data */
     public function insert(string $table, array $data): int
     {
+        $d = $this->dialect();
         $cols = array_keys($data);
         $sql = sprintf(
-            'INSERT INTO `%s` (%s) VALUES (%s)',
-            $table,
-            implode(', ', array_map(fn ($c) => "`$c`", $cols)),
-            implode(', ', array_map(fn ($c) => ":$c", $cols))
+            'INSERT INTO %s (%s) VALUES (%s)',
+            $d->quote($table),
+            implode(', ', array_map([$d, 'quote'], $cols)),
+            implode(', ', array_map(fn ($c) => ':' . $c, $cols))
         );
+        if ($d->isPgsql()) {
+            if (in_array($table, self::NO_ID, true)) {
+                $this->run($sql, $data);
+                return 0;
+            }
+            return (int) $this->run($sql . ' RETURNING id', $data)->fetchColumn();
+        }
         $this->run($sql, $data);
         return (int) $this->pdo()->lastInsertId();
+    }
+
+    /** INSERT that skips rows violating a unique key. @param array<string, mixed> $data */
+    public function insertIgnore(string $table, array $data): void
+    {
+        $this->run($this->dialect()->insertIgnore($table, array_keys($data)), $data);
     }
 
     /**
@@ -109,14 +135,15 @@ final class Database
         if ($data === []) {
             return 0;
         }
+        $d = $this->dialect();
         $set = [];
         $params = [];
         foreach ($data as $col => $value) {
-            $set[] = "`$col` = :s_$col";
-            $params["s_$col"] = $value;
+            $set[] = $d->quote($col) . ' = :s_' . $col;
+            $params['s_' . $col] = $value;
         }
         [$whereSql, $whereParams] = $this->where($where);
-        $sql = sprintf('UPDATE `%s` SET %s WHERE %s', $table, implode(', ', $set), $whereSql);
+        $sql = sprintf('UPDATE %s SET %s WHERE %s', $d->quote($table), implode(', ', $set), $whereSql);
         return $this->run($sql, $params + $whereParams)->rowCount();
     }
 
@@ -124,7 +151,7 @@ final class Database
     public function delete(string $table, array $where): int
     {
         [$whereSql, $params] = $this->where($where);
-        return $this->run("DELETE FROM `$table` WHERE $whereSql", $params)->rowCount();
+        return $this->run('DELETE FROM ' . $this->dialect()->quote($table) . ' WHERE ' . $whereSql, $params)->rowCount();
     }
 
     /**
@@ -170,32 +197,39 @@ final class Database
 
     public function tableExists(string $table): bool
     {
-        return (bool) $this->value(
-            'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?',
-            [$table]
-        );
+        return (bool) $this->value($this->dialect()->tableExistsSql(), [$table]);
+    }
+
+    /** @return list<string> */
+    public function columns(string $table): array
+    {
+        return array_map('strval', $this->column($this->dialect()->columnsSql(), [$table]));
     }
 
     public function columnExists(string $table, string $column): bool
     {
-        return (bool) $this->value(
-            'SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
-            [$table, $column]
-        );
+        return in_array($column, $this->columns($table), true);
+    }
+
+    /** UTC "Y-m-d H:i:s" for a moment relative to now, e.g. ago(30 * 86400). */
+    public static function ago(int $seconds): string
+    {
+        return gmdate('Y-m-d H:i:s', time() - $seconds);
     }
 
     /** @return array{0:string,1:array<string,mixed>} */
     private function where(array $where): array
     {
+        $d = $this->dialect();
         $parts = [];
         $params = [];
         foreach ($where as $col => $value) {
             if ($value === null) {
-                $parts[] = "`$col` IS NULL";
+                $parts[] = $d->quote($col) . ' IS NULL';
                 continue;
             }
-            $parts[] = "`$col` = :w_$col";
-            $params["w_$col"] = $value;
+            $parts[] = $d->quote($col) . ' = :w_' . $col;
+            $params['w_' . $col] = $value;
         }
         return [$parts === [] ? '1 = 1' : implode(' AND ', $parts), $params];
     }

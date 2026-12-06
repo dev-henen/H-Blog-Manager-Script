@@ -44,7 +44,7 @@ final class SubscriberRepository
         if ($row === null) {
             return null;
         }
-        $db->run("UPDATE subscribers SET status = 'unsubscribed', unsubscribed_at = UTC_TIMESTAMP() WHERE id = ?", [(int) $row['id']]);
+        $db->run("UPDATE subscribers SET status = 'unsubscribed', unsubscribed_at = CURRENT_TIMESTAMP WHERE id = ?", [(int) $row['id']]);
         return (string) $row['email'];
     }
 

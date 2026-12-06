@@ -19,9 +19,9 @@ final class StatsRepository
         $authorSql = $authorId ? ' AND author_id = ' . (int) $authorId : '';
         $posts = $db->one(
             "SELECT COUNT(*) AS total,
-                    SUM(status = 'published') AS published,
-                    SUM(status = 'draft') AS drafts,
-                    SUM(status = 'scheduled' AND published_at > UTC_TIMESTAMP()) AS scheduled,
+                    SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) AS published,
+                    SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS drafts,
+                    SUM(CASE WHEN status = 'scheduled' AND published_at > CURRENT_TIMESTAMP THEN 1 ELSE 0 END) AS scheduled,
                     COALESCE(SUM(views), 0) AS views
              FROM posts WHERE 1 = 1$authorSql"
         ) ?? [];
@@ -37,7 +37,7 @@ final class StatsRepository
             'subscribers' => $subscribers['active'],
             'media' => $media['count'],
             'media_size' => $media['size'],
-            'views_today' => (int) $db->value('SELECT COALESCE(SUM(views), 0) FROM post_views_daily WHERE day = UTC_DATE()'),
+            'views_today' => (int) $db->value('SELECT COALESCE(SUM(views), 0) FROM post_views_daily WHERE day = CURRENT_DATE'),
         ];
     }
 
@@ -50,9 +50,8 @@ final class StatsRepository
     {
         $days = max(7, min($days, 365));
         $rows = $this->app->db()->all(
-            'SELECT day, SUM(views) AS views FROM post_views_daily
-             WHERE day > UTC_DATE() - INTERVAL ? DAY GROUP BY day',
-            [$days]
+            'SELECT day, SUM(views) AS views FROM post_views_daily WHERE day > ? GROUP BY day',
+            [gmdate('Y-m-d', time() - $days * 86400)]
         );
         $map = [];
         foreach ($rows as $r) {
@@ -72,9 +71,9 @@ final class StatsRepository
         return $this->app->db()->all(
             'SELECT p.id, p.title, p.slug, SUM(v.views) AS views FROM post_views_daily v
              JOIN posts p ON p.id = v.post_id
-             WHERE v.day > UTC_DATE() - INTERVAL ? DAY
-             GROUP BY p.id ORDER BY views DESC LIMIT ?',
-            [$days, $limit]
+             WHERE v.day > ?
+             GROUP BY p.id, p.title, p.slug ORDER BY views DESC LIMIT ?',
+            [gmdate('Y-m-d', time() - $days * 86400), $limit]
         );
     }
 
@@ -82,9 +81,9 @@ final class StatsRepository
     public function subscribersByDay(int $days = 30): array
     {
         $rows = $this->app->db()->all(
-            'SELECT DATE(created_at) AS day, COUNT(*) AS c FROM subscribers
-             WHERE created_at > UTC_TIMESTAMP() - INTERVAL ? DAY GROUP BY DATE(created_at)',
-            [$days]
+            'SELECT CAST(created_at AS DATE) AS day, COUNT(*) AS c FROM subscribers
+             WHERE created_at > ? GROUP BY CAST(created_at AS DATE)',
+            [\App\Core\Database::ago($days * 86400)]
         );
         $map = [];
         foreach ($rows as $r) {
@@ -100,8 +99,7 @@ final class StatsRepository
 
     public function databaseSize(): int
     {
-        return (int) $this->app->db()->value(
-            'SELECT COALESCE(SUM(data_length + index_length), 0) FROM information_schema.tables WHERE table_schema = DATABASE()'
-        );
+        $db = $this->app->db();
+        return (int) $db->value($db->dialect()->databaseSizeSql());
     }
 }

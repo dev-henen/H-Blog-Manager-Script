@@ -73,16 +73,6 @@ Upon initial login, change the default password for security reasons.
 - RSS feed:
   - `rss.xml` at the root folder.
 
-### Contact Information:
-
-For assistance and support, contact Moses Henen:
-
-- Facebook: [HenenTheProgrammer](https://facebook.com/HenenTheProgrammer)
-- GitHub: [HenenTheProgrammer](https://github.com/HenenTheProgrammer)
-- LinkedIn: [HenenTheProgrammer](https://linkedin.com/in/HenenTheProgrammer)
-- Instagram: [HenenTheProgrammer](https://instagram.com/henentheprogrammer)
-- Email: [henen.programmer@proton.me](mailto:henen.programmer@proton.me)
-
 ### Additional Resources:
 
 - Explore additional templates on [HenenTheProgrammer Templates](https://github.com/HenenTheProgrammer/H-Blog-Manager-Script/wiki/Custom-Templates).

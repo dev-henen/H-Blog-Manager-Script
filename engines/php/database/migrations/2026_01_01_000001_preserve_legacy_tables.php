@@ -10,6 +10,9 @@ use App\Core\Database;
  * and imported by a later migration).
  */
 return function (Database $db): void {
+    if ($db->driver() !== 'mysql') {
+        return; // 1.x only ever ran on MySQL/MariaDB
+    }
     $isLegacy = $db->tableExists('posts') && $db->columnExists('posts', 'URI');
     if (!$isLegacy) {
         return;

@@ -19,20 +19,24 @@ final class ThrottleRepository
 
     public function tooMany(string $key, int $maxHits): bool
     {
-        $row = $this->app->db()->one('SELECT hits, reset_at FROM throttle WHERE `key` = ?', [$this->key($key)]);
+        $db = $this->app->db();
+        $row = $db->one('SELECT hits, reset_at FROM throttle WHERE ' . $db->dialect()->quote('key') . ' = ?', [$this->key($key)]);
         return $row !== null && (int) $row['reset_at'] > time() && (int) $row['hits'] >= $maxHits;
     }
 
     public function hit(string $key, int $decaySeconds): void
     {
         $now = time();
-        $this->app->db()->run(
-            'INSERT INTO throttle (`key`, hits, reset_at) VALUES (?, 1, ?)
-             ON DUPLICATE KEY UPDATE
-                hits = IF(reset_at <= ?, 1, hits + 1),
-                reset_at = IF(reset_at <= ?, VALUES(reset_at), reset_at)',
-            [$this->key($key), $now + $decaySeconds, $now, $now]
-        );
+        $db = $this->app->db();
+        $d = $db->dialect();
+        $hits = $d->current('throttle', 'hits');
+        $reset = $d->current('throttle', 'reset_at');
+        // A new window starts when the old one has expired; otherwise count up.
+        $sql = $d->upsert('throttle', ['key', 'hits', 'reset_at'], ['key'], [
+            'hits' => "CASE WHEN $reset <= :now1 THEN 1 ELSE $hits + 1 END",
+            'reset_at' => "CASE WHEN $reset <= :now2 THEN " . $d->excluded('reset_at') . " ELSE $reset END",
+        ]);
+        $db->run($sql, ['key' => $this->key($key), 'hits' => 1, 'reset_at' => $now + $decaySeconds, 'now1' => $now, 'now2' => $now]);
     }
 
     public function clear(string $key): void

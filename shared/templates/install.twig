@@ -30,6 +30,12 @@
 
     <form method="post" action="/install" autocomplete="off">
         <h2>2 · Database</h2>
+        <label for="db_driver">Database type</label>
+        <select id="db_driver" name="db_driver" onchange="var p=document.getElementById('db_port'); if(!p.value||p.value==='3306'||p.value==='5432'){p.value=this.value==='pgsql'?'5432':'3306';}">
+            <option value="mysql" {{ values.db_driver == 'mysql' ? 'selected' }}>MySQL / MariaDB (most shared hosting)</option>
+            <option value="pgsql" {{ values.db_driver == 'pgsql' ? 'selected' }}>PostgreSQL</option>
+        </select>
+        {% if errors.db_driver is defined %}<div class="err">{{ errors.db_driver }}</div>{% endif %}
         <div class="row">
             <div>
                 <label for="db_host">Host</label>
@@ -38,7 +44,7 @@
             </div>
             <div>
                 <label for="db_port">Port</label>
-                <input id="db_port" name="db_port" value="{{ values.db_port }}" inputmode="numeric">
+                <input id="db_port" name="db_port" value="{{ values.db_port ?: (values.db_driver == 'pgsql' ? '5432' : '3306') }}" inputmode="numeric">
             </div>
         </div>
         <label for="db_name">Database name</label>

@@ -12,6 +12,9 @@ use App\Support\Str;
  * imported: their cookies contained passwords, so everyone signs in again.
  */
 return function (Database $db, Application $app): void {
+    if ($db->driver() !== 'mysql') {
+        return; // 1.x only ever ran on MySQL/MariaDB
+    }
     if (!$db->tableExists('legacy_posts') || (int) $db->value('SELECT COUNT(*) FROM posts') > 0) {
         return;
     }

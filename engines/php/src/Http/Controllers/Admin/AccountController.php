@@ -98,7 +98,7 @@ final class AccountController extends AdminController
         $code = preg_replace('/\D/', '', $request->string('code')) ?? '';
         $db = $this->app->db();
         $row = $db->one(
-            "SELECT * FROM password_resets WHERE user_id = ? AND purpose = 'email' AND expires_at > UTC_TIMESTAMP() ORDER BY id DESC LIMIT 1",
+            "SELECT * FROM password_resets WHERE user_id = ? AND purpose = 'email' AND expires_at > CURRENT_TIMESTAMP ORDER BY id DESC LIMIT 1",
             [$userId]
         );
         if ($row === null || (int) $row['attempts'] >= 5) {

@@ -11,7 +11,7 @@ use App\Support\Str;
 final class PostRepository
 {
     /** A post is public once published (or scheduled) and its date has passed. */
-    public const VISIBLE = "p.status IN ('published','scheduled') AND p.published_at <= UTC_TIMESTAMP()";
+    public const VISIBLE = "p.status IN ('published','scheduled') AND p.published_at <= CURRENT_TIMESTAMP";
 
     private const LIST_COLUMNS = 'p.id, p.author_id, p.title, p.slug, p.excerpt, p.image, p.status, p.featured,
         p.featured_at, p.views, p.published_at, p.created_at, p.updated_at, p.meta_description,
@@ -106,24 +106,26 @@ final class PostRepository
             return [];
         }
         $words = array_filter(preg_split('/[^\p{L}\p{N}]+/u', $query) ?: [], fn ($w) => mb_strlen($w) >= 3);
+        $dialect = $this->db()->dialect();
         if ($words !== []) {
-            $boolean = implode(' ', array_map(fn ($w) => '+' . $w . '*', $words));
+            $fts = $dialect->postSearch(array_values($words));
             $rows = $this->db()->all(
-                'SELECT ' . self::LIST_COLUMNS . ', MATCH(p.title, p.content) AGAINST (:q1 IN BOOLEAN MODE) AS score
+                'SELECT ' . self::LIST_COLUMNS . ', ' . $fts['score'] . ' AS score
                  FROM posts p LEFT JOIN users u ON u.id = p.author_id
-                 WHERE ' . self::VISIBLE . ' AND MATCH(p.title, p.content) AGAINST (:q2 IN BOOLEAN MODE)
+                 WHERE ' . self::VISIBLE . ' AND ' . $fts['where'] . '
                  ORDER BY score DESC, p.published_at DESC LIMIT :limit OFFSET :offset',
-                ['q1' => $boolean, 'q2' => $boolean, 'limit' => $limit, 'offset' => $offset]
+                ['q1' => $fts['param'], 'q2' => $fts['param'], 'limit' => $limit, 'offset' => $offset]
             );
             if ($rows !== []) {
                 return $this->attachTags($rows);
             }
         }
         $like = '%' . addcslashes($query, '%_\\') . '%';
+        $op = $dialect->like();
         $rows = $this->db()->all(
             'SELECT ' . self::LIST_COLUMNS . ' FROM posts p LEFT JOIN users u ON u.id = p.author_id
-             WHERE ' . self::VISIBLE . ' AND (p.title LIKE :l1 OR p.content LIKE :l2)
-             ORDER BY p.published_at DESC LIMIT :limit OFFSET :offset',
+             WHERE ' . self::VISIBLE . " AND (p.title $op :l1 OR p.content $op :l2)
+             ORDER BY p.published_at DESC LIMIT :limit OFFSET :offset",
             ['l1' => $like, 'l2' => $like, 'limit' => $limit, 'offset' => $offset]
         );
         return $this->attachTags($rows);
@@ -143,7 +145,7 @@ final class PostRepository
             'SELECT ' . self::LIST_COLUMNS . ', COUNT(*) AS shared FROM posts p
              JOIN post_tags pt ON pt.post_id = p.id LEFT JOIN users u ON u.id = p.author_id
              WHERE ' . $in . ' AND p.id <> :id AND ' . self::VISIBLE . '
-             GROUP BY p.id ORDER BY shared DESC, p.published_at DESC LIMIT :limit',
+             GROUP BY p.id, u.name ORDER BY shared DESC, p.published_at DESC LIMIT :limit',
             $params
         );
         return $this->attachTags($rows);
@@ -194,7 +196,7 @@ final class PostRepository
     /** @param array<string, mixed> $data */
     public function update(int $id, array $data): void
     {
-        $this->db()->update('posts', $data, ['id' => $id]);
+        $this->db()->update('posts', $data + ['updated_at' => gmdate('Y-m-d H:i:s')], ['id' => $id]);
     }
 
     public function delete(int $id): void
@@ -216,7 +218,7 @@ final class PostRepository
         $db = $this->db();
         $db->delete('post_tags', ['post_id' => $postId]);
         foreach ($ids as $tagId) {
-            $db->run('INSERT IGNORE INTO post_tags (post_id, tag_id) VALUES (?, ?)', [$postId, $tagId]);
+            $db->insertIgnore('post_tags', ['post_id' => $postId, 'tag_id' => $tagId]);
         }
     }
 
@@ -232,10 +234,10 @@ final class PostRepository
     {
         $db = $this->db();
         $db->run('UPDATE posts SET views = views + 1 WHERE id = ?', [$id]);
+        $d = $db->dialect();
         $db->run(
-            'INSERT INTO post_views_daily (post_id, day, views) VALUES (?, UTC_DATE(), 1)
-             ON DUPLICATE KEY UPDATE views = views + 1',
-            [$id]
+            $d->upsert('post_views_daily', ['post_id', 'day', 'views'], ['post_id', 'day'], ['views' => $d->current('post_views_daily', 'views') . ' + 1']),
+            ['post_id' => $id, 'day' => gmdate('Y-m-d'), 'views' => 1]
         );
     }
 
@@ -283,7 +285,8 @@ final class PostRepository
             $params['status'] = $f['status'];
         }
         if (!empty($f['q'])) {
-            $where[] = '(p.title LIKE :q1 OR p.slug LIKE :q2)';
+            $like = $this->db()->dialect()->like();
+            $where[] = "(p.title $like :q1 OR p.slug $like :q2)";
             $params['q1'] = $params['q2'] = '%' . addcslashes((string) $f['q'], '%_\\') . '%';
         }
         if (!empty($f['tag'])) {

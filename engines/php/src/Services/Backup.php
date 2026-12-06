@@ -26,7 +26,7 @@ final class Backup
         $db = $this->app->db();
         $data = ['format' => 'penrook-backup', 'version' => Application::VERSION, 'exported_at' => gmdate('c'), 'tables' => []];
         foreach (self::TABLES as $table) {
-            $rows = $db->all("SELECT * FROM `$table`");
+            $rows = $db->all('SELECT * FROM ' . $db->dialect()->quote($table));
             if ($table === 'settings') {
                 $rows = array_values(array_filter($rows, fn ($r) => !in_array($r['name'], SettingsRepository::SECRET, true)));
             }
@@ -46,34 +46,34 @@ final class Backup
         $db = $this->app->db();
         $counts = [];
         $currentUser = $this->app->auth()->id();
-        $db->pdo()->exec('SET FOREIGN_KEY_CHECKS = 0');
-        try {
-            $db->transaction(function () use ($db, $data, &$counts) {
-                foreach (self::TABLES as $table) {
-                    if (!isset($data['tables'][$table]) || !is_array($data['tables'][$table])) {
+        $tables = array_values(array_filter(self::TABLES, fn ($t) => isset($data['tables'][$t]) && is_array($data['tables'][$t])));
+        $d = $db->dialect();
+        // Children are emptied before parents and refilled after them, so
+        // foreign keys stay valid without disabling them (portable across databases).
+        $db->transaction(function () use ($db, $d, $data, $tables, &$counts) {
+            foreach (array_reverse($tables) as $table) {
+                $db->run('DELETE FROM ' . $d->quote($table));
+            }
+            foreach ($tables as $table) {
+                $columns = array_flip($db->columns($table));
+                $counts[$table] = 0;
+                foreach ($data['tables'][$table] as $row) {
+                    if (!is_array($row)) {
                         continue;
                     }
-                    $columns = array_flip($db->column(
-                        'SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ?',
-                        [$table]
-                    ));
-                    $db->run("DELETE FROM `$table`");
-                    $counts[$table] = 0;
-                    foreach ($data['tables'][$table] as $row) {
-                        if (!is_array($row)) {
-                            continue;
-                        }
-                        $row = array_intersect_key($row, $columns);
-                        if ($row !== []) {
-                            $db->insert($table, $row);
-                            $counts[$table]++;
-                        }
+                    $row = array_intersect_key($row, $columns);
+                    if ($row !== []) {
+                        $db->insert($table, $row);
+                        $counts[$table]++;
                     }
                 }
-            });
-        } finally {
-            $db->pdo()->exec('SET FOREIGN_KEY_CHECKS = 1');
-        }
+                if ($sql = $d->resetSequenceSql($table)) {
+                    if (isset($columns['id'])) {
+                        $db->run($sql);
+                    }
+                }
+            }
+        });
         $this->app->settings()->rebuild();
         $this->app->cache()->flush();
         $this->app->get(ActivityRepository::class)->log('tools.backup_import', json_encode($counts) ?: '', $currentUser !== null && $db->value('SELECT id FROM users WHERE id = ?', [$currentUser]) ? $currentUser : null);

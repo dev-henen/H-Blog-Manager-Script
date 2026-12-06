@@ -58,7 +58,7 @@ final class Scheduler
     private function publishDue(): int
     {
         $db = $this->app->db();
-        $due = $db->all("SELECT * FROM posts WHERE status = 'scheduled' AND published_at <= UTC_TIMESTAMP()");
+        $due = $db->all("SELECT * FROM posts WHERE status = 'scheduled' AND published_at <= CURRENT_TIMESTAMP");
         $service = $this->app->get(PostService::class);
         foreach ($due as $post) {
             $db->run("UPDATE posts SET status = 'published' WHERE id = ?", [(int) $post['id']]);
@@ -81,8 +81,8 @@ final class Scheduler
         }
         @file_put_contents($marker, $today);
         $db = $this->app->db();
-        $db->run('DELETE FROM user_sessions WHERE expires_at < UTC_TIMESTAMP() - INTERVAL 7 DAY OR revoked_at < UTC_TIMESTAMP() - INTERVAL 30 DAY');
-        $db->run('DELETE FROM password_resets WHERE expires_at < UTC_TIMESTAMP()');
+        $db->run('DELETE FROM user_sessions WHERE expires_at < ? OR revoked_at < ?', [\App\Core\Database::ago(7 * 86400), \App\Core\Database::ago(30 * 86400)]);
+        $db->run('DELETE FROM password_resets WHERE expires_at < CURRENT_TIMESTAMP');
         $this->app->get(ThrottleRepository::class)->prune();
         $this->app->get(ActivityRepository::class)->prune(365);
         $this->app->get(Mailer::class)->purgeSent(30);
