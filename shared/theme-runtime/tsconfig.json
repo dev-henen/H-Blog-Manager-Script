@@ -5,7 +5,7 @@
         "rootDir": "src",
         "outDir": ".",
         "target": "ES2018",
-        "module": "none",
+        "module": "preserve",
         "moduleDetection": "legacy",
         "lib": ["ES2018", "DOM", "DOM.Iterable"],
         "strict": true,
