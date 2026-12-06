@@ -180,7 +180,7 @@ final class ThemeManager
             file_put_contents($metaFile, json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
         }
         // Every theme gets the current shared runtime (cookie notice, media player,
-        // infinite scroll, Font Awesome) in runtime/, so themes never ship it.
+        // infinite scroll) in runtime/, so themes never ship it.
         LegacyThemeConverter::copyRuntime($root);
 
         $slug = $this->uniqueSlug(Str::slug($baseName, 40) ?: 'theme');

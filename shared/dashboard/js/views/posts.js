@@ -238,7 +238,7 @@ async function editor(root, id) {
     const tags = (post.tags || []).map((t) => (typeof t === 'string' ? t : t.name));
     const tagBox = $(root, '[data-tags]');
     function drawTags() {
-        tagBox.innerHTML = tags.map((t, i) => html `<span class="chip">${t}<button type="button" data-rm="${i}" aria-label="Remove ${t}">×</button></span>`.value).join('') + '<input list="tag-options" aria-label="Add tag" placeholder="Add tag">';
+        tagBox.innerHTML = tags.map((t, i) => html `<span class="chip">${t}<button type="button" data-rm="${i}" aria-label="Remove ${t}">${raw(icon('close', 12))}</button></span>`.value).join('') + '<input list="tag-options" aria-label="Add tag" placeholder="Add tag">';
         const input = $(tagBox, 'input');
         // Take the text out of the input before redrawing: removing a focused input that
         // still has text fires "change" again in the middle of the redraw.

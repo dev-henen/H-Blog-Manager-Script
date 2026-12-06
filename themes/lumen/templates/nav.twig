@@ -1,3 +1,4 @@
+{% import 'partials/icons.twig' as icons %}
 <nav class="top-navigation" id="top-navigation">
     <ul>
         <li> <a href="/" class="logo gradient-text"> {{ site.name|upper }} </a> </li>
@@ -5,7 +6,7 @@
         <li> <a href="/view-more-posts">Feed</a> </li>
         <li> <a href="/trends">Featured</a> </li>
         <li> <a href="/p/about">About</a> </li>
-        <li> <a href="javascript:void(0)" title="Search" onclick="menuContent()"> <i class="fa fa-search"></i> </a> </li>
+        <li> <a href="javascript:void(0)" title="Search" onclick="menuContent()"> {{ icons.icon('search') }} </a> </li>
     </ul>
 
     <ul>
@@ -17,16 +18,16 @@
 
 <aside class="menu">
     <nav>
-        <button class="cancel" onclick="menuContent()">&times;</button>
+        <button class="cancel" onclick="menuContent()" aria-label="Close menu">{{ icons.icon('close') }}</button>
         <div>
             <form method="get" action="/search" class="form" style="white-space: nowrap;">
                 <input type="text" name="q" placeholder="Search blog" autocomplete="off"/>
-                <i class="fa fa-search" onclick="this.parentElement.submit()"></i>
+                <button type="submit" class="icon-submit" aria-label="Search">{{ icons.icon('search') }}</button>
             </form>
         </div>
         <ul>
             <li> <a href="/">Home</a> </li>
-            <li> <a href="/login">Login <i class="fa fa-user"></i> </a> </li>
+            <li> <a href="/login">Login {{ icons.icon('user') }} </a> </li>
             <li> <a href="/trends">Trends</a> </li>
             {# The owner's header menu (Home and Featured are built in above). #}
             {% for link in header_links|default([]) %}{% if link.url not in ['/', '/trends'] %}

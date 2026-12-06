@@ -7,27 +7,21 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-1. **Features (3d), remaining:**
-   - Adding a feature = `shared/features/<id>.json` + optional `engines/php/src/Services/Features/Builtin/<Name>.php`
-     (register in `FeatureManager::BUILTIN`) + Default theme templates + the id in `themes/default/theme.json` `features`.
-   - Metro, Lumen, Journal still use Font Awesome / Bootstrap icon fonts: replace with inline SVG (user rule). Journal's
-     hero is a stock photo of a person: replace.
-2. **Dashboard redesign** (user request): plain monochrome, **no borders on cards, no gradients**, icons across the UI,
+1. **Dashboard redesign** (user request): plain monochrome, **no borders on cards, no gradients**, icons across the UI,
    **skeleton loading** wherever data loads, light + dark mode. Rework `shared/dashboard/dashboard.css` and every view
-   (e.g. the Appearance "AI box" gradient, card borders, theme-card shadows, the `⋮⋮` drag handle in Pages). The Default
-   theme's header menu gets crowded with many features: design an overflow/"More" menu. Then recapture README screenshots
+   (e.g. the Appearance "AI box" gradient, card borders, theme-card shadows). Then recapture README screenshots
    (`docs/images/`; `dashboard-site-types.png` is obsolete, add a Features page shot).
-3. Theme `runtime/` copies (`themes/<slug>/runtime`) go stale after a Penrook update: refresh them in the Updater.
-4. **Repository bindings** in `Application::get()` (config-driven class map) so a MongoDB implementation can slot in later.
-5. **One-file installer** `penrook-install.php` (downloads the latest release asset `penrook-*.zip`, extracts, redirects to
+2. Theme `runtime/` copies (`themes/<slug>/runtime`) go stale after a Penrook update: refresh them in the Updater.
+3. **Repository bindings** in `Application::get()` (config-driven class map) so a MongoDB implementation can slot in later.
+4. **One-file installer** `penrook-install.php` (downloads the latest release asset `penrook-*.zip`, extracts, redirects to
    /install) and `.github/workflows/release.yml` (on tag: `composer install --no-dev` in engines/php, zip incl. vendor,
    attach to the release).
-6. Example plugin `plugins/webhook-notify/` (plugin.php + plugin.json; add to Updater MANAGED).
-7. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules).
-8. CHANGELOG.md. Ask the user about the LICENSE files (root and themes/*/LICENSE still say "H-Blog-Manager-Script").
-9. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
+5. Example plugin `plugins/webhook-notify/` (plugin.php + plugin.json; add to Updater MANAGED).
+6. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules).
+7. CHANGELOG.md. Ask the user about the LICENSE files (root and themes/*/LICENSE still say "H-Blog-Manager-Script").
+8. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
    were never tested against live accounts.
-10. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
+9. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
     `docs/future/one-click-server-installer.md`).
 
 ## Standing rules from the user
@@ -62,6 +56,11 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   home `feature_sections`, search `item_results`; API `/api/v1/items/{collection}[/{slug}]`. Dashboard: Features page
   (`views/features.ts`), sections `/dashboard/f/<feature>/<collection>` (`views/items.ts`), shared inputs `src/fields.ts`.
   With Blog off: no /read, /trends, /tag, /view-more-posts, RSS; dashboard hides Posts.
+- **Adding a feature:** `shared/features/<id>.json` (collections, fields, `route`, `nav`, `display`, `date_field`,
+  starter `pages`) + optional `Builtin/<Name>.php` (register in `FeatureManager::BUILTIN`) + Default theme templates if
+  the generic `feature-index.twig` / `feature-item.twig` are not enough + the id in `themes/default/theme.json`.
+- **Menus:** `Services/Menus` (setting `menu.items`), Appearance → Menus panel (`views/menus-panel.ts`), theme vars
+  `header_links` / `footer_links`.
 - **Rendering modes** (`site.render_mode`): server, client (App-style: `shared/client/src/penrook-client.ts` + vendored
   Twig.js; `/_penrook/templates`; header `X-Penrook-Render: context` returns `{template, status, theme_version, context}`;
   `penrook:load` event after each render; external scripts run once per visit), headless (redirect to

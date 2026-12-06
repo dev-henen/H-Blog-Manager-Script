@@ -1228,3 +1228,7 @@ blockquote {
 .cookies p {
     font-size: 0.9em;
 }
+
+/* SVG icons (partials/icons.twig from the Default theme) */
+.icon { display: inline-block; vertical-align: -0.2em; flex: none; }
+.icon-submit { background: none; border: 0; padding: 4px 8px; color: inherit; cursor: pointer; vertical-align: middle; }

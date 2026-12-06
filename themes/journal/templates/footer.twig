@@ -1,6 +1,7 @@
+{% import 'partials/icons.twig' as icons %}
 <div class="cookies" id="cookies">
     <h6>Cookies</h6>
-    <button class="cancel" onclick="cookiesNotification(true)">&times;</button>
+    <button class="cancel" onclick="cookiesNotification(true)" aria-label="Close">{{ icons.icon('close') }}</button>
     <p>
         We use cookies and similar technologies to help personalize
         content, tailor and measure ads, and provide a better experience.
@@ -47,7 +48,7 @@
         <div>
             <ul>
                 {% for item in social_links %}
-                <li> <a href="{{ item.url }}" title="{{ item.name }}" target="_blank"> <i class="bi bi-{{ item.name }}"></i> </a> </li>
+                <li> <a href="{{ item.url }}" title="{{ item.name }}" target="_blank"> {{ icons.icon(item.name) }} </a> </li>
                 {% endfor %}
             </ul>
         </div>

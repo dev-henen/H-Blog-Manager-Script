@@ -23,7 +23,7 @@ async function list(root: HTMLElement): Promise<void> {
         try {
             const { items } = await api<{ items: PageRow[] }>('/pages');
             ul.innerHTML = items.length ? items.map((p) => html`<li draggable="true" data-id="${p.id}">
-                <span class="handle" aria-hidden="true">⋮⋮</span>
+                <span class="handle" aria-hidden="true">${raw(icon('grip', 16))}</span>
                 <div class="grow"><a href="/dashboard/pages/${p.id}" data-nav class="strong">${p.title}</a>
                     <small class="muted">/p/${p.slug} · edited ${timeAgo(p.updated_at)}${p.is_system ? ' · built-in' : ''}</small></div>
                 ${p.show_in_menu ? html`<span class="badge">in menu</span>` : ''} ${statusBadge(p.status)}

@@ -1,3 +1,4 @@
+{% import 'partials/icons.twig' as icons %}
 {% for item in posts %}
 <article class="post">
     <a href="/read/{{ item.slug }}">
@@ -13,7 +14,7 @@
         <div class="main">
             <h3>{{ item.title }}</h3>
             <p>{{ item.excerpt }}</p>
-            <b>Read post <i class="fa fa-arrow-right"></i> </b>
+            <b>Read post {{ icons.icon('arrow-right') }} </b>
         </div>
     </a>
 </article>

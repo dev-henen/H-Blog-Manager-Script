@@ -247,8 +247,10 @@ include them in the `.penrook` file.
 - **Legacy video player** — `runtime/player.css` and `runtime/player.js`. Posts imported from the older
   H-Blog-Manager 1.x can contain `<div class="video">` players. In `post.twig` and `page.twig`, load both files only
   when needed: `{% if 'class="video"' in post.content %}…{% endif %}` (use `page.content` in `page.twig`).
-- **Font Awesome 4.7** — `runtime/font-awesome/css/font-awesome.min.css` is available if you want icon classes
-  (`fa fa-…`). Inline SVG icons (as in the Default theme's `partials/icons.twig`) are lighter and preferred.
+- **Icons:** use inline SVG only, never icon fonts (Font Awesome, Bootstrap Icons…) or emoji. The Default theme's
+  `partials/icons.twig` is available to every theme: `{% import 'partials/icons.twig' as icons %}` then
+  `{{ icons.icon('search') }}` (also `menu`, `close`, `user`, `play`, `pause`, `arrow-left`, `arrow-right`,
+  `chevron-down`, `share`, `link`, `clock`, `eye`, `mail`, `rss` and social names such as `github`, `youtube`, `x`).
 
 ### App-style rendering (client mode)
 

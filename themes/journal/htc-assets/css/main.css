@@ -116,10 +116,10 @@ body {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    background-image: -o-linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.9)), url(/themes/journal/htc-assets/images/bg.jpg);
-    background-image: -moz-linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.9)), url(/themes/journal/htc-assets/images/bg.jpg);
-    background-image: -webkit-linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.9)), url(/themes/journal/htc-assets/images/bg.jpg);
-    background-image: linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.9)), url(/themes/journal/htc-assets/images/bg.jpg);
+    background-image: -o-linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(/themes/journal/htc-assets/images/bg.svg);
+    background-image: -moz-linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(/themes/journal/htc-assets/images/bg.svg);
+    background-image: -webkit-linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(/themes/journal/htc-assets/images/bg.svg);
+    background-image: linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(/themes/journal/htc-assets/images/bg.svg);
     background-repeat: no-repeat;
     background-size: cover;
     color: #f3f3f3;
@@ -272,10 +272,10 @@ footer {
 footer .newsletters {
     padding: 80px 50px;
     text-align: center;
-    background-image: -o-linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.9)), url(/themes/journal/htc-assets/images/bg.jpg);
-    background-image: -moz-linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.9)), url(/themes/journal/htc-assets/images/bg.jpg);
-    background-image: -webkit-linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.9)), url(/themes/journal/htc-assets/images/bg.jpg);
-    background-image: linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.9)), url(/themes/journal/htc-assets/images/bg.jpg);
+    background-image: -o-linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(/themes/journal/htc-assets/images/bg.svg);
+    background-image: -moz-linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(/themes/journal/htc-assets/images/bg.svg);
+    background-image: -webkit-linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(/themes/journal/htc-assets/images/bg.svg);
+    background-image: linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(/themes/journal/htc-assets/images/bg.svg);
     background-repeat: no-repeat;
     background-size: cover;
     color: #fff;
@@ -544,3 +544,7 @@ main a {
         text-align: center;
     }
 }
+
+/* SVG icons (partials/icons.twig from the Default theme) */
+.icon { display: inline-block; vertical-align: -0.2em; flex: none; }
+.icon-submit { background: none; border: 0; padding: 4px 8px; color: inherit; cursor: pointer; vertical-align: middle; }

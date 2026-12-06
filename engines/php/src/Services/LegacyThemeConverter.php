@@ -59,7 +59,6 @@ final class LegacyThemeConverter
         '/application_js/player.js' => 'runtime/player.js',
         '/application_js/cookies.js' => 'runtime/cookies.js',
         '/application_js/application-home-post-loader.js' => 'runtime/load-more.js',
-        '/lib/font-awesome-4.7.0/' => 'runtime/font-awesome/',
     ];
 
     public static function runtimeDir(): string
@@ -163,6 +162,16 @@ final class LegacyThemeConverter
 
         // The 1.x engine removed every HTML comment when rendering; do the same.
         $tpl = preg_replace('/<!--(?!\[if).*?-->/s', '', $tpl) ?? $tpl;
+
+        // Icon fonts become inline SVG icons from the Default theme's partials/icons.twig.
+        $tpl = preg_replace('#\s*<link[^>]*(font-awesome|bootstrap-icons)[^>]*>#i', '', $tpl) ?? $tpl;
+        $tpl = preg_replace_callback('#<i class="(?:fa fa|bi bi)-([a-z0-9-]+)"[^>]*>\s*</i>#i', function (array $m): string {
+            $name = ['navicon' => 'menu', 'bars' => 'menu', 'list' => 'menu', 'times' => 'close', 'x-lg' => 'close'][$m[1]] ?? $m[1];
+            return "{{ icons.icon('" . $name . "') }}";
+        }, $tpl) ?? $tpl;
+        if (str_contains($tpl, 'icons.icon(')) {
+            $tpl = "{% import 'partials/icons.twig' as icons %}\n" . $tpl;
+        }
 
         // Use the site's language, and make 1.x relative links ("read/slug") absolute so they
         // work on nested pages and in client rendering mode.

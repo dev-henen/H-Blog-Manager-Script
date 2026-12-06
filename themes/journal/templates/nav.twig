@@ -1,3 +1,4 @@
+{% import 'partials/icons.twig' as icons %}
 
 <header>
 
@@ -10,8 +11,8 @@
             <li> <a href="/view-more-posts">Latest news</a> </li>
             <li> <a href="/p/about">About</a> </li>
             <li> <a href="/p/contact">Help & FAQ</a> </li>
-            <li> <a href="javascript:void(0)" role="button" onclick="searchPanel()"> <i class="bi bi-search"></i> </a> </li>
-            <li> <a href="javascript:void(0)" role="button" onclick="leftNavigation()"> <i class="bi bi-list"></i> </a> </li>
+            <li> <a href="javascript:void(0)" role="button" onclick="searchPanel()"> {{ icons.icon('search') }} </a> </li>
+            <li> <a href="javascript:void(0)" role="button" onclick="leftNavigation()"> {{ icons.icon('menu') }} </a> </li>
         </ul>
     </nav>
 
@@ -20,8 +21,8 @@
 <aside class="left-navigation" id="left-navigation">
     <ul>
         <li> <a href="/">Home</a> </li>
-        <li> <a href="javascript:void(0)" onclick="searchPanel()">Search <i class="bi bi-search"></i> </a> </li>
-        <li> <a href="/login"> <i class="fa fa-user"></i> Login </a> </li>
+        <li> <a href="javascript:void(0)" onclick="searchPanel()">Search {{ icons.icon('search') }} </a> </li>
+        <li> <a href="/login"> {{ icons.icon('user') }} Login </a> </li>
         <li> <a href="/trends"> Important news </a> </li>
         {# The owner's header menu (Home and Featured are built in above). #}
         {% for link in header_links|default([]) %}{% if link.url not in ['/', '/trends'] %}
