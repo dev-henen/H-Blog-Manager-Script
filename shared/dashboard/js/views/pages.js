@@ -73,6 +73,7 @@ async function editor(root, id) {
     const form = root.querySelector('form');
     form.status.value = page.status;
     const ed = createEditor(root.querySelector('[data-editor]'), { value: page.editor_content || '', onChange: () => { dirty = true; }, onSave: () => form.requestSubmit() });
+    dirty = false; // loading the editor is not an edit
     form.addEventListener('input', () => { dirty = true; });
     setLeaveGuard((silent) => !dirty || (silent ? false : confirm('You have unsaved changes. Leave anyway?')));
 

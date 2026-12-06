@@ -218,20 +218,23 @@ async function editor(root, id) {
     // Editor + local autosave
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch { /* ignore */ }
-    const ed = createEditor(root.querySelector('[data-editor]'), {
+    let ed = null;
+    const autosave = debounce(() => {
+        if (!ed) return;
+        try { localStorage.setItem(draftKey, JSON.stringify({ content: ed.value, title: form.title.value, at: Date.now() })); } catch { /* quota */ }
+    }, 800);
+    ed = createEditor(root.querySelector('[data-editor]'), {
         value: post.editor_content || '',
         onChange: () => { markDirty(); autosave(); },
         onSave: () => form.requestSubmit(),
     });
+    dirty = false; // loading the editor is not an edit
     if (saved && saved.content !== (post.editor_content || '') && saved.at > Date.parse((post.updated_at || '1970-01-01').replace(' ', 'T') + 'Z')) {
         if (await confirmDialog('There is a newer unsaved version of this post in this browser. Restore it?', { title: 'Restore unsaved changes?', confirm: 'Restore' })) {
             ed.setValue(saved.content);
             if (saved.title) form.title.value = saved.title;
         } else localStorage.removeItem(draftKey);
     }
-    const autosave = debounce(() => {
-        try { localStorage.setItem(draftKey, JSON.stringify({ content: ed.value, title: form.title.value, at: Date.now() })); } catch { /* quota */ }
-    }, 800);
 
     function markDirty() { dirty = true; }
     form.addEventListener('input', (e) => { if (e.target.name) markDirty(); });

@@ -38,8 +38,9 @@ final class ThemeManager
                 'description' => (string) ($meta['description'] ?? ''),
                 'screenshot' => !empty($meta['screenshot']) ? "/themes/$slug/" . ltrim((string) $meta['screenshot'], '/') : null,
                 'active' => $slug === $active,
-                'protected' => $slug === 'default',
-                'legacy' => (bool) ($meta['converted_from_legacy'] ?? false),
+                'protected' => $slug === 'default' || !empty($meta['bundled']),
+                'site_types' => array_values((array) ($meta['site_types'] ?? [])),
+                'legacy' => (bool) ($meta['converted_from_legacy'] ?? false) && empty($meta['bundled']),
             ];
         }
         usort($themes, fn ($a, $b) => [$b['active'], $a['name']] <=> [$a['active'], $b['name']]);
@@ -69,6 +70,10 @@ final class ThemeManager
         $dir = $this->app->path("themes/$slug");
         if (!is_dir($dir)) {
             throw HttpException::notFound('Theme not found');
+        }
+        $meta = json_decode((string) @file_get_contents($dir . '/theme.json'), true);
+        if (is_array($meta) && !empty($meta['bundled'])) {
+            throw HttpException::badRequest('Built-in themes cannot be deleted. They are kept up to date by Penrook updates.');
         }
         $this->rrmdir($dir);
         $this->app->get(ActivityRepository::class)->log('theme.delete', $slug);

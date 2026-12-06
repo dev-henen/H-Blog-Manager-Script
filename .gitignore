@@ -11,8 +11,9 @@
 !/storage/.htaccess
 !/storage/README.md
 
-# Uploaded media from local testing (sample uploads that ship with the repo stay tracked)
-/uploads/[0-9][0-9][0-9][0-9]/
+# User uploads are site data, never part of the code
+/uploads/*
+!/uploads/.htaccess
 
 # Build output
 /build/

@@ -1,7 +1,14 @@
 {
     "name": "Lumen",
-    "version": "1.0.0",
-    "description": "Converted automatically from an H-Blog-Manager 1.x theme.",
-    "converted_from_legacy": true,
-    "screenshot": "HBMS-template-2-preview.png"
+    "version": "2.0.0",
+    "author": "Penrook",
+    "description": "Soft gradients and glassy cards with a hero newsletter sign-up; great for lifestyle and food blogs.",
+    "screenshot": "HBMS-template-2-preview.png",
+    "site_types": [
+        "blog",
+        "recipes",
+        "personal"
+    ],
+    "bundled": true,
+    "converted_from_legacy": true
 }

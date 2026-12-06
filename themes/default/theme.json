@@ -4,5 +4,12 @@
     "author": "Penrook",
     "description": "A calm, editorial theme with a card grid, featured posts, tag pages, dark mode and a built-in newsletter form.",
     "screenshot": "images/screenshot.svg",
-    "engine": "twig"
+    "engine": "twig",
+    "site_types": [
+        "blog",
+        "personal",
+        "magazine",
+        "portfolio"
+    ],
+    "bundled": true
 }

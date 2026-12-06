@@ -1,7 +1,14 @@
 {
     "name": "Metro",
-    "version": "1.0.0",
-    "description": "Converted automatically from an H-Blog-Manager 1.x theme.",
-    "converted_from_legacy": true,
-    "screenshot": "HBMS-template-1-preview.png"
+    "version": "2.0.0",
+    "author": "Penrook",
+    "description": "A bold city-style theme with a full-width hero image, a featured post spotlight and a rich footer.",
+    "screenshot": "HBMS-template-1-preview.png",
+    "site_types": [
+        "blog",
+        "magazine",
+        "news"
+    ],
+    "bundled": true,
+    "converted_from_legacy": true
 }

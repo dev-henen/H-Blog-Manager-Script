@@ -1,7 +1,14 @@
 {
     "name": "Journal",
-    "version": "1.0.0",
-    "description": "Converted automatically from an H-Blog-Manager 1.x theme.",
-    "converted_from_legacy": true,
-    "screenshot": "HBM-Template-3-preview.png"
+    "version": "2.0.0",
+    "author": "Penrook",
+    "description": "A clean magazine layout with a dark hero and footer, readable typography and a news-style grid.",
+    "screenshot": "HBM-Template-3-preview.png",
+    "site_types": [
+        "magazine",
+        "news",
+        "blog"
+    ],
+    "bundled": true,
+    "converted_from_legacy": true
 }
