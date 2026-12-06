@@ -32,6 +32,7 @@ final class FeatureManager
     /** Extra PHP behaviour of built-in features. */
     private const BUILTIN = [
         'downloads' => Builtin\Downloads::class,
+        'images' => Builtin\Images::class,
     ];
 
     /** @var array<string, array<string, mixed>>|null */

@@ -7,7 +7,8 @@
     "engine": "twig",
     "features": [
         "blog",
-        "downloads"
+        "downloads",
+        "images"
     ],
     "bundled": true
 }

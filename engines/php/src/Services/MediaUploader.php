@@ -96,6 +96,8 @@ final class MediaUploader
         @chmod($target, 0644);
         $size = (int) $file['size'];
 
+        // Camera details (no location), read before optimisation removes the metadata.
+        $exif = $type === 'image' ? \App\Support\Exif::read($target) : [];
         if ($type === 'image') {
             $optimized = $this->app->get(ImageOptimizer::class)->optimize($target, $mime);
             if ($optimized !== null) {
@@ -133,6 +135,7 @@ final class MediaUploader
             'width' => $width,
             'height' => $height,
             'uploaded_by' => $userId,
+            'exif' => $exif !== [] ? json_encode($exif, JSON_UNESCAPED_UNICODE) : null,
         ]);
         $media = (array) $repo->find($id);
         $this->app->get(ActivityRepository::class)->log('media.upload', (string) $media['original_name']);

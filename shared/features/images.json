@@ -44,7 +44,7 @@
                     "type": "gallery",
                     "accept": "image",
                     "required": true,
-                    "help": "Add photos from Media. Their alt text becomes the caption."
+                    "help": "Add photos from Media, in the order you want them shown."
                 },
                 {
                     "key": "location",
@@ -54,17 +54,20 @@
                 {
                     "key": "taken_on",
                     "label": "Taken on",
-                    "type": "date"
+                    "type": "date",
+                    "help": "Filled in from the first photo when it carries camera details (EXIF)."
                 },
                 {
                     "key": "camera",
                     "label": "Camera",
-                    "type": "text"
+                    "type": "text",
+                    "help": "Filled in from the first photo when it carries camera details (EXIF)."
                 },
                 {
                     "key": "lens",
                     "label": "Lens",
-                    "type": "text"
+                    "type": "text",
+                    "help": "Filled in from the first photo when it carries camera details (EXIF)."
                 }
             ]
         }
