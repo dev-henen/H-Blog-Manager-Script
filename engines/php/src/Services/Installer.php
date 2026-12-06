@@ -9,6 +9,7 @@ use App\Core\Database;
 use App\Core\Migrator;
 use App\Core\Request;
 use App\Core\Response;
+use App\Services\Features\FeatureManager;
 
 /**
  * Web installer shown until config/config.php exists.
@@ -41,8 +42,15 @@ final class Installer
             'admin_name' => '', 'admin_email' => '', 'admin_password' => '',
         ];
         $errors = [];
+        $features = $this->app->get(FeatureManager::class)->all();
+        $chosenFeatures = [];
 
         if ($request->method === 'POST') {
+            // What the site is for, besides posts and pages (checkboxes named features[]).
+            $chosenFeatures = array_values(array_intersect(
+                array_map('strval', array_filter((array) $request->input('features', []), 'is_scalar')),
+                array_keys($features)
+            ));
             if (!$request->isSameOrigin()) {
                 $errors['form'] = 'The request did not come from this page. Reload and try again.';
             }
@@ -57,7 +65,7 @@ final class Installer
             $errors += $this->validate($values);
             if ($errors === [] && $ready) {
                 try {
-                    $result = $this->install($values);
+                    $result = $this->install($values + ['features' => $chosenFeatures]);
                     return $view->renderCore('install.twig', [
                         'step' => 'done',
                         'upgraded' => $result['upgraded'],
@@ -80,6 +88,10 @@ final class Installer
             'values' => $values,
             'errors' => $errors,
             'site_types' => $this->app->get(SiteTypes::class)->summaries(),
+            'features' => array_values(array_map(fn ($f) => [
+                'id' => $f['id'], 'name' => $f['name'], 'description' => $f['description'], 'site_types' => $f['site_types'],
+            ], $features)),
+            'chosen_features' => $chosenFeatures,
             'themes' => $this->themes(),
             'timezones' => \DateTimeZone::listIdentifiers(),
             'submitted' => $request->method === 'POST',
@@ -212,6 +224,7 @@ final class Installer
             'site.posts_per_page' => (int) $v['posts_per_page'],
             'newsletter.enabled' => $v['newsletter'] === '1',
             'site.cookie_notice' => $v['cookie_notice'] === '1',
+            'features.enabled' => array_values((array) ($v['features'] ?? [])),
         ];
         if (!$upgraded) {
             $toSave['theme.active'] = $v['theme'];

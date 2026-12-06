@@ -90,6 +90,34 @@
             </div>
         </div>
         <small id="site_type_help">Adds fields that suit your content (for example prep time for recipes, dates for events) and starter pages. You can change both later.</small>
+        {% if features is not empty %}
+            <label>What else will the site do?</label>
+            <div class="features" id="features">
+                {% for f in features %}
+                    <label class="check feature">
+                        <input type="checkbox" name="features[]" value="{{ f.id }}" data-types="{{ f.site_types|join(',') }}" {{ f.id in chosen_features ? 'checked' }}>
+                        <span><strong>{{ f.name }}</strong><br><small>{{ f.description }}</small></span>
+                    </label>
+                {% endfor %}
+            </div>
+            <small>Each one adds a section to the dashboard and pages to the site. Turn them on or off any time on the Features page.</small>
+            <script>
+                // Tick the features that suit the chosen site type, until the visitor picks some themselves.
+                (function () {
+                    var type = document.getElementById('site_type'), box = document.getElementById('features'), touched = {{ submitted ? 'true' : 'false' }};
+                    if (!type || !box) return;
+                    box.addEventListener('change', function () { touched = true; });
+                    function suggest() {
+                        if (touched) return;
+                        box.querySelectorAll('input[data-types]').forEach(function (c) {
+                            c.checked = c.getAttribute('data-types').split(',').indexOf(type.value) !== -1;
+                        });
+                    }
+                    type.addEventListener('change', suggest);
+                    suggest();
+                })();
+            </script>
+        {% endif %}
 
         <h2>4 · Settings</h2>
         <label for="render_mode">How visitors see the site</label>
