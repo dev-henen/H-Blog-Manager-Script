@@ -1,7 +1,44 @@
 # Penrook rewrite — continuity notes
 
 Handoff for the next working session. Branch: `penrook-v2` (pushed to GitHub, `main` untouched).
-Last updated: 2026-12-06 (site types + AI theme kit done).
+Last updated: 2026-12-06 (site types, AI theme kit, efficiency tools 3a, storage/CDN 3b done).
+
+## ▶ Where we stopped (start here)
+
+Done and pushed this session: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisation, cache warm-up,
+ETag/304, DB optimise, cache panel), 3b (cloud storage drivers + CDN/image-service delivery). Working tree clean.
+
+**Next: item 3.5, TypeScript for all JS**, then 3c (rendering modes), then items 4 onward. Plan for 3.5, agreed with the user:
+
+1. Root `package.json` (private, devDependency `typescript`; scripts `build:ts`, `check:ts`). `node_modules/` is already gitignored.
+   Node 26 and npm 11 are installed.
+2. `git mv` sources (keeps history): `shared/dashboard/js/**/*.js` → `shared/dashboard/src/**/*.ts`;
+   `shared/theme-runtime/{cookies,load-more,player}.js` → `shared/theme-runtime/src/*.ts`.
+   (This was started and **reverted** at the stop so the dashboard keeps working: nothing compiles the .ts yet.)
+3. `shared/dashboard/tsconfig.json`: rootDir `src`, outDir `js`, target/module ES2022, moduleResolution `bundler`
+   (imports keep their `./ui.js` specifiers), `strict: true`, lib DOM + ES2022, `removeComments: false`; no bundler.
+   `shared/theme-runtime/tsconfig.json`: rootDir `src`, outDir `.`, target ES2017, plain scripts (IIFEs, no modules).
+4. Fix strict-mode errors properly (typed `api()` responses, a typed `$()`/querySelector helper instead of `!` everywhere,
+   `declare global { interface Window { Chart: …; cookiesNotification: … } }`, a `Boot` type for the boot JSON).
+5. Commit the compiled `.js` next to the sources so installs/one-click updates never need a build. `check:ts` = build, then
+   `git diff --exit-code` on the output folders (later: run in CI).
+6. `LegacyThemeConverter::copyRuntime()` must skip `src/` and `tsconfig.json` (it copies every file of shared/theme-runtime into
+   each theme). `AssetController::dashboard` only serves whitelisted extensions, so `.ts` sources are never exposed.
+7. Tests: `tests/ui-test.js` can become `tests/ui-test.ts` (Node 26 runs .ts directly via type stripping).
+   Verify with `node tests/ui-test.js` (or .ts) on the affected pages only + `php -l` not needed (no PHP change except copyRuntime).
+8. Default theme's `themes/default/js/theme.js` stays JS (themes are user/AI-editable files, no build step for themes).
+
+**User preferences this session** (also in Claude's memory): finish an item, commit + push, update this file, move to the next
+without stopping; run only the tests covering what changed (full suites only before big milestones); Node engine in TypeScript;
+React/Vue/Svelte/Angular are not template engines (they can't use Twig) → `headless` mode instead (see 3c).
+
+**Environment state at the stop:** dev server :8000 (MySQL `dynamic_blog`), fresh PostgreSQL install :8002
+(`%TEMP%\penrook-fresh`, Recipes site, GD enabled, login admin@example.com / Penrook2026!), XAMPP MariaDB started manually,
+Docker services incl. new `penrook-s3` (SeaweedFS :58333) and `penrook-azurite` (:50000). After a reboot see "Running locally".
+
+**Gotchas found this session:** in the Bash tool, `\\` inside heredocs/inline scripts gets halved (PHP namespaces lost their
+backslashes): use the Edit tool for code containing backslashes. `git checkout <file>` to undo an edit was blocked by a safety
+check: edit the file back instead. MinIO no longer publishes Docker images (Docker Hub/quay): use SeaweedFS for S3 tests.
 
 ## What Penrook is
 
