@@ -9,6 +9,7 @@ use App\Core\Response;
 use App\Core\Router;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AppearanceController;
+use App\Http\Controllers\Admin\AssetController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\PagesController;
@@ -101,6 +102,9 @@ return function (Router $r, Application $app): void {
     });
 
     // ---- Dashboard ----------------------------------------------------------
+    // Static front-end files (shared/dashboard). Public: they contain no data.
+    $r->get('/dashboard/assets/{path:.+}', [AssetController::class, 'dashboard']);
+
     $r->group('', [$auth], function (Router $r) {
         $r->get('/preview/{id:\d+}', [BlogController::class, 'preview']);
     });
