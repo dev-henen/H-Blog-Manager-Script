@@ -1,5 +1,6 @@
 /* Users & roles (admins only). */
 import { api, html, esc, toast, showError, confirmDialog, modal, fmtDate, timeAgo, statusBadge, boot, $, target } from '../ui.js';
+import { icon } from '../icons.js';
 import { setHeader } from '../app.js';
 const ROLES = {
     admin: 'Everything, including settings, users, themes and updates.',
@@ -7,7 +8,7 @@ const ROLES = {
     author: 'Writes and publishes their own posts and uploads media.',
 };
 export async function render(root) {
-    setHeader('Users', '<button class="btn" data-new>Add user</button>');
+    setHeader('Users', `<button class="btn" data-new>${icon('plus', 16)} Add user</button>`);
     root.innerHTML = `<div class="panel"><table class="table"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th class="num">Posts</th><th class="hide-sm">Last login</th><th></th></tr></thead><tbody data-rows></tbody></table></div>
         <div class="panel"><h3>Roles</h3><dl class="facts">${Object.entries(ROLES).map(([r, d]) => `<dt>${r}</dt><dd>${d}</dd>`).join('')}</dl></div>`;
     const rows = $(root, '[data-rows]');

@@ -35,10 +35,10 @@ choose what the site is for, and the theme presents everything.
 | **Dashboard:** key numbers, views chart, drafts | **Editor:** Markdown with live preview |
 | ![Storage and CDN settings](docs/images/dashboard-storage.png) | ![Themes and the AI theme builder](docs/images/dashboard-appearance.png) |
 | **Storage and CDN:** S3, R2, Cloudinary, Bunny, Azure and more | **Appearance:** themes, previews, AI theme kit |
-| ![Editor in dark mode](docs/images/dashboard-editor-dark.png) | |
-| **Dark mode** follows the system setting | |
+| ![Editor in dark mode](docs/images/dashboard-editor-dark.png) | ![Features page](docs/images/dashboard-features.png) |
+| **Dark mode:** follows the system, or choose it in the user menu | **Features:** choose what the site is for |
 
-<sub>Screenshots show a demo "Recipes" site. The Metro theme: [docs/images/theme-metro.png](docs/images/theme-metro.png).</sub>
+<sub>Screenshots show a demo site with several features turned on. The Metro theme: [docs/images/theme-metro.png](docs/images/theme-metro.png).</sub>
 
 ## Features
 
@@ -128,7 +128,8 @@ import and export, a mail queue with retries, and test sends. Email goes through
 
 ### Administration
 
-- A fast **single-page dashboard** with light and dark mode, keyboard shortcuts and unsaved-changes protection.
+- A fast **single-page dashboard** with a plain, calm design, light and dark mode, keyboard shortcuts and
+  unsaved-changes protection.
 - **System tools:** health checks, activity log, background jobs, cache panel, full content backup and restore, media
   download as a zip.
 - **One-click updates** with automatic backups and rollback.

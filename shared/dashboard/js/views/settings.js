@@ -1,5 +1,5 @@
 /* Settings: tabbed form generated from a field list. */
-import { api, html, raw, esc, toast, showError, formData, $, field, target } from '../ui.js';
+import { api, html, raw, esc, toast, showError, formData, $, field, target, skeleton } from '../ui.js';
 import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
 const TABS = {
@@ -111,7 +111,7 @@ export async function render(root, { params }) {
     const tab = params[0] && TABS[params[0]] ? params[0] : 'general';
     root.innerHTML = `
         <nav class="tabs" aria-label="Settings sections">${Object.entries(TABS).map(([k, t]) => `<a href="/dashboard/settings/${k}" data-nav class="${k === tab ? 'on' : ''}">${t.label}</a>`).join('')}</nav>
-        <form class="panel form settings-form" data-form novalidate><div class="loading">Loading…</div></form>`;
+        <form class="panel form settings-form" data-form novalidate>${skeleton('form', 6)}</form>`;
     const form = $(root, '[data-form]');
     let data;
     try {
@@ -128,7 +128,7 @@ export async function render(root, { params }) {
         const draw = () => {
             form.innerHTML = `<p class="muted">Shown in your theme's header and footer. Names like facebook, x, instagram, youtube, linkedin, github and tiktok get matching icons.</p>
                 <div data-links>${links.map((l, i) => html `<div class="social-row"><input data-i="${i}" data-k="name" value="${l.name}" placeholder="network (e.g. instagram)"><input data-i="${i}" data-k="url" value="${l.url}" placeholder="https://…"><button type="button" class="icon-btn" data-rm="${i}" aria-label="Remove">${raw(icon('close', 16))}</button></div>`.value).join('')}</div>
-                <div class="row-actions"><button type="button" class="btn ghost" data-add>Add link</button><button class="btn" type="submit">Save</button></div>`;
+                <div class="row-actions"><button type="button" class="btn ghost" data-add>Add link</button><button class="btn" type="submit">${icon('check', 16)} Save</button></div>`;
         };
         draw();
         form.addEventListener('input', (e) => {
@@ -185,7 +185,7 @@ export async function render(root, { params }) {
             default: input = `<input id="${id}" name="${key}" type="${type === 'url' ? 'url' : type === 'email' ? 'email' : 'text'}" value="${esc(value ?? '')}">`;
         }
         return `<div class="field"${attrs}><label for="${id}">${esc(label)}</label>${input}${helpHtml}</div>`;
-    }).join('') + `<div class="row-actions"><button class="btn" type="submit">Save changes</button>${def.extra === 'test-email' ? '<button type="button" class="btn ghost" data-test>Send a test email</button>' : ''}${def.extra === 'storage-test' ? '<button type="button" class="btn ghost" data-test-storage>Test storage</button>' : ''}</div>`
+    }).join('') + `<div class="row-actions"><button class="btn" type="submit">${icon('check', 16)} Save changes</button>${def.extra === 'test-email' ? '<button type="button" class="btn ghost" data-test>Send a test email</button>' : ''}${def.extra === 'storage-test' ? '<button type="button" class="btn ghost" data-test-storage>Test storage</button>' : ''}</div>`
         + (def.extra === 'image-engine' ? html `<div class="callout">${data.image_engine
             ? html `Images are processed with <strong>${data.image_engine === 'gd' ? 'GD' : 'Imagick'}</strong>${data.webp ? '' : ' (this server cannot write WebP, so images keep their format)'}.`
             : html `<strong>Image optimisation is unavailable:</strong> this server has neither the GD nor the Imagick PHP extension. Uploads are stored as they are. Ask your host to enable GD.`}</div>`.value : '')

@@ -1,5 +1,5 @@
 /* Appearance: themes (preview, activate, install .penrook/.zip, export, AI builder) and plugins. */
-import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, download, boot, can, $, target, ApiError } from '../ui.js';
+import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, download, boot, can, $, target, ApiError, skeleton } from '../ui.js';
 import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
 import { mountMenus } from './menus-panel.js';
@@ -14,14 +14,14 @@ interface Plugin { slug: string; name: string; description: string; version: str
 interface InstallResult { message: string; warnings?: string[] }
 
 export async function render(root: HTMLElement): Promise<void> {
-    setHeader('Appearance', '<label class="btn ghost">Install theme<input type="file" accept=".penrook,.zip" hidden data-upload></label>');
+    setHeader('Appearance', `<label class="btn ghost">${icon('upload', 16)} Install theme<input type="file" accept=".penrook,.zip" hidden data-upload></label>`);
     root.innerHTML = `
         <section class="panel ai-box">
             <div>
                 <h2>${icon('sparkles', 20)} Build a theme with AI</h2>
                 <p>Describe the look you want to any AI assistant. It returns one <code>.penrook</code> file that you import here.</p>
                 <ol class="steps">
-                    <li><button class="btn small" data-kit>Download the theme kit</button> (a single file with everything the AI needs)</li>
+                    <li><button class="btn small" data-kit>${icon('download', 16)} Download the theme kit</button> (a single file with everything the AI needs)</li>
                     <li>Give it to your AI with a request such as <em>“Make a minimalist dark theme for a photography blog, with big images and a serif font.”</em></li>
                     <li>Import the <code>.penrook</code> file it returns, or paste its text below. Penrook checks every template before installing.</li>
                 </ol>
@@ -33,7 +33,7 @@ export async function render(root: HTMLElement): Promise<void> {
             </details>
         </section>
         <h2 class="section-title">Themes</h2>
-        <div class="theme-grid" data-themes><div class="loading">Loading…</div></div>
+        <div class="theme-grid" data-themes>${skeleton('cards', 4)}</div>
         <h2 class="section-title">Menus</h2>
         <div class="panel" data-menus></div>
         ${can('manage_plugins') ? '<h2 class="section-title">Plugins</h2><div class="panel" data-plugins></div>' : ''}

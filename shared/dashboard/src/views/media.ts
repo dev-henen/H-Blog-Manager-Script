@@ -1,5 +1,5 @@
 /* Media library: grid, filters, drag-and-drop upload with progress, details, picker. */
-import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, bytes, fmtDate, debounce, pager, can, $, target } from '../ui.js';
+import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, bytes, fmtDate, debounce, pager, can, $, target, skeleton } from '../ui.js';
 import type { MediaItem, PageMeta } from '../ui.js';
 
 type MediaType = '' | 'image' | 'video' | 'audio' | 'file';
@@ -43,7 +43,7 @@ function libraryMarkup() {
                 <button type="button" data-type="video">Video</button><button type="button" data-type="audio">Audio</button><button type="button" data-type="file">Files</button>
             </div>
             <input type="search" class="search" placeholder="Search files…" aria-label="Search files">
-            <label class="btn">Upload<input type="file" multiple hidden accept="image/*,video/*,audio/*,.pdf,.zip,.txt,.csv,.docx,.xlsx,.pptx"></label>
+            <label class="btn">${icon('upload', 16)} Upload<input type="file" multiple hidden accept="image/*,video/*,audio/*,.pdf,.zip,.txt,.csv,.docx,.xlsx,.pptx"></label>
         </div>
         <progress class="upload-progress" max="1" value="0" hidden></progress>
         <div class="dropzone" data-drop>
@@ -61,7 +61,7 @@ function mountLibrary(root: HTMLElement, { onPick = null, type = '' }: { onPick?
     const progress = $<HTMLProgressElement>(root, '.upload-progress');
 
     async function load(): Promise<void> {
-        grid.innerHTML = '<div class="loading">Loading…</div>';
+        grid.innerHTML = skeleton('cards', 8);
         try {
             const res = await api<PageMeta & { items: MediaItem[] }>('/media', { query: { type: state.type, q: state.q, page: state.page, per_page: 40 } });
             state.items = res.items;

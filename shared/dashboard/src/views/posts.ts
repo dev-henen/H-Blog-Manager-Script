@@ -1,5 +1,5 @@
 /* Posts: list (search, filters, bulk actions) and the editor (/dashboard/posts/new, /dashboard/posts/:id). */
-import { api, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, short, debounce, pager, can, statusBadge, boot, $, field, target } from '../ui.js';
+import { api, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, short, debounce, pager, can, statusBadge, boot, $, field, target, skeleton } from '../ui.js';
 import type { PageMeta, ViewContext, Cleanup } from '../ui.js';
 import { setHeader, navigate, setLeaveGuard } from '../app.js';
 import { icon } from '../icons.js';
@@ -54,7 +54,7 @@ const L = { post: 'Post', posts: 'Posts' };
 
 /* ---------------- List ---------------- */
 async function list(root: HTMLElement, query: URLSearchParams): Promise<void> {
-    setHeader(L.posts, `<a class="btn" href="/dashboard/posts/new" data-nav>New ${esc(L.post.toLowerCase())}</a>`);
+    setHeader(L.posts, `<a class="btn" href="/dashboard/posts/new" data-nav>${icon('plus', 16)} New ${esc(L.post.toLowerCase())}</a>`);
     const state = { q: query.get('q') || '', status: query.get('status') || '', tag: query.get('tag') || '', featured: query.get('featured') || '', order: 'newest', page: 1 };
     root.innerHTML = `
         <div class="panel">
@@ -78,7 +78,7 @@ async function list(root: HTMLElement, query: URLSearchParams): Promise<void> {
             </div>
             <table class="table">
                 <thead><tr><th class="check"><input type="checkbox" data-all aria-label="Select all"></th><th>Title</th><th>Status</th><th class="hide-sm">Tags</th><th class="num hide-sm">Views</th><th class="hide-sm">Date</th><th></th></tr></thead>
-                <tbody data-rows><tr><td colspan="7" class="loading">Loading…</td></tr></tbody>
+                <tbody data-rows><tr><td colspan="7">${skeleton('rows', 6)}</td></tr></tbody>
             </table>
             <div data-pager></div>
         </div>`;
@@ -94,7 +94,7 @@ async function list(root: HTMLElement, query: URLSearchParams): Promise<void> {
     }
 
     async function load(): Promise<void> {
-        rows.innerHTML = '<tr><td colspan="7" class="loading">Loading…</td></tr>';
+        rows.innerHTML = `<tr><td colspan="7">${skeleton('rows', 6)}</td></tr>`;
         selected.clear(); syncBulk();
         selectAll.checked = false;
         try {
@@ -170,7 +170,7 @@ async function editor(root: HTMLElement, id: number | null): Promise<Cleanup | v
     setHeader(id ? 'Edit post' : 'New post');
     let post: Post = { title: '', slug: '', editor_content: '', excerpt: '', image: '', status: 'draft', tags: [], meta_description: '', featured: false, notify_subscribers: false, published_at_local: '' };
     if (id) {
-        root.innerHTML = '<div class="loading">Loading…</div>';
+        root.innerHTML = skeleton('form', 6);
         try { post = (await api<{ post: Post }>(`/posts/${id}`)).post; } catch (err) { showError(err); root.innerHTML = '<div class="empty">Post not found.</div>'; return; }
     }
     const draftKey = `penrook-draft-${id || 'new'}`;
@@ -195,8 +195,8 @@ async function editor(root: HTMLElement, id: number | null): Promise<Cleanup | v
                         ${post.notified_at ? 'Subscribers were emailed' : 'Email subscribers when published'}</label>
                     ${can('edit_others_posts') ? `<label class="check-row"><input type="checkbox" name="featured" ${post.featured ? 'checked' : ''}> Featured post</label>` : ''}
                     <div class="row-actions">
-                        <button type="submit" class="btn" data-save>Save</button>
-                        ${id ? `<a class="btn ghost" target="_blank" rel="noopener" href="/preview/${id}">Preview</a>` : ''}
+                        <button type="submit" class="btn" data-save>${icon('check', 16)} Save</button>
+                        ${id ? `<a class="btn ghost" target="_blank" rel="noopener" href="/preview/${id}">${icon('external', 16)} Preview</a>` : ''}
                     </div>
                     <p class="muted small" data-saved>${id ? 'Last saved ' + esc(timeAgo(post.updated_at)) : 'Not saved yet'}</p>
                 </section>
@@ -216,7 +216,7 @@ async function editor(root: HTMLElement, id: number | null): Promise<Cleanup | v
                     <div class="field"><label for="excerpt">Excerpt <small>(shown on cards)</small></label><textarea id="excerpt" name="excerpt" rows="3" maxlength="1000">${esc(post.excerpt || '')}</textarea></div>
                     <div class="field"><label for="meta">Meta description <small data-meta-count></small></label><textarea id="meta" name="meta_description" rows="3" maxlength="320">${esc(post.meta_description || '')}</textarea></div>
                 </section>
-                ${id ? '<button type="button" class="btn ghost danger block" data-delete>Delete post</button>' : ''}
+                ${id ? `<button type="button" class="btn ghost danger block" data-delete>${icon('trash', 16)} Delete post</button>` : ''}
             </aside>
         </form>`;
 

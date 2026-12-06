@@ -375,3 +375,19 @@ export async function download(path: string, fallbackName: string): Promise<void
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
+/**
+ * Placeholder shapes shown while data loads (no "Loading…" text):
+ * rows (list/table rows), cards (a grid), form (label + input pairs), page (a title and rows).
+ */
+export function skeleton(kind: 'rows' | 'cards' | 'form' | 'page' = 'rows', count = 5): string {
+    const n = Array.from({ length: count });
+    const row = '<div class="sk-row"><span class="sk sk-thumb"></span><div class="grow"><span class="sk sk-line w60"></span>'
+        + '<span class="sk sk-line w40"></span></div><span class="sk sk-pill"></span></div>';
+    switch (kind) {
+        case 'cards': return `<div class="sk-grid" aria-busy="true" aria-label="Loading">${n.map(() => '<span class="sk sk-card"></span>').join('')}</div>`;
+        case 'form': return `<div aria-busy="true" aria-label="Loading">${n.map(() => '<span class="sk sk-label"></span><span class="sk sk-input"></span>').join('')}</div>`;
+        case 'page': return `<div aria-busy="true" aria-label="Loading"><span class="sk sk-title"></span><div class="panel">${n.map(() => row).join('')}</div></div>`;
+        default: return `<div aria-busy="true" aria-label="Loading">${n.map(() => row).join('')}</div>`;
+    }
+}

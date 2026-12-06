@@ -3,12 +3,12 @@
  * The header shows up to six links and puts the rest under "More" (all of them in the phone menu);
  * the footer shows every link ticked for it.
  */
-import { api, esc, toast, showError, $, target } from '../ui.js';
+import { api, esc, toast, showError, $, target, skeleton } from '../ui.js';
 import { icon } from '../icons.js';
 const KIND = { site: 'Site', blog: 'Blog', feature: 'Feature', page: 'Page', custom: 'Custom link' };
 const HEADER_VISIBLE = 6;
 export async function mountMenus(box) {
-    box.innerHTML = '<div class="loading">Loading…</div>';
+    box.innerHTML = skeleton('rows', 6);
     let items = [];
     try {
         items = (await api('/menus')).items;

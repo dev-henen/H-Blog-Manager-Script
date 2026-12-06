@@ -1,5 +1,5 @@
 /* Penrook dashboard: layout, client-side router and section loader. */
-import { boot, can, esc, toast, api, confirmDialog, $, target } from './ui.js';
+import { boot, can, esc, toast, api, confirmDialog, $, target, skeleton } from './ui.js';
 import { icon } from './icons.js';
 // The icon set lives in icons.ts; re-exported here for views that import it from app.js.
 export { icon };
@@ -53,6 +53,9 @@ function layout() {
                     <summary aria-label="Account menu"><span class="avatar">${esc(initials)}</span></summary>
                     <div class="menu">
                         <div class="menu-head"><strong>${esc(u.name)}</strong><small>${esc(u.email)} · ${esc(u.role)}</small></div>
+                        <div class="theme-switch" role="group" aria-label="Appearance">
+                            ${['light', 'dark', 'system'].map((m) => `<button type="button" data-theme-mode="${m}" class="${themeMode() === m ? 'on' : ''}">${m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}</button>`).join('')}
+                        </div>
                         <a href="/dashboard/account" data-nav>${icon('account')} My account</a>
                         <button type="button" id="logout">${icon('logout')} Log out</button>
                     </div>
@@ -63,6 +66,36 @@ function layout() {
     app.removeAttribute('aria-busy');
     $(document, '#menu-btn').addEventListener('click', () => $(document, '#sidebar').classList.toggle('open'));
     $(document, '#logout').addEventListener('click', logout);
+    $(document, '.theme-switch').addEventListener('click', (e) => {
+        const b = target(e).closest('[data-theme-mode]');
+        if (!b)
+            return;
+        setThemeMode(b.dataset.themeMode);
+        document.querySelectorAll('[data-theme-mode]').forEach((x) => x.classList.toggle('on', x === b));
+    });
+}
+/** Light, dark, or follow the system (saved in this browser; applied early by dashboard.twig). */
+function themeMode() {
+    try {
+        const t = localStorage.getItem('penrook-theme');
+        return t === 'light' || t === 'dark' ? t : 'system';
+    }
+    catch {
+        return 'system';
+    }
+}
+function setThemeMode(mode) {
+    try {
+        if (mode === 'system')
+            localStorage.removeItem('penrook-theme');
+        else
+            localStorage.setItem('penrook-theme', mode);
+    }
+    catch { /* private mode */ }
+    if (mode === 'system')
+        document.documentElement.removeAttribute('data-theme');
+    else
+        document.documentElement.setAttribute('data-theme', mode);
 }
 async function logout() {
     const form = document.createElement('form');
@@ -99,7 +132,7 @@ async function route() {
         current.cleanup();
     current = { cleanup: null };
     const view = $(document, '#view');
-    view.innerHTML = '<div class="loading">Loading…</div>';
+    view.innerHTML = skeleton('page');
     setHeader(section.label);
     if (!can(section.ability)) {
         view.innerHTML = '<div class="empty">You do not have access to this section.</div>';

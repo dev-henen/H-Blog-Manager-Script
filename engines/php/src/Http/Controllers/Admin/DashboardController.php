@@ -38,6 +38,7 @@ final class DashboardController extends AdminController
                     'id' => $f['id'],
                     'name' => $f['name'],
                     'icon' => $f['icon'],
+                    'kind' => $f['kind'],
                     'collections' => $f['collections'],
                 ], $this->app->get(\App\Services\Features\FeatureManager::class)->enabled())),
                 'version' => Application::VERSION,

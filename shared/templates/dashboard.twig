@@ -6,7 +6,10 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf }}">
     <title>Dashboard · {{ site.name }}</title>
-    <meta name="theme-color" content="#0d1426">
+    <meta name="theme-color" content="#f6f6f5" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0e0e0f" media="(prefers-color-scheme: dark)">
+    {# Light / dark chosen in the user menu (else the system setting); set before the stylesheet to avoid a flash. #}
+    <script>try { var t = localStorage.getItem('penrook-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/images/brand/penrook-mark.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/images/brand/icon-180.png">
@@ -15,7 +18,7 @@
 </head>
 <body>
 <div id="app" class="app" aria-busy="true">
-    <div class="boot-splash">Loading dashboard…</div>
+    <div class="boot-splash" aria-label="Loading dashboard"><span class="sk sk-title"></span><span class="sk sk-line w80"></span><span class="sk sk-line w60"></span></div>
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <noscript><p style="padding:2rem">The dashboard needs JavaScript enabled.</p></noscript>

@@ -1,9 +1,10 @@
 /* Overview: key numbers, views chart, top posts, recent drafts, quick actions. */
 import { api, html, raw, esc, num, short, bytes, fmtDate, timeAgo, showError, can, boot, statusBadge, $, target } from '../ui.js';
+import { icon } from '../icons.js';
 import { setHeader } from '../app.js';
 let chart = null;
 export async function render(root) {
-    setHeader(`Welcome back, ${boot.user.name.split(' ')[0]}`, can('publish_posts') ? '<a class="btn" href="/dashboard/posts/new" data-nav>New post</a>' : '');
+    setHeader(`Welcome back, ${boot.user.name.split(' ')[0]}`, can('publish_posts') ? `<a class="btn" href="/dashboard/posts/new" data-nav>${icon('plus', 16)} New post</a>` : '');
     root.innerHTML = `
         <div class="stats" data-stats>${'<div class="stat skeleton"></div>'.repeat(4)}</div>
         <div class="cols-2">
@@ -73,7 +74,7 @@ function drawChart(canvas, views, subs, days) {
         return;
     }
     const styles = getComputedStyle(document.documentElement);
-    const accent = styles.getPropertyValue('--accent').trim() || '#2f5d50';
+    const accent = styles.getPropertyValue('--ink').trim() || '#111111'; // monochrome chart
     const muted = styles.getPropertyValue('--muted').trim() || '#888';
     const line = styles.getPropertyValue('--line').trim() || '#eee';
     const labels = views.map((v) => new Date(v.day + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }));

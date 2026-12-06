@@ -6,7 +6,7 @@
  *   /dashboard/f/<feature>/<collection>/<id>   editor
  * Screens are built from the collection definition (shared/features/<id>.json).
  */
-import { api, html, raw, esc, toast, showError, confirmDialog, timeAgo, short, debounce, pager, statusBadge, boot, $, field } from '../ui.js';
+import { api, html, raw, esc, toast, showError, confirmDialog, timeAgo, short, debounce, pager, statusBadge, boot, $, field, skeleton } from '../ui.js';
 import type { Feature, FeatureCollection, PageMeta, ViewContext, Cleanup } from '../ui.js';
 import { setHeader, navigate, setLeaveGuard } from '../app.js';
 import { icon } from '../icons.js';
@@ -54,7 +54,7 @@ function tabs(feature: Feature, current: FeatureCollection): string {
 
 /* ---------------- List ---------------- */
 async function list(root: HTMLElement, feature: Feature, c: FeatureCollection, base: string, query: URLSearchParams): Promise<void> {
-    setHeader(feature.name, `<a class="btn" href="${esc(base)}/new${query.get('parent') ? '?parent=' + esc(query.get('parent')) : ''}" data-nav>New ${esc(c.labels.item.toLowerCase())}</a>`);
+    setHeader(feature.name, `<a class="btn" href="${esc(base)}/new${query.get('parent') ? '?parent=' + esc(query.get('parent')) : ''}" data-nav>${icon('plus', 16)} New ${esc(c.labels.item.toLowerCase())}</a>`);
     const state = { q: query.get('q') || '', status: '', parent: query.get('parent') || '', page: 1 };
     const parentDef = c.parent ? c.fields.find((f) => f.key === c.parent!.key) : null;
     root.innerHTML = `
@@ -66,7 +66,7 @@ async function list(root: HTMLElement, feature: Feature, c: FeatureCollection, b
                 ${parentDef ? `<select name="parent" aria-label="${esc(parentDef.label)}"><option value="">All ${esc(parentDef.label.toLowerCase())}s</option></select>` : ''}
                 ${c.route ? `<a class="btn ghost small" href="${esc(c.route)}" target="_blank" rel="noopener">${icon('external', 16)} View on site</a>` : ''}
             </div>
-            <div data-rows><div class="loading">Loading…</div></div>
+            <div data-rows>${skeleton('rows', 6)}</div>
             <div data-pager></div>
         </div>`;
     const rows = $(root, '[data-rows]');
@@ -111,7 +111,7 @@ async function editor(root: HTMLElement, feature: Feature, c: FeatureCollection,
     setHeader(id ? `Edit ${c.labels.item.toLowerCase()}` : `New ${c.labels.item.toLowerCase()}`);
     let item: ItemRow = { id: 0, title: '', slug: '', url: null, status: 'published', counter: 0, parent_id: null, image_raw: '', updated_at: null, fields: {}, editor_content: '', published_at_local: '', sort_order: 0 };
     if (id) {
-        root.innerHTML = '<div class="loading">Loading…</div>';
+        root.innerHTML = skeleton('form', 6);
         try { item = (await api<{ item: ItemRow }>(`/items/${c.full_id}/${id}`)).item; } catch (err) { showError(err); root.innerHTML = '<div class="empty">Not found.</div>'; return; }
     } else {
         c.fields.forEach((f) => { if (f.default !== undefined) item.fields[f.key] = f.default; });
@@ -139,8 +139,8 @@ async function editor(root: HTMLElement, feature: Feature, c: FeatureCollection,
                     ${c.route ? `<div class="field"><label for="slug">URL</label><div class="prefixed"><span>${esc(c.route)}/</span><input id="slug" name="slug" value="${esc(item.slug)}" placeholder="auto from title"></div></div>` : ''}
                     ${c.order === 'sort' ? `<div class="field"><label for="sort_order">Position</label><input id="sort_order" name="sort_order" type="number" value="${esc(item.sort_order)}"></div>` : ''}
                     <div class="row-actions">
-                        <button type="submit" class="btn">Save</button>
-                        ${id && item.url && item.status === 'published' ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(item.url)}">View</a>` : ''}
+                        <button type="submit" class="btn">${icon('check', 16)} Save</button>
+                        ${id && item.url && item.status === 'published' ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(item.url)}">${icon('external', 16)} View</a>` : ''}
                     </div>
                     <p class="muted small" data-saved>${id ? 'Last saved ' + esc(timeAgo(item.updated_at)) : 'Not saved yet'}${c.counter && id ? ` · ${esc(short(item.counter))} ${esc(c.counter.toLowerCase())}` : ''}</p>
                 </section>

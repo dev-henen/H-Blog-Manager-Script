@@ -1,12 +1,12 @@
 /* System: updates, health, tools (cache, backups, migrations, jobs) and activity log. */
-import { api, upload, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, bytes, num, download, pager, can, $, target } from '../ui.js';
+import { api, upload, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, bytes, num, download, pager, can, $, target, skeleton } from '../ui.js';
 import { icon } from '../icons.js';
 import { setHeader } from '../app.js';
 const TABS = { updates: 'Updates', health: 'Health', cache: 'Cache', tools: 'Tools & backups', activity: 'Activity log' };
 export async function render(root, { params }) {
     setHeader('System');
     const tab = params[0] in TABS ? params[0] : 'updates';
-    root.innerHTML = `<nav class="tabs">${Object.entries(TABS).map(([k, l]) => `<a href="/dashboard/system/${k}" data-nav class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav><div data-body><div class="loading">Loading…</div></div>`;
+    root.innerHTML = `<nav class="tabs">${Object.entries(TABS).map(([k, l]) => `<a href="/dashboard/system/${k}" data-nav class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav><div data-body>${skeleton('rows', 5)}</div>`;
     const body = $(root, '[data-body]');
     ({ updates, health, cache, tools, activity })[tab](body);
 }
@@ -109,7 +109,7 @@ async function updates(body) {
                 </div>
                 <div class="row-actions">
                     <button class="btn ghost" data-check>Check now</button>
-                    ${s.installable ? html `<button class="btn" data-install>Update to ${latest.version}</button>` : ''}
+                    ${s.installable ? html `<button class="btn" data-install>${icon('download', 16)} Update to ${latest.version}</button>` : ''}
                     ${s.available && !s.installable ? html `<a class="btn ghost" href="${latest.html_url}" target="_blank" rel="noopener">View release</a>` : ''}
                 </div>
             </section>

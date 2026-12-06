@@ -1,5 +1,5 @@
 /* Subscribers: list, add/import, export CSV, compose newsletter, mail queue. */
-import { api, html, raw, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can, $, target } from '../ui.js';
+import { api, html, raw, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can, $, target, skeleton } from '../ui.js';
 import type { PageMeta } from '../ui.js';
 import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
@@ -15,7 +15,7 @@ interface SubscribersResponse extends PageMeta {
 type Msg = { message: string };
 
 export async function render(root: HTMLElement): Promise<void> {
-    setHeader('Subscribers', `${can('send_newsletter') ? '<button class="btn" data-compose>Send newsletter</button>' : ''}`);
+    setHeader('Subscribers', `${can('send_newsletter') ? `<button class="btn" data-compose>${icon('mail', 16)} Send newsletter</button>` : ''}`);
     const state = { q: '', status: 'active', page: 1 };
     root.innerHTML = `
         <div class="stats small" data-counts></div>
@@ -23,8 +23,8 @@ export async function render(root: HTMLElement): Promise<void> {
             <div class="toolbar">
                 <div class="seg" role="group" aria-label="Status"><button data-status="active" class="on">Active</button><button data-status="unsubscribed">Unsubscribed</button><button data-status="">All</button></div>
                 <input type="search" class="search" placeholder="Search emails…" aria-label="Search">
-                <button class="btn ghost" data-add>Add / import</button>
-                <button class="btn ghost" data-export>Export CSV</button>
+                <button class="btn ghost" data-add>${icon('plus', 16)} Add / import</button>
+                <button class="btn ghost" data-export>${icon('download', 16)} Export CSV</button>
             </div>
             <table class="table"><thead><tr><th>Email</th><th>Status</th><th>Subscribed</th><th></th></tr></thead><tbody data-rows></tbody></table>
             <div data-pager></div>
@@ -32,7 +32,7 @@ export async function render(root: HTMLElement): Promise<void> {
 
     const rows = $(root, '[data-rows]');
     async function load(): Promise<void> {
-        rows.innerHTML = '<tr><td colspan="4" class="loading">Loading…</td></tr>';
+        rows.innerHTML = `<tr><td colspan="4">${skeleton('rows', 5)}</td></tr>`;
         try {
             const res = await api<SubscribersResponse>('/subscribers', { query: state });
             const q = res.queue;

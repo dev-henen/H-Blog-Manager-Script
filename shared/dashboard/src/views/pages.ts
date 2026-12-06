@@ -1,5 +1,5 @@
 /* Pages: drag-to-reorder list (menu order) and the page editor. */
-import { api, html, raw, esc, toast, showError, confirmDialog, timeAgo, statusBadge, $, field, target } from '../ui.js';
+import { api, html, raw, esc, toast, showError, confirmDialog, timeAgo, statusBadge, $, field, target, skeleton } from '../ui.js';
 import type { ViewContext, Cleanup } from '../ui.js';
 
 interface PageRow { id: number; title: string; slug: string; status: string; show_in_menu: boolean | number; is_system: boolean | number; updated_at: string }
@@ -15,8 +15,8 @@ export async function render(root: HTMLElement, { params }: ViewContext): Promis
 }
 
 async function list(root: HTMLElement): Promise<void> {
-    setHeader('Pages', '<a class="btn" href="/dashboard/pages/new" data-nav>New page</a>');
-    root.innerHTML = `<div class="panel"><p class="muted">Drag pages to change their order in the site menu.</p><ul class="sortable" data-list><li class="loading">Loading…</li></ul></div>`;
+    setHeader('Pages', `<a class="btn" href="/dashboard/pages/new" data-nav>${icon('plus', 16)} New page</a>`);
+    root.innerHTML = `<div class="panel"><p class="muted">Drag pages to change their order in the site menu.</p><ul class="sortable" data-list><li>${skeleton('rows', 5)}</li></ul></div>`;
     const ul = $(root, '[data-list]');
 
     async function load(): Promise<void> {
@@ -70,9 +70,9 @@ async function editor(root: HTMLElement, id: number | null): Promise<Cleanup | v
                     <label class="check-row"><input type="checkbox" name="show_in_menu" ${Number(page.show_in_menu) ? 'checked' : ''}> Show in site menu</label>
                     <div class="field"><label for="slug">URL</label><div class="prefixed"><span>/p/</span><input id="slug" name="slug" value="${esc(page.slug)}" placeholder="auto from title" ${page.is_system ? 'readonly title="Built-in pages keep their URL"' : ''}></div></div>
                     <div class="field"><label for="meta">Meta description</label><textarea id="meta" name="meta_description" rows="3" maxlength="320">${esc(page.meta_description || '')}</textarea></div>
-                    <div class="row-actions"><button class="btn" type="submit">Save page</button>${id ? `<a class="btn ghost" href="/p/${esc(page.slug)}" target="_blank" rel="noopener">View</a>` : ''}</div>
+                    <div class="row-actions"><button class="btn" type="submit">${icon('check', 16)} Save page</button>${id ? `<a class="btn ghost" href="/p/${esc(page.slug)}" target="_blank" rel="noopener">${icon('external', 16)} View</a>` : ''}</div>
                 </section>
-                ${id && !Number(page.is_system) ? '<button type="button" class="btn ghost danger block" data-delete>Delete page</button>' : ''}
+                ${id && !Number(page.is_system) ? `<button type="button" class="btn ghost danger block" data-delete>${icon('trash', 16)} Delete page</button>` : ''}
             </aside>
         </form>`;
     const form = $<HTMLFormElement>(root, 'form');
