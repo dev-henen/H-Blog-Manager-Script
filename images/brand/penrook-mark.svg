@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Penrook">
+  <defs>
+    <linearGradient id="pk-arrow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16e0ff"/>
+      <stop offset="1" stop-color="#2f8cff"/>
+    </linearGradient>
+    <linearGradient id="pk-box" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a8dff"/>
+      <stop offset="1" stop-color="#3a6ff0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0d1426"/>
+  <!-- Mark drawn in the original logo's 1024px coordinates, centred and scaled. -->
+  <g transform="translate(256 262) scale(0.84) translate(-512 -437)" fill="none" stroke-linejoin="miter" stroke-linecap="square">
+    <!-- code brackets -->
+    <path d="M388 458 L332 516 L388 574" stroke="#16d8f5" stroke-width="26"/>
+    <path d="M636 458 L692 516 L636 574" stroke="#16d8f5" stroke-width="26"/>
+    <!-- box body with ribbon -->
+    <path d="M420 444 H604 V578 H420 Z" stroke="url(#pk-box)" stroke-width="24"/>
+    <path d="M486 444 V512 L512 494 L538 512 V444" stroke="url(#pk-box)" stroke-width="20"/>
+    <!-- open flaps -->
+    <path d="M420 444 L356 392 L410 340 L468 388 Z" stroke="url(#pk-box)" stroke-width="22"/>
+    <path d="M604 444 L668 392 L614 340 L556 388 Z" stroke="url(#pk-box)" stroke-width="22"/>
+    <!-- arrow out of the box -->
+    <path d="M512 282 L566 350 H534 V414 H490 V350 H458 Z" fill="url(#pk-arrow)" stroke="none"/>
+  </g>
+</svg>

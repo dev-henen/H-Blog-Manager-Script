@@ -4,47 +4,83 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Core\Cache\CacheStore;
+use App\Core\Cache\FileStore;
+use App\Core\Cache\RedisStore;
+
 /**
- * File cache with atomic writes and namespace versioning.
+ * Application cache with pluggable storage (files or Redis, set in
+ * config/config.php under "cache") and namespace versioning.
  *
- * Invalidation works by bumping a version number (one tiny file write)
- * instead of deleting thousands of files: old entries are simply never
- * read again and get garbage collected by clear()/prune().
+ * Invalidation bumps a version number instead of deleting entries, so
+ * "clear everything after a post is saved" is a single tiny write. If
+ * Redis is unreachable the cache falls back to files and logs the error,
+ * so a Redis outage slows the site down instead of taking it offline.
  */
 final class Cache
 {
+    private ?CacheStore $store = null;
     private ?int $version = null;
+    private ?string $fallbackReason = null;
 
-    public function __construct(private readonly string $dir)
+    /** @param array{driver?:string,redis?:array<string,mixed>} $config */
+    public function __construct(private readonly string $dir, private readonly array $config = [], private readonly ?\Closure $onError = null)
     {
-        if (!is_dir($this->dir)) {
-            @mkdir($this->dir, 0775, true);
+    }
+
+    public function store(): CacheStore
+    {
+        if ($this->store !== null) {
+            return $this->store;
         }
+        if (($this->config['driver'] ?? 'file') === 'redis') {
+            try {
+                $redis = new RedisStore((array) ($this->config['redis'] ?? []));
+                $redis->client();
+                return $this->store = $redis;
+            } catch (\Throwable $e) {
+                $this->fallbackReason = $e->getMessage();
+                if ($this->onError) {
+                    ($this->onError)($e);
+                }
+            }
+        }
+        return $this->store = new FileStore($this->dir . '/data');
+    }
+
+    public function driver(): string
+    {
+        return $this->store() instanceof RedisStore ? 'redis' : 'file';
+    }
+
+    /** Set when Redis was configured but could not be reached. */
+    public function fallbackReason(): ?string
+    {
+        $this->store();
+        return $this->fallbackReason;
     }
 
     public function get(string $key, mixed $default = null): mixed
     {
-        $file = $this->path($key);
-        if (!is_file($file)) {
+        try {
+            $raw = $this->store()->get($key);
+        } catch (\Throwable) {
             return $default;
         }
-        $raw = @file_get_contents($file);
-        if ($raw === false || strlen($raw) < 10) {
+        if ($raw === null) {
             return $default;
         }
-        $expires = (int) substr($raw, 0, 10);
-        if ($expires !== 0 && $expires < time()) {
-            @unlink($file);
-            return $default;
-        }
-        $value = @unserialize(substr($raw, 10), ['allowed_classes' => false]);
-        return $value === false && substr($raw, 10) !== serialize(false) ? $default : $value;
+        $value = @unserialize($raw, ['allowed_classes' => false]);
+        return $value === false && $raw !== serialize(false) ? $default : $value;
     }
 
     public function set(string $key, mixed $value, int $ttl = 0): void
     {
-        $expires = $ttl > 0 ? time() + $ttl : 0;
-        $this->write($this->path($key), str_pad((string) $expires, 10, '0', STR_PAD_LEFT) . serialize($value));
+        try {
+            $this->store()->set($key, serialize($value), $ttl);
+        } catch (\Throwable) {
+            // A cache write failing must never break the request.
+        }
     }
 
     /**
@@ -66,21 +102,31 @@ final class Cache
 
     public function forget(string $key): void
     {
-        @unlink($this->path($key));
+        try {
+            $this->store()->delete($key);
+        } catch (\Throwable) {
+        }
     }
 
     /** Invalidate every versioned entry (pages, fragments) in O(1). */
     public function flush(): void
     {
-        $this->version = $this->version() + 1;
-        $this->write($this->dir . '/version', (string) $this->version);
+        try {
+            $this->version = $this->store()->increment('__version');
+        } catch (\Throwable) {
+            $this->version = ($this->version ?? 1) + 1;
+        }
     }
 
     public function version(): int
     {
         if ($this->version === null) {
-            $raw = @file_get_contents($this->dir . '/version');
-            $this->version = $raw === false ? 1 : max(1, (int) $raw);
+            try {
+                $raw = $this->store()->get('__version');
+                $this->version = $raw === null ? 1 : max(1, (int) $raw);
+            } catch (\Throwable) {
+                $this->version = 1;
+            }
         }
         return $this->version;
     }
@@ -91,33 +137,30 @@ final class Cache
         return 'v' . $this->version() . ':' . $name;
     }
 
-    /** Delete every cache file (keeps the version counter). */
+    /** Physically delete entries (keeps the version counter). */
     public function clear(): int
     {
-        $count = 0;
-        foreach (glob($this->dir . '/*/*.cache') ?: [] as $file) {
-            if (@unlink($file)) {
-                $count++;
-            }
+        try {
+            $version = $this->version();
+            $count = $this->store()->clear();
+            $this->store()->set('__version', (string) ($version + 1));
+            $this->version = $version + 1;
+            return $count;
+        } catch (\Throwable) {
+            return 0;
         }
-        return $count;
     }
 
-    private function path(string $key): string
+    /** @return array<string, mixed> */
+    public function stats(): array
     {
-        $hash = sha1($key);
-        return $this->dir . '/' . substr($hash, 0, 2) . '/' . $hash . '.cache';
-    }
-
-    private function write(string $file, string $contents): void
-    {
-        $dir = dirname($file);
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0775, true);
+        try {
+            $stats = $this->store()->stats();
+        } catch (\Throwable $e) {
+            $stats = ['driver' => $this->driver(), 'error' => $e->getMessage()];
         }
-        $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
-        if (@file_put_contents($tmp, $contents, LOCK_EX) !== false) {
-            @rename($tmp, $file);
-        }
+        $stats['configured'] = $this->config['driver'] ?? 'file';
+        $stats['fallback_reason'] = $this->fallbackReason;
+        return $stats;
     }
 }

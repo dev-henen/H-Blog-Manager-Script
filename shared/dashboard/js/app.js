@@ -46,7 +46,7 @@ function layout() {
     app.innerHTML = `
         <aside class="sidebar" id="sidebar">
             <a class="logo" href="/dashboard" data-nav>
-                <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M10 23V9h6.2c3.2 0 5.3 1.9 5.3 4.7s-2.1 4.7-5.3 4.7H13.6V23z" fill="var(--bg)"/></svg>
+                <img src="/images/brand/penrook-mark.svg" alt="" width="30" height="30">
                 <span>${esc(boot.site.name)}</span>
             </a>
             <nav class="nav" aria-label="Dashboard">

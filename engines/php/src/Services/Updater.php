@@ -60,6 +60,7 @@ final class Updater
             'available' => $available,
             'installable' => $available && !empty($latest['package_url']),
             'last_result' => $s->get('updates.last_result'),
+            'last_error' => $s->get('updates.last_error'),
             'requirements' => $this->requirements(),
             'backups' => $this->backups(),
         ];
@@ -90,8 +91,10 @@ final class Updater
         try {
             $status = $this->check();
         } catch (\Throwable $e) {
-            $this->app->report($e);
-            return 'check failed';
+            // Record the attempt too, so a failing check waits the normal interval
+            // instead of retrying every minute (GitHub allows 60 anonymous calls/hour).
+            $this->app->settings()->setMany(['updates.last_check' => time(), 'updates.last_error' => $e->getMessage()]);
+            return 'check failed: ' . $e->getMessage();
         }
         if ($this->mode() === 'auto' && $status['installable']) {
             try {
@@ -143,6 +146,7 @@ final class Updater
         $this->app->settings()->setMany([
             'updates.last_check' => time(),
             'updates.latest' => $latest,
+            'updates.last_error' => null,
         ]);
         return $this->status();
     }

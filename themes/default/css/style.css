@@ -7,8 +7,8 @@
     --ink-2: #45423d;
     --muted: #77726a;
     --line: #e8e4dc;
-    --accent: #2f5d50;
-    --accent-soft: #e5efe9;
+    --accent: #3a6ff0;      /* Penrook blue */
+    --accent-soft: #e8efff;
     --radius: 14px;
     --shadow: 0 1px 2px rgb(20 18 14 / .05), 0 8px 24px -12px rgb(20 18 14 / .12);
     --serif: "Iowan Old Style", "Charter", "Source Serif Pro", Georgia, "Times New Roman", serif;
@@ -20,14 +20,14 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --bg: #131312;
-        --surface: #1b1a19;
+        --bg: #0b1020;
+        --surface: #111a2e;
         --ink: #f1eee8;
         --ink-2: #d2cdc3;
         --muted: #9d978c;
-        --line: #2c2a27;
-        --accent: #86c7b1;
-        --accent-soft: #1f2e29;
+        --line: #223052;
+        --accent: #6aa2ff;
+        --accent-soft: #16233f;
         --shadow: 0 1px 2px rgb(0 0 0 / .3);
     }
 }

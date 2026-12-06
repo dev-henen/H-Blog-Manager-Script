@@ -112,7 +112,11 @@ final class Application
 
     public function cache(): Cache
     {
-        return $this->instances[Cache::class] ??= new Cache($this->path('storage/cache'));
+        return $this->instances[Cache::class] ??= new Cache(
+            $this->path('storage/cache'),
+            (array) ($this->config['cache'] ?? []),
+            fn (\Throwable $e) => $this->report(new \RuntimeException('Redis cache unavailable, using files: ' . $e->getMessage(), 0, $e))
+        );
     }
 
     public function session(): Session
