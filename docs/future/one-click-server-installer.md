@@ -8,7 +8,7 @@ This document records the idea and the decisions to make. Nothing here is implem
 A desktop installer for **Windows, macOS and Linux** that turns any computer or server into a live Penrook site in one
 click, for people with no technical knowledge.
 
-Think of it like Docker, but made for this one app: the installer brings everything Penrook needs, configures it, keeps it
+Think of it like Docker (and Docker Desktop), but made for this one app: the installer brings everything Penrook needs, configures it, keeps it
 running, and (optionally) puts it online on the owner's own domain. The owner then only has to buy a domain, connect it, and
 start publishing.
 
@@ -23,7 +23,8 @@ start publishing.
    - **Domain** (optional): connect a domain now or later.
 3. The installer downloads what was chosen, sets everything up, and opens Penrook's web installer (or completes it for them:
    site name and admin account).
-4. The site is running. A small manager app shows its status and lets them start, stop, back up, update and connect a domain.
+4. The site is running. The server management app shows it as a **project**, with start, stop, back up, update and connect a
+   domain. More sites are added the same way: **New project** in the app.
 
 ## Components
 
@@ -77,17 +78,35 @@ Registers Penrook (web server, engine, database, tunnel) as a background service
 - **macOS:** `launchd` agents or daemons.
 - **Linux:** `systemd` units.
 
-### Manager app
+### Server management app (like Docker Desktop, for Penrook)
 
-A small app (system tray or menu bar) for everyday tasks without a terminal:
+A desktop app with a **server management dashboard**, so everything is done without a terminal. Decided (2026-12-07):
+**one machine can host several sites.** Each site is a **project**, and the owner adds more by creating a new project in the
+app.
 
-- Status of each part, start and stop, open the site and the dashboard.
-- Turn start-up launch on or off; change the tunnel; connect a domain.
-- Backups (database and uploads) and restore; updates for Penrook and the bundled runtimes.
-- Logs for troubleshooting.
+**Projects**
+
+- **New project:** the same questions as the first setup (site name, database, engine, going online, domain), each with a
+  recommended answer. Shared parts are reused: a database server that is already running gets a new database and user
+  instead of a second server.
+- Each project has its own folder, configuration, database, uploads, port and (optionally) domain, so projects never see
+  each other's data.
+- **Project list** with status at a glance: running or stopped, address, domain, engine, database, disk usage.
+- Per project: **start, stop, restart**, open the site, open its Penrook dashboard, view **logs**, **back up and restore**,
+  **update**, change the domain or tunnel, turn **start on boot** on or off, and **delete** (with an option to export the
+  data first).
+
+**Server-wide**
+
+- Status and resource use (CPU, memory, disk) of the shared services: web server, PHP and Node runtimes, database servers,
+  tunnel.
+- Install, update or remove database servers and runtimes; see which projects use them.
+- One web server routes each domain to its project; one tunnel can publish several hostnames (Cloudflare Tunnel supports
+  several hostnames per tunnel).
+- Settings: start the app with the computer, update channel, backup location, notifications.
 
 Technology to decide (keep it TypeScript, per the project's rule for new JavaScript): e.g. Tauri with a TypeScript UI, or
-Electron.
+Electron. The dashboard follows Penrook's design rules: plain monochrome, light and dark mode, SVG icons, skeleton loading.
 
 ## Design principles
 
@@ -108,8 +127,8 @@ Electron.
 ## Open questions
 
 - Which database and engine are the recommended defaults?
-- One manager app for all systems, or native installers plus a web-based manager served by Penrook itself?
+- Which technology for the server management app (Tauri or Electron, with a TypeScript UI)?
+- Limits per machine: how many projects, and how to warn when the computer is short on memory or disk?
 - How to update bundled runtimes and databases safely (with backups and rollback)?
 - Code-signing certificates (Windows) and an Apple Developer account (macOS) are needed for trusted installers.
-- Hosting several sites on one machine: in scope or not?
 - Antivirus and firewall prompts on first run: how to explain them to non-technical users.
