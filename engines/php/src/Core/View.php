@@ -48,10 +48,89 @@ final class View
         return $this->active = ($name !== '' && is_dir($this->app->path("themes/$name/templates")) ? $name : 'default');
     }
 
+    /** Templates that keep working in headless mode (sign-in and newsletter links from emails). */
+    private const HEADLESS_ALLOWED = ['login', 'login-reset-password', 'newsletters'];
+
     /** @param array<string, mixed> $context */
     public function render(string $template, array $context = [], int $status = 200): Response
     {
+        // Client rendering (site.render_mode = client): the browser asks for the template
+        // name and its data, then renders the theme's own Twig templates with Twig.js.
+        if ($this->wantsContext()) {
+            return $this->contextResponse($template, $context, $status);
+        }
+        if ($this->app->setting('site.render_mode', 'server') === 'headless' && !in_array($template, self::HEADLESS_ALLOWED, true)) {
+            return $this->headless($status);
+        }
         return Response::html($this->renderTheme($template, $context), $status);
+    }
+
+    /** True when the client router asks for page data instead of HTML. */
+    public function wantsContext(): bool
+    {
+        return $this->app->request()->header('X-Penrook-Render') === 'context';
+    }
+
+    /**
+     * {template, context, status} for the client renderer. The context is what the
+     * template would get on the server (page data + shared site variables).
+     *
+     * @param array<string, mixed> $context
+     */
+    public function contextResponse(string $template, array $context, int $status = 200): Response
+    {
+        $env = $this->themeEnv();
+        return Response::json([
+            'template' => $this->resolve($env, $template),
+            'status' => $status,
+            'context' => $context + $this->shared(),
+        ], $status)->header('Vary', 'X-Penrook-Render')->header('Cache-Control', 'no-cache');
+    }
+
+    /** Headless mode: send visitors to the site's own front end, or explain where the content is. */
+    private function headless(int $status): Response
+    {
+        $frontend = rtrim((string) $this->app->setting('site.frontend_url', ''), '/');
+        $request = $this->app->request();
+        if ($frontend !== '') { // the front end shows its own pages, including 404s
+            $query = $request->query ? '?' . http_build_query($request->query) : '';
+            return Response::redirect($frontend . $request->path . $query, 302);
+        }
+        return Response::html($this->renderCoreString('headless.twig', [
+            'status' => $status,
+            'frontend' => $frontend,
+            'api_enabled' => (bool) $this->app->setting('api.enabled', true),
+        ]), $status === 200 ? 200 : $status)->header('X-Robots-Tag', 'noindex');
+    }
+
+    /**
+     * Every template the active theme can use, keyed by name, for the client
+     * renderer: the default theme's files first, overridden by the theme's own.
+     *
+     * @return array<string, string>
+     */
+    public function themeSources(): array
+    {
+        $out = [];
+        $active = $this->activeTheme();
+        $dirs = [$this->app->path('themes/default/templates')];
+        if ($active !== 'default') {
+            $dirs[] = $this->app->path("themes/$active/templates");
+        }
+        foreach ($dirs as $dir) {
+            if (!is_dir($dir)) {
+                continue;
+            }
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $file) {
+                if ($file->isFile() && $file->getExtension() === 'twig') {
+                    $name = substr(str_replace('\\', '/', $file->getPathname()), strlen(str_replace('\\', '/', $dir)) + 1);
+                    $out[$name] = (string) file_get_contents($file->getPathname());
+                }
+            }
+        }
+        ksort($out);
+        return $out;
     }
 
     /** @param array<string, mixed> $context */

@@ -123,8 +123,16 @@ final class PublicApiController
         } elseif (isset($data['data']) && is_array($data['data']) && array_is_list($data['data'])) {
             $data['data'] = array_map(fn ($p) => is_array($p) ? $fix($p) : $p, $data['data']);
         }
-        return Response::json($data)
-            ->header('Access-Control-Allow-Origin', '*')
-            ->header('Cache-Control', 'public, max-age=60');
+        $response = Response::json($data)->header('Cache-Control', 'public, max-age=60');
+        // api.cors_origins: empty = any site may read the API; otherwise only the listed origins.
+        $allowed = array_filter(array_map('trim', explode(',', (string) $this->app->setting('api.cors_origins', ''))));
+        if ($allowed === []) {
+            return $response->header('Access-Control-Allow-Origin', '*');
+        }
+        $origin = strtolower(rtrim((string) $this->app->request()->header('Origin'), '/'));
+        if ($origin !== '' && in_array($origin, $allowed, true)) {
+            $response->header('Access-Control-Allow-Origin', $origin);
+        }
+        return $response->header('Vary', 'Origin');
     }
 }

@@ -1,0 +1,18 @@
+{% extends '_base.twig' %}
+{% block title %}{{ status == 404 ? 'Not found' : site.name }}{% endblock %}
+{% block brand %}{{ site.name }}{% endblock %}
+{% block content %}
+    {% if status == 404 %}
+        <h1>Not found</h1>
+        <p class="muted">There is nothing at this address.</p>
+    {% else %}
+        <h1>{{ site.name }}</h1>
+        <p class="muted">This site's content is served by its own app.</p>
+    {% endif %}
+    {% if frontend %}
+        <p><a class="btn" href="{{ frontend }}">Go to the site →</a></p>
+    {% endif %}
+    {% if api_enabled %}
+        <p class="muted small">Developers: the content API is at <a href="/api/v1/site"><code>/api/v1</code></a>.</p>
+    {% endif %}
+{% endblock %}

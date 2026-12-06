@@ -24,6 +24,7 @@ final class SettingsController extends AdminController
         'social.links' => 'social',
         'seo.head_code' => 'code', 'seo.footer_code' => 'code', 'seo.noindex' => 'bool',
         'cache.page_ttl' => 'int:0:86400', 'api.enabled' => 'bool',
+        'site.render_mode' => 'enum:server,client,headless', 'site.frontend_url' => 'url', 'api.cors_origins' => 'origins',
         'newsletter.enabled' => 'bool', 'newsletter.batch_size' => 'int:1:500',
         'mail.transport' => 'enum:mail,smtp', 'mail.from_address' => 'email', 'mail.from_name' => 'string:120',
         'mail.smtp_host' => 'string:190', 'mail.smtp_port' => 'int:1:65535', 'mail.smtp_user' => 'string:190',
@@ -223,6 +224,20 @@ final class SettingsController extends AdminController
                     throw new \InvalidArgumentException('Choose one of: ' . implode(', ', $options));
                 }
                 return (string) $value;
+            case 'origins':
+                // Comma/space separated list of https://host[:port] origins; empty = any origin.
+                $out = [];
+                foreach (preg_split('/[\s,]+/', trim((string) $value)) ?: [] as $origin) {
+                    if ($origin === '') {
+                        continue;
+                    }
+                    $origin = rtrim($origin, '/');
+                    if (!preg_match('#^https?://[a-z0-9.-]+(:\d+)?$#i', $origin)) {
+                        throw new \InvalidArgumentException("\"$origin\" is not an origin like https://app.example.com");
+                    }
+                    $out[] = strtolower($origin);
+                }
+                return implode(', ', array_unique($out));
             case 'repo':
                 $value = trim((string) $value);
                 if (!preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $value)) {

@@ -5,10 +5,27 @@ Last updated: 2026-12-06 (site types, AI theme kit, efficiency tools 3a, storage
 
 ## ▶ Where we stopped (start here)
 
-Done and pushed: backlog 1 (site types), 2 (AI theme kit), 3a (image optimisation, cache warm-up, ETag/304, DB optimise,
+Done and pushed (also merged to main 2026-12-07): backlog 1 (site types), 2 (AI theme kit), 3a (image optimisation, cache warm-up, ETag/304, DB optimise,
 cache panel), 3b (cloud storage + CDN delivery), **3.5 (TypeScript for all JS)**.
 
-**Next: 3c (rendering modes: server / client via Twig.js / headless + more installer questions)**, then items 4 onward.
+**3c in progress (rendering modes).** Done (commit "Add page context endpoint, headless mode and API CORS origins"):
+- `View::render()`: request header `X-Penrook-Render: context` → JSON `{template, status, context}` (page data + shared vars);
+  works for every themed page incl. 404/error; page cache keys it separately and stores Content-Type; `Vary: X-Penrook-Render`.
+- `site.render_mode` = server | client | headless. Headless: themed pages redirect to `site.frontend_url` + same path/query
+  (any status), or show core `headless.twig`; login, reset-password and newsletter pages stay themed.
+- `api.cors_origins` (validated list; empty = `*`) applied in PublicApiController. Settings → Advanced has mode (server/headless),
+  front-end URL, CORS origins.
+- `View::themeSources()` (all templates of the active theme incl. default fallbacks) exists but is **not routed yet**.
+Remaining for 3c:
+1. Client renderer (TypeScript, e.g. `shared/client/src/router.ts` + own tsconfig, add to `build:ts`): vendor Twig.js
+   (`npm i -D twig`, copy dist min + LICENSE into `shared/client/vendor/`); route GET `/_penrook/templates` → themeSources() JSON
+   (ETag); route to serve `shared/client/{js,vendor}` (copy AssetController::dashboard rules); in client mode View::finalize injects
+   twig + router scripts. Router: intercept same-origin links/GET search forms (skip /dashboard /login /logout /reset-password /api
+   /uploads /themes /images /rss.xml /feed /sitemap /cron and file extensions), fetch context JSON, render with Twig.js (register every
+   template by name, allowInlineIncludes), swap title/meta/body, re-run body scripts, history + scroll restore, full-page fallback on
+   any error. Twig.js extensions: excerpt, short_number, bytes, asset(), url(), setting() (public keys only), csrf_token().
+   Then add "client" to the Settings → Advanced mode select and test all four themes.
+2. Installer: ask render mode + timezone, language, posts per page, newsletter on/off, cookie notice.
 3c's client-side code must be written in TypeScript in `shared/dashboard/src` or a new `shared/<name>/src` with its own tsconfig.
 
 ### TypeScript workflow (3.5, done 2026-12-07)

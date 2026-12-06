@@ -41,7 +41,8 @@ abstract class SiteController
         if ($ttl <= 0 || $request->method !== 'GET' || isset($request->query['preview_theme']) || $this->app->debug()) {
             return $render();
         }
-        $parts = [];
+        // The client renderer's JSON and the HTML page must not share a cache entry.
+        $parts = $this->app->view()->wantsContext() ? ['__context' => '1'] : [];
         foreach ($params as $p) {
             if (isset($request->query[$p]) && is_scalar($request->query[$p])) {
                 $parts[$p] = (string) $request->query[$p];
@@ -52,15 +53,16 @@ abstract class SiteController
         $hit = $cache->get($key);
         if (is_array($hit) && isset($hit['body'])) {
             $etag = (string) ($hit['etag'] ?? self::etag((string) $hit['body']));
-            return $this->conditional($request, Response::html((string) $hit['body']), $etag)->header('X-Cache', 'HIT');
+            $cachedResponse = new Response((string) $hit['body'], 200, ['Content-Type' => (string) ($hit['type'] ?? 'text/html; charset=UTF-8')]);
+            return $this->conditional($request, $cachedResponse, $etag)->header('X-Cache', 'HIT')->header('Vary', 'X-Penrook-Render');
         }
         $response = $render();
         if ($response->status() !== 200) {
             return $response;
         }
         $etag = self::etag($response->body());
-        $cache->set($key, ['body' => $response->body(), 'etag' => $etag], $ttl);
-        return $this->conditional($request, $response, $etag)->header('X-Cache', 'MISS');
+        $cache->set($key, ['body' => $response->body(), 'etag' => $etag, 'type' => $response->getHeader('Content-Type')], $ttl);
+        return $this->conditional($request, $response, $etag)->header('X-Cache', 'MISS')->header('Vary', 'X-Penrook-Render');
     }
 
     private static function etag(string $body): string

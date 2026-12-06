@@ -98,7 +98,13 @@ const TABS: Record<string, TabDef> = {
     ], extra: 'storage-test' },
     advanced: { label: 'Advanced', fields: [
         ['cache.page_ttl', 'Page cache (seconds)', 'number', 'Public pages are cached as HTML for this long. 0 turns caching off. Saving content clears the cache automatically.'],
+        ['site.render_mode', 'How visitors see the site', 'select', 'Headless: Penrook only manages content and serves it through the API; your own app (React, Vue, Svelte, Next.js…) renders the site. Sign-in and newsletter pages keep working.', {
+            server: 'Penrook renders pages with the active theme',
+            headless: 'Headless: my own front end renders the site',
+        }],
+        ['site.frontend_url', 'Front-end address', 'url', 'Visitors who open a page here are sent to the same path on this address. Leave empty to show a short notice instead.', null, 'site.render_mode=headless'],
         ['api.enabled', 'Public JSON API (/api/v1)', 'bool', 'Read-only access to published content for apps and other front ends.'],
+        ['api.cors_origins', 'Sites allowed to call the API from a browser', 'text', 'Leave empty to allow any site. Otherwise list origins separated by commas, e.g. https://app.example.com, http://localhost:3000.'],
         ['site.maintenance', 'Maintenance mode', 'bool', 'Visitors see a "back soon" page. Logged-in users still see the site.'],
         ['site.maintenance_message', 'Maintenance message', 'text'],
         ['updates.mode', 'Updates', 'select', 'Auto installs new releases by itself; Manual shows them in System; Paused never checks.', { manual: 'Manual: notify me', auto: 'Automatic', paused: 'Paused' }],
