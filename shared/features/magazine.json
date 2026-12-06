@@ -50,7 +50,15 @@
                     "label": "Sponsored content",
                     "type": "bool"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "section"
+                ],
+                "facts": [
+                    "section"
+                ]
+            }
         }
     ]
 }

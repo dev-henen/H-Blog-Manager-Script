@@ -54,7 +54,18 @@
                     "type": "text",
                     "help": "For example \"40% faster checkout\"."
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "industry",
+                    "client"
+                ],
+                "facts": [
+                    "client",
+                    "industry",
+                    "result"
+                ]
+            }
         }
     ]
 }

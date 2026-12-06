@@ -76,7 +76,25 @@
                     "label": "Applications close",
                     "type": "date"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "company",
+                    "location",
+                    "employment_type"
+                ],
+                "facts": [
+                    "company",
+                    "location",
+                    "remote",
+                    "employment_type",
+                    "salary",
+                    "closes_on"
+                ],
+                "buttons": [
+                    "apply_url"
+                ]
+            }
         }
     ]
 }

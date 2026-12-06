@@ -10,10 +10,6 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 1. **Features (3d), remaining:**
    - Adding a feature = `shared/features/<id>.json` + optional `engines/php/src/Services/Features/Builtin/<Name>.php`
      (register in `FeatureManager::BUILTIN`) + Default theme templates + the id in `themes/default/theme.json` `features`.
-   - Dedicated Default-theme templates for the former site-type features (recipes, events, jobs, real-estate, podcast,
-     portfolio, reviews, travel, restaurant-menu, courses, docs, changelog, case-studies, campaigns, magazine, news,
-     newsletter-archive). They use the generic `feature-index.twig` / `feature-item.twig` now. Ideas: events sorted by
-     start date with upcoming/past, recipe card with times, podcast audio player, JSON-LD (Recipe, Event, JobPosting).
    - Metro, Lumen, Journal still use Font Awesome / Bootstrap icon fonts: replace with inline SVG (user rule). Journal's
      hero is a stock photo of a person: replace.
 2. **Dashboard redesign** (user request): plain monochrome, **no borders on cards, no gradients**, icons across the UI,

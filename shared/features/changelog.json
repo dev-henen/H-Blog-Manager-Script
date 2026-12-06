@@ -50,7 +50,20 @@
                     "label": "Download link",
                     "type": "url"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "version",
+                    "release_type"
+                ],
+                "facts": [
+                    "version",
+                    "release_type"
+                ],
+                "buttons": [
+                    "download_url"
+                ]
+            }
         }
     ]
 }

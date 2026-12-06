@@ -49,7 +49,18 @@
                     "label": "Breaking news",
                     "type": "bool"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "dateline"
+                ],
+                "facts": [
+                    "dateline"
+                ],
+                "buttons": [
+                    "source_url"
+                ]
+            }
         }
     ]
 }

@@ -81,6 +81,15 @@ input[type=text], input[type=email], input[type=search], input[type=password], i
 .search.inline { justify-content: center; margin: 24px auto; max-width: 420px; }
 .search.inline input { width: auto; flex: 1; }
 .menu-toggle { display: none; margin-left: auto; }
+.site-nav .more { position: relative; }
+.more-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border: 0; border-radius: 999px; background: none;
+    color: var(--ink-2); font: inherit; font-size: 15px; cursor: pointer; }
+.more-toggle:hover, .more.open .more-toggle { background: var(--accent-soft); color: var(--ink); }
+.more.open .more-toggle .icon { transform: rotate(180deg); }
+.site-nav .more-menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 200px; flex-direction: column;
+    gap: 2px; padding: 8px; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); }
+.more.open .more-menu { display: flex; }
+.site-nav .more-menu a { border-radius: 10px; }
 
 @media (max-width: 860px) {
     .menu-toggle { display: inline-grid; }
@@ -88,6 +97,8 @@ input[type=text], input[type=email], input[type=search], input[type=password], i
                 padding: 16px 20px 22px; background: var(--bg); border-bottom: 1px solid var(--line); }
     .site-nav.open { display: flex; }
     .site-nav ul { flex-direction: column; }
+    .more-toggle { display: none; }
+    .site-nav .more-menu { display: flex; position: static; box-shadow: none; padding: 0; background: none; min-width: 0; }
     .search input { width: 100%; }
 }
 

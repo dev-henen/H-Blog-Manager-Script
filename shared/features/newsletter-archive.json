@@ -33,7 +33,17 @@
                     "label": "Sent on",
                     "type": "date"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "issue",
+                    "sent_on"
+                ],
+                "facts": [
+                    "issue",
+                    "sent_on"
+                ]
+            }
         }
     ]
 }

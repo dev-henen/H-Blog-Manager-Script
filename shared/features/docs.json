@@ -50,7 +50,16 @@
                     "type": "list",
                     "help": "One URL per line."
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "section"
+                ],
+                "facts": [
+                    "section",
+                    "applies_to"
+                ]
+            }
         }
     ]
 }

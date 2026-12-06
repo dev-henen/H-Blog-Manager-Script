@@ -1,30 +1,110 @@
 {#
-  Generic page for one feature item (used when the feature ships no template of its own).
-  Context: collection, feature, item (with content), children (by collection id), parent.
+  Page of one feature item (a recipe, an event, a job…) when the feature has no template of its own.
+  Context: collection (fields, display: facts, buttons, player), feature, item (with content), children, parent.
+  Order: title, key facts, buttons, player, image, lists (e.g. ingredients), long text, content, galleries, other details.
 #}
 {% extends 'base.twig' %}
+{% import 'partials/pf-fields.twig' as fields %}
+{% import 'partials/pf-icons.twig' as pf %}
 
 {% block content %}
+    {% set shown = collection.display.facts|default([])|merge(collection.display.buttons|default([]))|merge(collection.display.player|default([])) %}
     <article class="pf">
         <header class="pf-header">
-            <p class="pf-eyebrow"><a href="{{ collection.route }}">{{ collection.labels.items }}</a></p>
+            <p class="pf-eyebrow"><a href="{{ collection.route }}">{{ collection.labels.items }}</a>{% if parent %} · {% if parent.url %}<a href="{{ parent.url }}">{{ parent.title }}</a>{% else %}{{ parent.title }}{% endif %}{% endif %}</p>
             <h1>{{ item.title }}</h1>
-            {% if parent %}<p class="pf-meta">{% if parent.url %}<a href="{{ parent.url }}">{{ parent.title }}</a>{% else %}{{ parent.title }}{% endif %}</p>{% endif %}
         </header>
-        {% if item.has_image %}<img class="pf-hero" src="{{ item.image }}" alt="">{% endif %}
-        {% include 'partials/item-fields.twig' %}
+
+        {% set facts = [] %}
+        {% for key in collection.display.facts|default([]) %}
+            {% for f in collection.fields %}{% if f.key == key and key in item.fields|keys %}{% set facts = facts|merge([f]) %}{% endif %}{% endfor %}
+        {% endfor %}
+        {% if facts is not empty %}
+            <dl class="pf-facts">
+                {% for f in facts %}<div><dt>{{ f.label }}</dt><dd>{{ fields.value(f, item.fields[f.key]) }}</dd></div>{% endfor %}
+            </dl>
+        {% endif %}
+
+        {% set buttons = [] %}
+        {% for key in collection.display.buttons|default([]) %}
+            {% for f in collection.fields %}{% if f.key == key and key in item.fields|keys %}{% set buttons = buttons|merge([f]) %}{% endif %}{% endfor %}
+        {% endfor %}
+        {% if buttons is not empty %}
+            <p class="pf-actions">
+                {% for f in buttons %}<a class="pf-btn{{ loop.first ? '' : ' pf-btn--ghost' }}" href="{{ item.fields[f.key] }}" target="_blank" rel="noopener">{{ f.label|replace({' link': '', ' URL': ''}) }} {{ pf.icon('external', 16) }}</a>{% endfor %}
+            </p>
+        {% endif %}
+
+        {% for key in collection.display.player|default([]) %}
+            {% if key in item.fields|keys %}
+                {% set src = item.fields[key] %}
+                {% set ext = src|split('.')|last|lower %}
+                {% if ext in ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'wav', 'flac', 'opus'] %}
+                    <audio class="pf-audio pf-section" src="{{ src }}" controls preload="metadata"></audio>
+                {% else %}
+                    <video class="pf-player pf-section" src="{{ src }}" controls preload="metadata" playsinline{% if item.has_image %} poster="{{ item.image }}"{% endif %}></video>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+
+        {% if item.has_image and collection.display.player|default([]) is empty %}<img class="pf-hero pf-section" src="{{ item.image }}" alt="">{% endif %}
+
+        {% for f in collection.fields %}
+            {% if f.type == 'list' and f.key in item.fields|keys and f.key not in shown %}
+                <section class="pf-section">
+                    <h2>{{ f.label }}</h2>
+                    <ul class="pf-list">{% for v in item.fields[f.key] %}<li>{{ v }}</li>{% endfor %}</ul>
+                </section>
+            {% endif %}
+        {% endfor %}
+
+        {% for f in collection.fields %}
+            {% if f.type == 'textarea' and f.key in item.fields|keys and f.key not in shown %}
+                <section class="pf-section">
+                    <h2>{{ f.label }}</h2>
+                    <p class="pf-prose">{{ item.fields[f.key]|nl2br }}</p>
+                </section>
+            {% endif %}
+        {% endfor %}
+
         {% if item.content %}<div class="prose pf-prose pf-section">{{ item.content|raw }}</div>{% endif %}
+
+        {% for f in collection.fields %}
+            {% if f.type == 'gallery' and f.key in item.fields|keys %}
+                <section class="pf-section">
+                    <h2>{{ f.label }}</h2>
+                    <div class="pf-gallery" data-lightbox>
+                        {% for photo in item.fields[f.key] %}<a href="{{ photo }}"><img src="{{ photo }}" alt="{{ f.label }} {{ loop.index }}" loading="lazy" decoding="async"></a>{% endfor %}
+                    </div>
+                </section>
+            {% elseif f.type == 'media' and f.key in item.fields|keys and f.key not in shown %}
+                {% set src = item.fields[f.key] %}
+                {% set ext = src|split('.')|last|lower %}
+                <section class="pf-section">
+                    <h2>{{ f.label }}</h2>
+                    {% if ext in ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'wav', 'flac', 'opus'] %}<audio class="pf-audio" src="{{ src }}" controls preload="metadata"></audio>
+                    {% elseif ext in ['mp4', 'webm', 'mov', 'm4v'] %}<video class="pf-player" src="{{ src }}" controls preload="metadata" playsinline></video>
+                    {% elseif ext in ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg'] %}<img class="pf-hero" src="{{ src }}" alt="{{ f.label }}">
+                    {% else %}<a class="pf-btn pf-btn--ghost" href="{{ src }}" download>{{ pf.icon('download', 16) }} Download</a>{% endif %}
+                </section>
+            {% endif %}
+        {% endfor %}
+
+        {% include 'partials/item-fields.twig' with {skip: shown} %}
+
         {% for key, list in children %}
             {% if list is not empty %}
                 <section class="pf-section">
                     <h2>{{ key|capitalize }}</h2>
-                    <ul>
-                        {% for child in list %}
-                            <li>{% if child.url %}<a href="{{ child.url }}">{{ child.title }}</a>{% else %}{{ child.title }}{% endif %}</li>
-                        {% endfor %}
+                    <ul class="pf-list">
+                        {% for child in list %}<li>{% if child.url %}<a href="{{ child.url }}">{{ child.title }}</a>{% else %}{{ child.title }}{% endif %}</li>{% endfor %}
                     </ul>
                 </section>
             {% endif %}
         {% endfor %}
     </article>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ asset('js/lightbox.js') }}?v={{ app_version }}" defer></script>
 {% endblock %}

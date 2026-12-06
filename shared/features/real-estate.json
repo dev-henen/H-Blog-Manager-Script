@@ -71,7 +71,23 @@
                     "label": "Photos",
                     "type": "gallery"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "price",
+                    "bedrooms",
+                    "bathrooms",
+                    "area"
+                ],
+                "facts": [
+                    "price",
+                    "listing_status",
+                    "bedrooms",
+                    "bathrooms",
+                    "area",
+                    "address"
+                ]
+            }
         }
     ]
 }

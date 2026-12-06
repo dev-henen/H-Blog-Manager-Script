@@ -298,7 +298,11 @@ the home page), and `search.twig` gets `item_results` (matching items, each with
 Shapes:
 
 - `collection`: `id`, `full_id` (e.g. `recipes.recipes`), `labels.item` / `labels.items` (e.g. "Recipe" /
-  "Recipes"), `description`, `route`, `counter` (label of the item counter, e.g. "Downloads", or null), `fields`
+  "Recipes"), `description`, `route`, `counter` (label of the item counter, e.g. "Downloads", or null), `order`
+  (`date` for date-ordered collections such as events: `items` are then the upcoming ones, soonest first, and
+  `past_items` the most recent past ones), `display` (how the feature wants fields presented: `card` keys for list
+  cards, `facts` keys for a strip at the top of the item page, `buttons` url keys shown as buttons, `player` media keys
+  shown as a player), `fields`
   (definitions: `key`, `label`, `type`, `help`, `required`, plus `options` for select, `min`/`max` for number,
   `accept` (`image`, `video`, `audio`, `any`) for media and gallery).
 - `item`: `id`, `title`, `slug`, `url` (null for items without their own page, such as releases), `excerpt`,
@@ -307,11 +311,13 @@ Shapes:
 - Field values by type: `text`, `textarea`, `url`, `select` → string; `number` → number; `bool` → true/false;
   `date` → `YYYY-MM-DD`; `datetime` → `YYYY-MM-DDTHH:MM` in the site's timezone; `media` → a file URL; `list` →
   list of strings; `gallery` → list of image URLs; `relation` → the id of another item. A value is missing when
-  the author left it empty: guard with `{% if item.fields.price is defined %}` or use `|default`.
+  the author left it empty: guard with `{% if item.fields.price is defined %}` or use `|default`. With a key held in a
+  variable, test `{% if key in item.fields|keys %}` (Twig.js treats `item.fields[key] is defined` as true).
 
 Helpers in the Default theme you may include: `partials/item-fields.twig` (a details list built from
 `collection.fields`, with classes `.pf-details`, `dt`, `dd`), `partials/item-card.twig` (a card for grids) and
-`partials/pf-icons.twig`. Its `css/features.css` styles every `pf-` class.
+`partials/pf-icons.twig`, `partials/pf-fields.twig` (macros `value(definition, value)` and `card(collection, item)`).
+Its `feature-index.twig` and `feature-item.twig` show how to use `display`; `css/features.css` styles every `pf-` class.
 
 Add `feature_links` to your main menu. Include templates only for the features you want the theme to style, and list
 them in `theme.json` `features`; anything you leave out uses the Default theme's pages. Never assume a field exists.

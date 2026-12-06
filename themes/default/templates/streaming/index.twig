@@ -1,5 +1,5 @@
 {#
-  Live streaming feature: streams (/live). Context: collection, feature, items (streams), pagination.
+  Live streaming feature: streams (/live). Context: collection, feature, items (live and upcoming, soonest first), past_items, pagination.
 #}
 {% extends 'base.twig' %}
 
@@ -25,5 +25,19 @@
             {% endfor %}
         </div>
         {% include 'partials/pagination.twig' %}
+        {% if past_items|default([]) is not empty %}
+            <h2 class="pf-subhead pf-section">Past streams</h2>
+            <div class="pf-grid">
+                {% for item in past_items %}
+                    <a class="pf-card" href="{{ item.url }}">
+                        <img class="pf-card-media" src="{{ item.image }}" alt="" loading="lazy" decoding="async">
+                        <span class="pf-card-body">
+                            <span class="pf-card-title">{{ item.title }}</span>
+                            {% if item.fields.starts_at is defined %}<span class="pf-muted">{{ item.fields.starts_at|date('M j, Y') }}{% if item.fields.recording_url is defined %} · Replay available{% endif %}</span>{% endif %}
+                        </span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

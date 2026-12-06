@@ -313,6 +313,22 @@ final class FeatureManager
             }
             unset($f);
             $templates = (array) ($c['templates'] ?? []);
+            $keys = array_column($fields, 'type', 'key');
+            // A date or datetime field copied into sort_date (listing by date, upcoming/past).
+            $dateField = isset($c['date_field']) && in_array($keys[$c['date_field']] ?? null, ['date', 'datetime'], true) ? (string) $c['date_field'] : null;
+            // How themes should present fields: card (on list cards), facts (strip on the item page),
+            // buttons (url fields as buttons), player (a media field shown as a player). Unknown keys dropped.
+            $display = [];
+            foreach (['card', 'facts', 'buttons', 'player'] as $part) {
+                $want = array_values(array_filter(array_map('strval', (array) (($c['display'] ?? [])[$part] ?? [])), fn ($k) => isset($keys[$k])));
+                if ($part === 'buttons') {
+                    $want = array_values(array_filter($want, fn ($k) => $keys[$k] === 'url'));
+                }
+                if ($part === 'player') {
+                    $want = array_values(array_filter($want, fn ($k) => $keys[$k] === 'media'));
+                }
+                $display[$part] = $want;
+            }
             $collections[] = [
                 'id' => $cid,
                 'full_id' => $id . '.' . $cid,
@@ -336,7 +352,10 @@ final class FeatureManager
                 'body' => array_key_exists('body', $c) ? (is_string($c['body']) ? $c['body'] : ($c['body'] ? 'Description' : null)) : 'Description',
                 'image' => array_key_exists('image', $c) ? (is_string($c['image']) ? $c['image'] : ($c['image'] ? 'Image' : null)) : 'Image',
                 'counter' => is_string($c['counter'] ?? null) ? $c['counter'] : null,
-                'order' => in_array($c['order'] ?? '', ['newest', 'sort', 'title'], true) ? $c['order'] : 'newest',
+                // newest (publish date), sort (Position), title, or date (date_field: upcoming first, past below).
+                'order' => in_array($c['order'] ?? '', ['newest', 'sort', 'title', 'date'], true) && ($c['order'] !== 'date' || $dateField !== null) ? $c['order'] : 'newest',
+                'date_field' => $dateField,
+                'display' => $display,
                 'per_page' => max(1, min(100, (int) ($c['per_page'] ?? 24))),
                 'parent' => $parent,
                 'fields' => $fields,

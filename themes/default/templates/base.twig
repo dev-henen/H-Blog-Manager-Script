@@ -43,15 +43,25 @@
             {{ icons.icon('menu', 22) }}<span class="sr">Menu</span>
         </button>
         <nav id="site-nav" class="site-nav" aria-label="Main">
+            {# Menu: Home, Featured (blog), features, pages. The first six are shown, the rest go under "More". #}
+            {% set links = [{title: 'Home', url: '/', current: current_path == '/'}] %}
+            {% if site.blog is not defined or site.blog %}{% set links = links|merge([{title: 'Featured', url: '/trends', current: current_path == '/trends'}]) %}{% endif %}
+            {% for f in feature_links|default([]) %}{% set links = links|merge([{title: f.title, url: f.url, current: current_path == f.url or current_path starts with f.url ~ '/'}]) %}{% endfor %}
+            {% for p in menu_pages %}{% set links = links|merge([{title: p.title, url: p.url, current: current_path == p.url}]) %}{% endfor %}
             <ul>
-                <li><a href="/" {% if current_path == '/' %}aria-current="page"{% endif %}>Home</a></li>
-                {% if site.blog is not defined or site.blog %}<li><a href="/trends" {% if current_path == '/trends' %}aria-current="page"{% endif %}>Featured</a></li>{% endif %}
-                {% for f in feature_links|default([]) %}
-                    <li><a href="{{ f.url }}" {% if current_path == f.url or current_path starts with f.url ~ '/' %}aria-current="page"{% endif %}>{{ f.title }}</a></li>
+                {% for l in links|slice(0, links|length > 7 ? 6 : 7) %}
+                    <li><a href="{{ l.url }}" {% if l.current %}aria-current="page"{% endif %}>{{ l.title }}</a></li>
                 {% endfor %}
-                {% for p in menu_pages %}
-                    <li><a href="{{ p.url }}" {% if current_path == p.url %}aria-current="page"{% endif %}>{{ p.title }}</a></li>
-                {% endfor %}
+                {% if links|length > 7 %}
+                    <li class="more">
+                        <button type="button" class="more-toggle" aria-expanded="false" data-more-toggle>More {{ icons.icon('chevron-down', 16) }}</button>
+                        <ul class="more-menu">
+                            {% for l in links|slice(6) %}
+                                <li><a href="{{ l.url }}" {% if l.current %}aria-current="page"{% endif %}>{{ l.title }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                {% endif %}
             </ul>
             <form class="search" action="/search" method="get" role="search">
                 <label class="sr" for="q">Search</label>

@@ -65,7 +65,23 @@
                     "type": "list",
                     "help": "One link per line."
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "course",
+                    "level",
+                    "duration"
+                ],
+                "facts": [
+                    "course",
+                    "lesson",
+                    "level",
+                    "duration"
+                ],
+                "player": [
+                    "video"
+                ]
+            }
         }
     ]
 }

@@ -53,7 +53,21 @@
                     "label": "Volunteer link",
                     "type": "url"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "campaign_goal",
+                    "raised"
+                ],
+                "facts": [
+                    "campaign_goal",
+                    "raised"
+                ],
+                "buttons": [
+                    "donate_url",
+                    "volunteer_url"
+                ]
+            }
         }
     ]
 }

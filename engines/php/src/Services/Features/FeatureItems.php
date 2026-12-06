@@ -52,6 +52,12 @@ final class FeatureItems
             $where[] = 'parent_id = :p';
             $params['p'] = (int) $opts['parent'];
         }
+        // Listing by date: upcoming (from today on, soonest first) or past (most recent first).
+        if (in_array($opts['when'] ?? '', ['upcoming', 'past'], true) && $collection['date_field'] !== null) {
+            $today = $this->localNow()->format('Y-m-d 00:00:00');
+            $where[] = $opts['when'] === 'upcoming' ? '(sort_date IS NULL OR sort_date >= :today)' : 'sort_date < :today';
+            $params['today'] = $today;
+        }
         if (($opts['q'] ?? '') !== '') {
             $where[] = '(title LIKE :q1 OR slug LIKE :q2)';
             $params['q1'] = $params['q2'] = '%' . $opts['q'] . '%';
@@ -62,9 +68,12 @@ final class FeatureItems
         $per = max(1, min(100, (int) ($opts['per_page'] ?? $collection['per_page'])));
         $pages = max(1, (int) ceil($total / $per));
         $page = max(1, min($pages, (int) ($opts['page'] ?? 1)));
-        $order = match ($collection['order']) {
-            'sort' => 'sort_order, id',
-            'title' => 'title, id',
+        $order = match (true) {
+            ($opts['when'] ?? '') === 'upcoming' => 'sort_date IS NULL, sort_date, id',
+            ($opts['when'] ?? '') === 'past' => 'sort_date DESC, id DESC',
+            $collection['order'] === 'date' => 'sort_date DESC, id DESC',
+            $collection['order'] === 'sort' => 'sort_order, id',
+            $collection['order'] === 'title' => 'title, id',
             default => 'COALESCE(published_at, created_at) DESC, id DESC',
         };
         $rows = $db->all(
@@ -185,6 +194,10 @@ final class FeatureItems
             'fields' => $fields === [] ? null : json_encode($fields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'parent_id' => $collection['parent'] !== null ? ($fields[$collection['parent']['key']] ?? null) : null,
             'sort_order' => (int) ($input['sort_order'] ?? ($existing['sort_order'] ?? 0)),
+            // Site-local date of the collection's date_field (events: the start), for listing by date.
+            'sort_date' => $collection['date_field'] !== null && isset($fields[$collection['date_field']])
+                ? str_replace('T', ' ', (string) $fields[$collection['date_field']]) . (strlen((string) $fields[$collection['date_field']]) === 10 ? ' 00:00:00' : ':00')
+                : null,
             'published_at' => $publishedAt,
         ];
         $db = $this->app->db();
@@ -227,7 +240,7 @@ final class FeatureItems
             if ($c['route'] === null) {
                 continue;
             }
-            $list = $this->list($c, ['published' => true, 'per_page' => $perCollection]);
+            $list = $this->list($c, ['published' => true, 'per_page' => $perCollection] + ($c['order'] === 'date' ? ['when' => 'upcoming'] : []));
             if ($list['items'] === []) {
                 continue;
             }
@@ -262,6 +275,16 @@ final class FeatureItems
             $c = $routed[$r['collection']];
             return $this->present($r) + ['collection_labels' => $c['labels']];
         }, $rows);
+    }
+
+    /** Now in the site's time zone (date fields are stored site-local). */
+    private function localNow(): \DateTimeImmutable
+    {
+        try {
+            return new \DateTimeImmutable('now', new \DateTimeZone((string) $this->app->setting('site.timezone', 'UTC')));
+        } catch (\Exception) {
+            return new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        }
     }
 
     /** Count a download, view or play. */

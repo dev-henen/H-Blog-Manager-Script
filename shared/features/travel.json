@@ -63,7 +63,22 @@
                     "label": "Photos",
                     "type": "gallery"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "destination",
+                    "country"
+                ],
+                "facts": [
+                    "destination",
+                    "country",
+                    "best_season",
+                    "budget"
+                ],
+                "buttons": [
+                    "map_url"
+                ]
+            }
         }
     ]
 }

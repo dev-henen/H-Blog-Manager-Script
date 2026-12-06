@@ -58,7 +58,21 @@
                     "label": "Gallery",
                     "type": "gallery"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "client",
+                    "year"
+                ],
+                "facts": [
+                    "client",
+                    "year",
+                    "role"
+                ],
+                "buttons": [
+                    "project_url"
+                ]
+            }
         }
     ]
 }

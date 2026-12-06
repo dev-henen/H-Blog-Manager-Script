@@ -65,7 +65,25 @@
                     "label": "Transcript link",
                     "type": "url"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "episode",
+                    "duration"
+                ],
+                "facts": [
+                    "season",
+                    "episode",
+                    "duration",
+                    "guests"
+                ],
+                "player": [
+                    "audio"
+                ],
+                "buttons": [
+                    "transcript_url"
+                ]
+            }
         }
     ]
 }

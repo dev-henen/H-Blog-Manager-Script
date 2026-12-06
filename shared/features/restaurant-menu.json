@@ -62,7 +62,20 @@
                     "type": "bool",
                     "default": true
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "price",
+                    "course",
+                    "dietary"
+                ],
+                "facts": [
+                    "price",
+                    "course",
+                    "dietary",
+                    "available"
+                ]
+            }
         }
     ]
 }

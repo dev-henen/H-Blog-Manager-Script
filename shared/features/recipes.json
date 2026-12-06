@@ -64,7 +64,21 @@
                     "label": "Calories per serving",
                     "type": "number"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "prep_time",
+                    "cook_time",
+                    "servings"
+                ],
+                "facts": [
+                    "prep_time",
+                    "cook_time",
+                    "servings",
+                    "difficulty",
+                    "calories"
+                ]
+            }
         }
     ]
 }

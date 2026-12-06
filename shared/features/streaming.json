@@ -30,7 +30,7 @@
             },
             "body": "About this stream",
             "image": "Thumbnail",
-            "order": "newest",
+            "order": "date",
             "per_page": 24,
             "fields": [
                 {
@@ -68,7 +68,13 @@
                     "type": "url",
                     "help": "After the stream: a video file or YouTube/Vimeo link to watch it again."
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "starts_at"
+                ]
+            },
+            "date_field": "starts_at"
         }
     ]
 }

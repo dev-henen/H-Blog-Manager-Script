@@ -27,16 +27,20 @@ final class FeatureController extends SiteController
             $items = $this->items();
             $c = $items->collectionOrFail($collectionId);
             $page = max(1, (int) ($request->query['page'] ?? 1));
-            $list = $items->list($c, ['published' => true, 'page' => $page]);
+            $byDate = $c['order'] === 'date';
+            // Date-ordered collections (events): upcoming first; the newest past ones below on page 1.
+            $list = $items->list($c, ['published' => true, 'page' => $page] + ($byDate ? ['when' => 'upcoming'] : []));
             if ($page > 1 && $page > $list['pages']) {
                 throw HttpException::notFound('Page not found');
             }
+            $past = $byDate && $page === 1 ? $items->list($c, ['published' => true, 'when' => 'past', 'per_page' => 12])['items'] : [];
             $title = $c['labels']['items'];
             return $this->render($c['templates']['index'], [
                 'page_title' => $title . ' – ' . $this->app->setting('site.name'),
                 'collection' => $this->collectionContext($c),
                 'feature' => $this->featureContext($c),
                 'items' => array_map(fn ($r) => $items->present($r), $list['items']),
+                'past_items' => array_map(fn ($r) => $items->present($r), $past),
                 'pagination' => Presenter::pagination($list['page'], $list['pages'], $list['total'], (string) $c['route']),
                 'og' => $this->og($title, $c['description'] ?: (string) $this->app->setting('site.description'), null, $c['route']),
             ]);
@@ -80,6 +84,9 @@ final class FeatureController extends SiteController
             'description' => $c['description'],
             'route' => $c['route'],
             'counter' => $c['counter'],
+            'order' => $c['order'],
+            'date_field' => $c['date_field'],
+            'display' => $c['display'],
             'fields' => $c['fields'],
         ];
     }

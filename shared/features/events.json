@@ -25,7 +25,7 @@
             "nav": "Events",
             "body": "Content",
             "image": "Cover image",
-            "order": "newest",
+            "order": "date",
             "per_page": 24,
             "fields": [
                 {
@@ -65,7 +65,25 @@
                     "label": "Online event",
                     "type": "bool"
                 }
-            ]
+            ],
+            "display": {
+                "card": [
+                    "starts_at",
+                    "venue"
+                ],
+                "facts": [
+                    "starts_at",
+                    "ends_at",
+                    "venue",
+                    "address",
+                    "price",
+                    "online"
+                ],
+                "buttons": [
+                    "ticket_url"
+                ]
+            },
+            "date_field": "starts_at"
         }
     ]
 }

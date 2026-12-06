@@ -137,3 +137,15 @@ html.lightbox-open { overflow: hidden; }
 .pf-track-no { color: var(--pf-muted); font-variant-numeric: tabular-nums; }
 .pf-track-play { color: var(--pf-accent); display: grid; }
 @media (max-width: 640px) { .pf-cover { width: 100%; height: auto; aspect-ratio: 1; } .pf-tracks details { padding-left: 12px; } }
+
+/* Generic feature pages (feature-index.twig, feature-item.twig) */
+.pf-subhead { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--pf-muted); margin: 0 0 14px; }
+.pf-card-facts { font-size: 13px; font-weight: 600; color: var(--pf-accent); }
+.pf-grid--past .pf-card { padding: 14px; border-radius: var(--pf-radius); background: var(--pf-soft); }
+.pf-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 8px; }
+.pf-facts > div { padding: 12px 14px; border-radius: 10px; background: var(--pf-soft); }
+.pf-facts dt { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--pf-muted); margin-bottom: 4px; }
+.pf-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pf-list { padding-left: 1.2em; line-height: 1.8; }
+.pf-audio { width: 100%; display: block; }
+.pf-subhead.pf-section { margin-top: 44px; }
