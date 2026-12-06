@@ -105,16 +105,33 @@ app.
   several hostnames per tunnel).
 - Settings: start the app with the computer, update channel, backup location, notifications.
 
-**Technology: .NET, one codebase for Windows, macOS and Linux** (decided 2026-12-07). A native desktop app (compiled .NET,
+**Technology: .NET with Avalonia, plus Rust for heavy work; one codebase for Windows, macOS and Linux** (decided 2026-12-07). A native desktop app (compiled .NET,
 no web view wrapper such as Electron or Tauri), written once in C#:
 
 | Part | Technology | Notes |
 |---|---|---|
 | Core service | .NET Worker Service | Does the real work: projects, downloads, services, tunnels, backups. Runs in the background as the start-up service (Windows service, systemd unit, launchd daemon); the .NET hosting libraries support all three |
-| Desktop app | **Avalonia UI** (recommended) | Cross-platform .NET UI that runs on Windows, macOS and Linux from the same code. Alternative: Uno Platform |
+| Desktop app | **Avalonia UI** | Cross-platform .NET UI that runs on Windows, macOS and Linux from the same code |
+| Heavy tasks | **Rust** | For work that is memory intensive or needs maximum speed (see below) |
 
-Note: **.NET MAUI does not support Linux** (Windows, macOS, iOS, Android only), so it is not an option here; Avalonia and Uno
-are the .NET UI frameworks that cover all three systems.
+Note: **.NET MAUI does not support Linux** (Windows, macOS, iOS, Android only), which is why the app uses Avalonia.
+
+**Where Rust is used.** C# stays the main language; Rust handles the parts where memory use or speed matters most. Likely
+candidates (confirm by measuring before moving anything):
+
+- Downloading runtimes and databases: streaming, resume, checksum and signature checks.
+- Backups and restores: streaming compression and encryption of databases and uploads without loading them into memory.
+- Live resource monitoring and log tailing/search across all projects.
+- Fast file operations on large uploads folders (copying, hashing, size scans).
+
+How .NET and Rust work together:
+
+- **In-process library:** Rust built as a native library with a C interface, called from C# through P/Invoke (bindings can be
+  generated, e.g. with csbindgen). Best for short, frequent calls such as hashing or monitoring.
+- **Helper processes:** small Rust command-line programs started by the core service for long jobs (backups, large downloads),
+  reporting progress over stdout. A crash in a helper cannot take the core service down.
+- Rust code is cross-compiled for each target the app ships for: Windows (x64, ARM64), macOS (Apple silicon, Intel) and Linux
+  (x64, ARM64), and bundled with the matching .NET build.
 
 The app talks to the core service through a local API, so the server keeps running when the app is closed. The app follows
 Penrook's design rules: plain monochrome, light and dark mode, SVG icons, skeleton loading while data loads.
@@ -138,8 +155,8 @@ Penrook's design rules: plain monochrome, light and dark mode, SVG icons, skelet
 ## Open questions
 
 - Which database and engine are the recommended defaults?
-- Avalonia or Uno Platform for the desktop app (Avalonia recommended), and whether the app talks to the core service over a
-  local HTTP API or a named pipe / Unix socket?
+- Whether the app talks to the core service over a local HTTP API or a named pipe / Unix socket?
+- Which tasks actually move to Rust (decide by profiling the .NET version first)?
 - Limits per machine: how many projects, and how to warn when the computer is short on memory or disk?
 - How to update bundled runtimes and databases safely (with backups and rollback)?
 - Code-signing certificates (Windows) and an Apple Developer account (macOS) are needed for trusted installers.

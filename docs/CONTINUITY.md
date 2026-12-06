@@ -235,7 +235,7 @@ docker/compose.test.yml   PostgreSQL 16 :55432, MariaDB 11 :53306, Redis 7 :5637
 10. Known gaps: `Request::isSameOrigin()` requires Origin/Referer on public POSTs (fine for browsers, note in docs);
     two images referenced by a 1.x sample post never existed in the repo (not a regression).
 
-11. **Later, after everything else:** one-click server installer for Windows, macOS and Linux (several sites per machine as projects, server management app like Docker Desktop, bundled PHP and Node,
+11. **Later, after everything else:** one-click server installer for Windows, macOS and Linux (several sites per machine as projects, server management app like Docker Desktop (.NET + Avalonia, Rust for heavy tasks), bundled PHP and Node,
     database downloaded during setup, Cloudflare Tunnel / ngrok, start-up service, manager app, custom domain). Plan and open
     questions: `docs/future/one-click-server-installer.md` (user request 2026-12-07).
 
