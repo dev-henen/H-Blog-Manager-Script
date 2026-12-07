@@ -74,6 +74,15 @@ req POST /pages/design/render "{\"layout\":\"theme\",\"design\":$DESIGN}"; check
 c=$(curl -s -b $J -o /dev/null -w "%{http_code}" "$B/preview/page/$DID"); check "page preview (signed in)" 200 "$c"
 c=$(curl -s -o /dev/null -w "%{http_code}" "$B/preview/page/$DID"); check "page preview needs login" 302 "$c"
 req DELETE "/pages/$DID"; check "delete designed page" 200 "$CODE" "$BODY"
+# Design library: reusable sections and layouts.
+req POST /design/library "{\"kind\":\"section\",\"name\":\"API Hero\",\"design\":$DESIGN}"; check "save a section" 201 "$CODE" "$BODY"
+LID=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo $d["item"]["id"] ?? "";')
+req GET "/design/library?kind=section"
+echo "$BODY" | php -r '$i=json_decode(stream_get_contents(STDIN),true)["items"]; exit(count(array_filter($i, fn ($x) => $x["name"] === "API Hero" && $x["design"]["root"]["id"] === "root")) === 1 ? 0 : 1);' \
+  && check "library lists it" ok ok || check "library lists it" ok no "$(echo "$BODY" | head -c 200)"
+req PUT "/design/library/$LID" "{\"name\":\"API Hero 2\",\"design\":$DESIGN}"; check "update a section" 200 "$CODE" "$BODY"
+req POST /design/library "{\"kind\":\"widget\",\"name\":\"x\",\"design\":$DESIGN}"; check "unknown kind refused" 422 "$CODE" "$BODY"
+req DELETE "/design/library/$LID"; check "delete a section" 200 "$CODE" "$BODY"
 
 IMG=$(cygpath -m "$(mktemp -u).png"); printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\xff\xff?\x00\x05\xfe\x02\xfe\xa7V\x81\x1c\x00\x00\x00\x00IEND\xaeB`\x82' > "$IMG"
 out=$(curl -s -b $J -c $J "${H[@]}" -H "X-CSRF-Token: $CSRF" -F "files[]=@$IMG;type=image/png" -w "\n%{http_code}" "$B/dashboard/api/media"); code=$(echo "$out" | tail -1)

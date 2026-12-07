@@ -735,6 +735,36 @@
         },
         {
             "method": "GET",
+            "path": "/dashboard/api/design/library",
+            "access": "session+csrf",
+            "handler": "DesignController@index"
+        },
+        {
+            "method": "POST",
+            "path": "/dashboard/api/design/library",
+            "access": "session+csrf",
+            "handler": "DesignController@store"
+        },
+        {
+            "method": "GET",
+            "path": "/dashboard/api/design/library/{id:\\d+}",
+            "access": "session+csrf",
+            "handler": "DesignController@show"
+        },
+        {
+            "method": "PUT",
+            "path": "/dashboard/api/design/library/{id:\\d+}",
+            "access": "session+csrf",
+            "handler": "DesignController@update"
+        },
+        {
+            "method": "DELETE",
+            "path": "/dashboard/api/design/library/{id:\\d+}",
+            "access": "session+csrf",
+            "handler": "DesignController@destroy"
+        },
+        {
+            "method": "GET",
             "path": "/dashboard/api/pages/{id:\\d+}",
             "access": "session+csrf",
             "handler": "PagesController@show"
