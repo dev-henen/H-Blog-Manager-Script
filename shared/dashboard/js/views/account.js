@@ -1,9 +1,8 @@
 /* My account: profile, password, email change (with code), signed-in devices. */
 import { api, html, esc, toast, showError, timeAgo, fmtDate, formData, boot, $, field, target, skeleton } from '../ui.js';
 import { icon } from '../icons.js';
-import { setHeader } from '../app.js';
-export async function render(root) {
-    setHeader('My account');
+export async function render(root, { host }) {
+    host.setHeader('My account');
     const u = boot.user;
     root.innerHTML = `
         <div class="cols-2">

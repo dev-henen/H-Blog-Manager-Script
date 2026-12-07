@@ -1,7 +1,6 @@
 /* Subscribers: list, add/import, export CSV, compose newsletter, mail queue. */
 import { api, html, raw, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can, $, target, skeleton } from '../ui.js';
-import type { PageMeta } from '../ui.js';
-import { setHeader } from '../app.js';
+import type { PageMeta, ViewContext } from '../ui.js';
 import { icon } from '../icons.js';
 import { createEditor } from '../editor.js';
 import type { Editor } from '../editor.js';
@@ -14,8 +13,8 @@ interface SubscribersResponse extends PageMeta {
 }
 type Msg = { message: string };
 
-export async function render(root: HTMLElement): Promise<void> {
-    setHeader('Subscribers', `${can('send_newsletter') ? `<button class="btn" data-compose>${icon('mail', 16)} Send newsletter</button>` : ''}`);
+export async function render(root: HTMLElement, { host }: ViewContext): Promise<void> {
+    host.setHeader('Subscribers', `${can('send_newsletter') ? `<button class="btn" data-compose>${icon('mail', 16)} Send newsletter</button>` : ''}`);
     const state = { q: '', status: 'active', page: 1 };
     root.innerHTML = `
         <div class="stats small" data-counts></div>
@@ -85,7 +84,7 @@ export async function render(root: HTMLElement): Promise<void> {
             try { const r = await api<Msg>('/newsletter/queue/retry', { method: 'POST' }); toast(r.message); load(); } catch (err) { showError(err); }
         }
     });
-    document.querySelector('[data-compose]')?.addEventListener('click', compose);
+    host.actions.querySelector('[data-compose]')?.addEventListener('click', compose);
     load();
 
     async function compose(): Promise<void> {

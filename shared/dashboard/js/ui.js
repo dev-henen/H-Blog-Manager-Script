@@ -221,6 +221,29 @@ export function bytes(n) {
     const i = Math.min(u.length - 1, Math.floor(Math.log(v) / Math.log(1024)));
     return (v / 1024 ** i).toFixed(i ? 1 : 0) + ' ' + u[i];
 }
+/** A prefix for element ids that stays unique when the same view is open in several places. */
+let uidCounter = 0;
+export function uid(prefix = 'v') { return `${prefix}${++uidCounter}-`; }
+/* ---- Event bus: an editor tells open lists that something changed ---------- */
+const bus = new EventTarget();
+/** Announce a change, e.g. emit('changed:pages') after saving a page. */
+export function emit(type, detail) { bus.dispatchEvent(new CustomEvent(type, { detail })); }
+/** Listen for emit(type); returns a function that stops listening (call it in the view's cleanup). */
+export function on(type, fn) {
+    const handler = (e) => fn(e.detail);
+    bus.addEventListener(type, handler);
+    return () => bus.removeEventListener(type, handler);
+}
+/** Copy text to the clipboard and say so. */
+export async function copyText(text, what = 'Link') {
+    try {
+        await navigator.clipboard.writeText(text);
+        toast(`${what} copied`);
+    }
+    catch {
+        toast('Could not copy', 'error');
+    }
+}
 export function debounce(fn, ms = 300) {
     let t;
     return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };

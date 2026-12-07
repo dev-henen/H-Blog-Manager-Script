@@ -1,6 +1,6 @@
 /* Appearance: themes (preview, activate, install .penrook/.zip, export, AI builder) and plugins. */
 import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, download, boot, can, $, target, ApiError, skeleton } from '../ui.js';
-import { setHeader } from '../app.js';
+import type { ViewContext } from '../ui.js';
 import { icon } from '../icons.js';
 import { mountMenus } from './menus-panel.js';
 
@@ -17,8 +17,8 @@ interface Plugin {
 }
 interface InstallResult { message: string; warnings?: string[] }
 
-export async function render(root: HTMLElement): Promise<void> {
-    setHeader('Appearance', `<label class="btn ghost">${icon('upload', 16)} Install theme<input type="file" accept=".penrook,.zip" hidden data-upload></label>`);
+export async function render(root: HTMLElement, { host }: ViewContext): Promise<void> {
+    host.setHeader('Appearance', `<label class="btn ghost">${icon('upload', 16)} Install theme<input type="file" accept=".penrook,.zip" hidden data-upload></label>`);
     root.innerHTML = `
         <section class="panel ai-box">
             <div>
@@ -83,7 +83,7 @@ export async function render(root: HTMLElement): Promise<void> {
         }).then((v) => { if (v === 'copy') navigator.clipboard.writeText(list).then(() => toast('Copied. Paste them back to your AI to fix.')); });
     }
 
-    const uploadInput = $<HTMLInputElement>(document, '[data-upload]');
+    const uploadInput = $<HTMLInputElement>(host.actions, '[data-upload]');
     uploadInput.addEventListener('change', async () => {
         const file = uploadInput.files?.[0];
         uploadInput.value = '';

@@ -7,6 +7,22 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
+0. **Desktop-style dashboard (asked 2026-12-07, in progress).** The user wants the dashboard to feel like a desktop
+   app / full management system:
+   - content fills any screen width (no max-width; views adapt with container queries to whatever holds them);
+   - sidebar: thin scrollbar shown only on hover, resizable by dragging its edge, collapsible to icons;
+   - **workspace**: views run in hosts (`src/workspace.ts`): **tabs** (several open, drag to reorder, persisted),
+     a right **side drawer** (resizable) for editing and actions, and floating **windows** (drag, resize, minimise
+     to a window bar, maximise). Views get `ctx.host` (setHeader / navigate / setLeaveGuard / done) instead of the
+     old globals;
+   - pages, posts and feature items open for editing in the drawer from an Edit button or the title (not a new page);
+     lists refresh through an event bus (`emit` / `on` in ui.ts);
+   - **right-click menus** (`src/contextmenu.ts`) everywhere: rows (edit, open in tab/window/drawer, view, copy link,
+     delete…), links, tabs (close, close others, move to window), sidebar items, background; native menu kept in
+     inputs, text selections and with Shift;
+   - resizable sections (splitters: sidebar, drawer, editor side column, Markdown write/preview);
+   - command palette (Ctrl+K).
+   Remove this item when done; keep the dashboard design rules (monochrome, SVG icons, skeletons).
 1. **First release:** tag v2.0.0 (date the CHANGELOG entry first), then check that the release workflow attached
    `penrook-2.0.0.zip` and `penrook-install.php`, and test the one-file installer's real GitHub download.
 2. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of

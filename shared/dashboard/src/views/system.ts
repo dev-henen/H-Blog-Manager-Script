@@ -32,12 +32,11 @@ interface CacheStatus {
 }
 
 type Tab = 'updates' | 'health' | 'cache' | 'tools' | 'activity';
-import { setHeader } from '../app.js';
 
 const TABS: Record<Tab, string> = { updates: 'Updates', health: 'Health', cache: 'Cache', tools: 'Tools & backups', activity: 'Activity log' };
 
-export async function render(root: HTMLElement, { params }: ViewContext): Promise<void> {
-    setHeader('System');
+export async function render(root: HTMLElement, { params, host }: ViewContext): Promise<void> {
+    host.setHeader('System');
     const tab: Tab = params[0] in TABS ? params[0] as Tab : 'updates';
     root.innerHTML = `<nav class="tabs">${Object.entries(TABS).map(([k, l]) => `<a href="/dashboard/system/${k}" data-nav class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav><div data-body>${skeleton('rows', 5)}</div>`;
     const body = $(root, '[data-body]');

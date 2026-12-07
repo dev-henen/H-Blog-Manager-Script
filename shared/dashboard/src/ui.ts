@@ -84,12 +84,36 @@ export interface PageMeta {
     per_page?: number;
 }
 
-/** What the router passes to a view module's render(). */
+/** Returns false to block leaving a view; `silent` is true for beforeunload (no confirm() allowed). */
+export type LeaveGuard = (silent?: boolean) => boolean;
+
+/**
+ * Where a view runs: a tab, the side drawer or a floating window (workspace.ts).
+ * Views talk to their host instead of the page, so several can be open at once.
+ */
+export interface ViewHost {
+    readonly kind: 'tab' | 'drawer' | 'window';
+    /** The current dashboard URL shown in this host. */
+    readonly url: string;
+    /** The element holding the header buttons passed to setHeader(). */
+    readonly actions: HTMLElement;
+    /** Title and header buttons of this view. */
+    setHeader(title: string, actionsHtml?: string): void;
+    /** Show another dashboard URL in this host (asks first when the view has unsaved changes). */
+    navigate(url: string, opts?: { replace?: boolean }): void;
+    /** Views with unsaved changes block leaving (navigating or closing). */
+    setLeaveGuard(fn: LeaveGuard | null): void;
+    /** After deleting what the view showed: a tab goes to `fallback`, a drawer or window closes. */
+    done(fallback: string): void;
+}
+
+/** What the workspace passes to a view module's render(). */
 export interface ViewContext {
     /** The section path, e.g. "posts" or "f/downloads". */
     section?: string;
     params: string[];
     query: URLSearchParams;
+    host: ViewHost;
 }
 /** Returned by render() to clean up when the user leaves the view. */
 export type Cleanup = () => void;
@@ -313,6 +337,26 @@ export function bytes(n: unknown): string {
     const u = ['B', 'KB', 'MB', 'GB', 'TB'];
     const i = Math.min(u.length - 1, Math.floor(Math.log(v) / Math.log(1024)));
     return (v / 1024 ** i).toFixed(i ? 1 : 0) + ' ' + u[i];
+}
+
+/** A prefix for element ids that stays unique when the same view is open in several places. */
+let uidCounter = 0;
+export function uid(prefix = 'v'): string { return `${prefix}${++uidCounter}-`; }
+
+/* ---- Event bus: an editor tells open lists that something changed ---------- */
+const bus = new EventTarget();
+/** Announce a change, e.g. emit('changed:pages') after saving a page. */
+export function emit(type: string, detail?: unknown): void { bus.dispatchEvent(new CustomEvent(type, { detail })); }
+/** Listen for emit(type); returns a function that stops listening (call it in the view's cleanup). */
+export function on(type: string, fn: (detail: unknown) => void): () => void {
+    const handler = (e: Event): void => fn((e as CustomEvent).detail);
+    bus.addEventListener(type, handler);
+    return () => bus.removeEventListener(type, handler);
+}
+
+/** Copy text to the clipboard and say so. */
+export async function copyText(text: string, what = 'Link'): Promise<void> {
+    try { await navigator.clipboard.writeText(text); toast(`${what} copied`); } catch { toast('Could not copy', 'error'); }
 }
 
 export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms = 300): (...args: A) => void {

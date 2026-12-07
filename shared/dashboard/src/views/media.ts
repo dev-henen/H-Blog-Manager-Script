@@ -1,9 +1,8 @@
 /* Media library: grid, filters, drag-and-drop upload with progress, details, picker. */
 import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, bytes, fmtDate, debounce, pager, can, $, target, skeleton } from '../ui.js';
-import type { MediaItem, PageMeta } from '../ui.js';
+import type { MediaItem, PageMeta, ViewContext } from '../ui.js';
 
 type MediaType = '' | 'image' | 'video' | 'audio' | 'file';
-import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
 
 function tile(m: MediaItem, selectable = false): string {
@@ -162,8 +161,8 @@ export function pickMedia({ type = '' }: { type?: MediaType } = {}): Promise<Med
     });
 }
 
-export async function render(root: HTMLElement): Promise<void> {
-    setHeader('Media');
+export async function render(root: HTMLElement, { host }: ViewContext): Promise<void> {
+    host.setHeader('Media');
     root.innerHTML = '<div class="panel" data-lib></div>';
     mountLibrary($(root, '[data-lib]'));
     if (!can('manage_media')) toast('You can delete only the files you uploaded.', 'info');

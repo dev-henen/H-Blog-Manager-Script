@@ -69,7 +69,7 @@ try {
     for (const p of PAGES) {
         await page.goto(`${BASE}/${p}`, { waitUntil: 'networkidle0' });
         await new Promise((r) => setTimeout(r, 700));
-        const title = await page.$eval('#page-title', (el) => el.textContent).catch(() => '(no title)');
+        const title = await page.$eval('.tab-panels > .host:not([hidden]) .host-title', (el) => el.textContent).catch(() => '(no title)');
         const errorBox = await page.$('.empty.error');
         if (errorBox) problems.push(`[view error] ${p} :: ${await page.evaluate((el) => el.textContent, errorBox)}`);
         await page.screenshot({ path: join(OUT, `${SCHEME}-${p.replace(/[^a-z0-9-]+/gi, '_')}.png`) });

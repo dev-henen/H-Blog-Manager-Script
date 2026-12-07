@@ -1,20 +1,21 @@
 /* Posts: list (search, filters, bulk actions) and the editor (/dashboard/posts/new, /dashboard/posts/:id). */
-import { api, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, short, debounce, pager, can, statusBadge, boot, $, field, target, skeleton } from '../ui.js';
-import { setHeader, navigate, setLeaveGuard } from '../app.js';
+import { api, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, short, debounce, pager, can, statusBadge, boot, $, field, target, skeleton, emit, on, copyText, uid } from '../ui.js';
 import { icon } from '../icons.js';
-import { createEditor } from '../editor.js';
+import { createEditor, sideSplitter } from '../editor.js';
+import { contextMenu, showMenu } from '../contextmenu.js';
+import { openUrl } from '../workspace.js';
 import { pickMedia } from './media.js';
-export async function render(root, { params, query }) {
+export async function render(root, { params, query, host }) {
     if (params[0] === 'new')
-        return editor(root, null);
+        return editor(root, host, null);
     if (params[0] && /^\d+$/.test(params[0]))
-        return editor(root, Number(params[0]));
-    return list(root, query);
+        return editor(root, host, Number(params[0]));
+    return list(root, host, query);
 }
 const L = { post: 'Post', posts: 'Posts' };
 /* ---------------- List ---------------- */
-async function list(root, query) {
-    setHeader(L.posts, `<a class="btn" href="/dashboard/posts/new" data-nav>${icon('plus', 16)} New ${esc(L.post.toLowerCase())}</a>`);
+async function list(root, host, query) {
+    host.setHeader(L.posts, `<a class="btn" href="/dashboard/posts/new" data-open="drawer">${icon('plus', 16)} New ${esc(L.post.toLowerCase())}</a>`);
     const state = { q: query.get('q') || '', status: query.get('status') || '', tag: query.get('tag') || '', featured: query.get('featured') || '', order: 'newest', page: 1 };
     root.innerHTML = `
         <div class="panel">
@@ -46,6 +47,7 @@ async function list(root, query) {
     const bulkbar = $(root, '.bulkbar');
     const selectAll = $(root, '[data-all]');
     const selected = new Set();
+    let current = [];
     function syncBulk() {
         bulkbar.hidden = selected.size === 0;
         $(root, '[data-selected]').textContent = `${selected.size} selected`;
@@ -57,7 +59,8 @@ async function list(root, query) {
         selectAll.checked = false;
         try {
             const res = await api('/posts', { query: { ...state, per_page: 25 } });
-            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No ${esc(L.posts.toLowerCase())} found. <a href="/dashboard/posts/new" data-nav>Add one</a>.</div></td></tr>`;
+            current = res.items;
+            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No ${esc(L.posts.toLowerCase())} found. <a href="/dashboard/posts/new" data-open="drawer">Add one</a>.</div></td></tr>`;
             $(root, '[data-pager]').replaceChildren(pager(res, (p) => { state.page = p; load(); }));
         }
         catch (err) {
@@ -70,7 +73,7 @@ async function list(root, query) {
             <td class="check">${p.can_edit ? html `<input type="checkbox" data-select="${p.id}" aria-label="Select">` : ''}</td>
             <td class="title-cell">
                 ${p.image ? html `<img class="thumb" src="${p.image}" alt="" loading="lazy">` : html `<span class="thumb empty-thumb"></span>`}
-                <div><a href="/dashboard/posts/${p.id}" data-nav class="strong">${p.title || 'Untitled'}</a>
+                <div><a href="/dashboard/posts/${p.id}" data-open="drawer" class="strong">${p.title || 'Untitled'}</a>
                 <small class="muted">${p.author || '—'}${p.featured ? html ` · ${raw(icon('star-filled', 12))} featured` : ''}</small></div>
             </td>
             <td>${statusBadge(p.status)}</td>
@@ -78,8 +81,10 @@ async function list(root, query) {
             <td class="num hide-sm">${short(p.views)}</td>
             <td class="hide-sm nowrap">${date}</td>
             <td class="actions">
+                ${p.can_edit ? html `<a class="btn ghost small" href="/dashboard/posts/${p.id}" data-open="drawer">${raw(icon('pen', 15))}<span class="lbl">Edit</span></a>` : ''}
                 <a class="icon-btn" href="${p.status === 'published' ? '/read/' + p.slug : '/preview/' + p.id}" target="_blank" rel="noopener" title="View" aria-label="View">${raw(icon('external', 16))}</a>
                 ${can('edit_others_posts') ? html `<button class="icon-btn" data-feature="${p.id}" title="${p.featured ? 'Unfeature' : 'Feature'}" aria-label="${p.featured ? 'Unfeature' : 'Feature'}">${raw(icon(p.featured ? 'star-filled' : 'star', 16))}</button>` : ''}
+                <button type="button" class="icon-btn" data-more title="More actions" aria-label="More actions">${raw(icon('more', 16))}</button>
             </td></tr>`.value;
     }
     $(root, '.seg').addEventListener('click', (e) => {
@@ -122,6 +127,13 @@ async function list(root, query) {
         syncBulk();
     });
     rows.addEventListener('click', async (e) => {
+        const more = target(e).closest('[data-more]');
+        const moreRow = more?.closest('tr[data-id]');
+        if (more && moreRow) {
+            const r = more.getBoundingClientRect();
+            showMenu(r.right - 220, r.bottom + 4, menuFor(moreRow));
+            return;
+        }
         const f = target(e).closest('[data-feature]');
         if (!f)
             return;
@@ -150,11 +162,53 @@ async function list(root, query) {
             showError(err);
         }
     });
+    async function act(action, p) {
+        if (action === 'delete' && !(await confirmDialog(`Delete "${p.title}"? This cannot be undone.`, { confirm: 'Delete', danger: true })))
+            return;
+        try {
+            const r = await api('/posts/bulk', { method: 'POST', body: { action, ids: [p.id] } });
+            toast(r.message);
+            emit('changed:posts');
+        }
+        catch (err) {
+            showError(err);
+        }
+    }
+    function menuFor(tr) {
+        const p = current.find((x) => x.id === Number(tr.dataset.id));
+        if (!p)
+            return [];
+        const url = `/dashboard/posts/${p.id}`;
+        const site = new URL(p.status === 'published' ? `/read/${p.slug}` : `/preview/${p.id}`, location.origin).href;
+        const items = [];
+        if (p.can_edit)
+            items.push({ label: 'Edit', icon: 'pen', action: () => openUrl(url, 'drawer') }, { label: 'Edit in new tab', icon: 'tab', action: () => openUrl(url, 'tab') }, { label: 'Edit in window', icon: 'window', action: () => openUrl(url, 'window') }, 'sep');
+        items.push({ label: p.status === 'published' ? 'View on site' : 'Preview', icon: 'external', action: () => { window.open(site, '_blank', 'noopener'); } }, { label: 'Copy link', icon: 'copy', action: () => copyText(site) });
+        if (p.can_edit) {
+            items.push('sep');
+            if (p.status !== 'published')
+                items.push({ label: 'Publish now', icon: 'check', action: () => act('publish', p) });
+            if (p.status !== 'draft')
+                items.push({ label: 'Move to drafts', icon: 'clock', action: () => act('draft', p) });
+            if (can('edit_others_posts'))
+                items.push({ label: p.featured ? 'Unfeature' : 'Feature', icon: p.featured ? 'star' : 'star-filled', action: () => act(p.featured ? 'unfeature' : 'feature', p) });
+            items.push('sep', { label: 'Delete post', icon: 'trash', danger: true, action: () => act('delete', p) });
+        }
+        return items;
+    }
+    const offMenu = contextMenu(rows, 'tr[data-id]', menuFor);
+    rows.addEventListener('dblclick', (e) => {
+        const tr = target(e).closest('tr[data-id]');
+        if (tr && !target(e).closest('a, button, input'))
+            openUrl(`/dashboard/posts/${tr.dataset.id}`, 'drawer');
+    });
+    const off = on('changed:posts', load);
     load();
+    return () => { off(); offMenu(); };
 }
 /* ---------------- Editor ---------------- */
-async function editor(root, id) {
-    setHeader(id ? 'Edit post' : 'New post');
+async function editor(root, host, id) {
+    host.setHeader(id ? 'Edit post' : 'New post');
     let post = { title: '', slug: '', editor_content: '', excerpt: '', image: '', status: 'draft', tags: [], meta_description: '', featured: false, notify_subscribers: false, published_at_local: '' };
     if (id) {
         root.innerHTML = skeleton('form', 6);
@@ -166,7 +220,9 @@ async function editor(root, id) {
             root.innerHTML = '<div class="empty">Post not found.</div>';
             return;
         }
+        host.setHeader(post.title || 'Edit post');
     }
+    const u = uid('post');
     const draftKey = `penrook-draft-${id || 'new'}`;
     let dirty = false;
     root.innerHTML = `
@@ -175,15 +231,16 @@ async function editor(root, id) {
                 <div class="field"><input name="title" class="title-input" placeholder="Post title" maxlength="255" value="${esc(post.title)}" aria-label="Title" autocomplete="off"></div>
                 <div class="field" data-editor></div>
             </div>
+            <div class="split-handle" data-split aria-label="Resize settings column"></div>
             <aside class="post-side">
                 <section class="panel">
                     <h3>Publish</h3>
-                    <div class="field"><label for="status">Status</label>
-                        <select id="status" name="status">
+                    <div class="field"><label for="${u}status">Status</label>
+                        <select id="${u}status" name="status">
                             <option value="draft">Draft</option><option value="published">Published</option><option value="scheduled">Scheduled</option>
                         </select></div>
-                    <div class="field" data-when><label for="published_at">Publish date <small>(${esc(boot.site.timezone)})</small></label>
-                        <input id="published_at" name="published_at" type="datetime-local" value="${esc(post.published_at_local || '')}"></div>
+                    <div class="field" data-when><label for="${u}published_at">Publish date <small>(${esc(boot.site.timezone)})</small></label>
+                        <input id="${u}published_at" name="published_at" type="datetime-local" value="${esc(post.published_at_local || '')}"></div>
                     <label class="check-row"><input type="checkbox" name="notify_subscribers" ${post.notify_subscribers ? 'checked' : ''} ${post.notified_at ? 'disabled' : ''}>
                         ${post.notified_at ? 'Subscribers were emailed' : 'Email subscribers when published'}</label>
                     ${can('edit_others_posts') ? `<label class="check-row"><input type="checkbox" name="featured" ${post.featured ? 'checked' : ''}> Featured post</label>` : ''}
@@ -205,9 +262,9 @@ async function editor(root, id) {
                 </section>
                 <section class="panel">
                     <h3>SEO &amp; summary</h3>
-                    <div class="field"><label for="slug">URL</label><div class="prefixed"><span>/read/</span><input id="slug" name="slug" value="${esc(post.slug)}" placeholder="auto from title"></div></div>
-                    <div class="field"><label for="excerpt">Excerpt <small>(shown on cards)</small></label><textarea id="excerpt" name="excerpt" rows="3" maxlength="1000">${esc(post.excerpt || '')}</textarea></div>
-                    <div class="field"><label for="meta">Meta description <small data-meta-count></small></label><textarea id="meta" name="meta_description" rows="3" maxlength="320">${esc(post.meta_description || '')}</textarea></div>
+                    <div class="field"><label for="${u}slug">URL</label><div class="prefixed"><span>/read/</span><input id="${u}slug" name="slug" value="${esc(post.slug)}" placeholder="auto from title"></div></div>
+                    <div class="field"><label for="${u}excerpt">Excerpt <small>(shown on cards)</small></label><textarea id="${u}excerpt" name="excerpt" rows="3" maxlength="1000">${esc(post.excerpt || '')}</textarea></div>
+                    <div class="field"><label for="${u}meta">Meta description <small data-meta-count></small></label><textarea id="${u}meta" name="meta_description" rows="3" maxlength="320">${esc(post.meta_description || '')}</textarea></div>
                 </section>
                 ${id ? `<button type="button" class="btn ghost danger block" data-delete>${icon('trash', 16)} Delete post</button>` : ''}
             </aside>
@@ -238,7 +295,7 @@ async function editor(root, id) {
     const tags = (post.tags || []).map((t) => (typeof t === 'string' ? t : t.name));
     const tagBox = $(root, '[data-tags]');
     function drawTags() {
-        tagBox.innerHTML = tags.map((t, i) => html `<span class="chip">${t}<button type="button" data-rm="${i}" aria-label="Remove ${t}">${raw(icon('close', 12))}</button></span>`.value).join('') + '<input list="tag-options" aria-label="Add tag" placeholder="Add tag">';
+        tagBox.innerHTML = tags.map((t, i) => html `<span class="chip">${t}<button type="button" data-rm="${i}" aria-label="Remove ${t}">${raw(icon('close', 12))}</button></span>`.value).join('') + `<input list="${u}tags" aria-label="Add tag" placeholder="Add tag">`;
         const input = $(tagBox, 'input');
         // Take the text out of the input before redrawing: removing a focused input that
         // still has text fires "change" again in the middle of the redraw.
@@ -275,7 +332,7 @@ async function editor(root, id) {
     drawTags();
     api('/tags').then(({ items }) => {
         const dl = document.createElement('datalist');
-        dl.id = 'tag-options';
+        dl.id = `${u}tags`;
         dl.innerHTML = items.map((t) => `<option value="${esc(t.name)}">`).join('');
         root.appendChild(dl);
     }).catch(() => { });
@@ -328,7 +385,8 @@ async function editor(root, id) {
     function markDirty() { dirty = true; }
     form.addEventListener('input', (e) => { if (e.target?.name)
         markDirty(); });
-    setLeaveGuard((silent) => !dirty || (silent ? false : confirm('You have unsaved changes. Leave anyway?')));
+    host.setLeaveGuard((silent) => !dirty || (silent ? false : confirm('You have unsaved changes. Leave anyway?')));
+    const offSplit = sideSplitter(form);
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         saveBtn.disabled = true;
@@ -353,12 +411,14 @@ async function editor(root, id) {
             dirty = false;
             localStorage.removeItem(draftKey);
             toast(res.message);
+            emit('changed:posts');
             if (!id) {
-                setLeaveGuard(null);
-                navigate(`/dashboard/posts/${res.post.id}`, { replace: true });
+                host.setLeaveGuard(null);
+                host.navigate(`/dashboard/posts/${res.post.id}`, { replace: true });
                 return;
             }
             post = res.post;
+            host.setHeader(post.title || 'Edit post');
             f.slug.value = post.slug;
             $(root, '[data-saved]').textContent = 'Saved just now';
             syncWhen();
@@ -378,7 +438,8 @@ async function editor(root, id) {
             dirty = false;
             localStorage.removeItem(draftKey);
             toast('Post deleted');
-            navigate('/dashboard/posts');
+            emit('changed:posts');
+            host.done('/dashboard/posts');
         }
         catch (err) {
             showError(err);
@@ -386,5 +447,5 @@ async function editor(root, id) {
     });
     if (!id)
         f.title.focus();
-    return () => { editorInstance.destroy(); setLeaveGuard(null); };
+    return () => { editorInstance.destroy(); offSplit(); };
 }

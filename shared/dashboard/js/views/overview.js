@@ -1,10 +1,9 @@
 /* Overview: key numbers, views chart, top posts, recent drafts, quick actions. */
 import { api, html, raw, esc, num, short, bytes, fmtDate, timeAgo, showError, can, boot, statusBadge, $, target } from '../ui.js';
 import { icon } from '../icons.js';
-import { setHeader } from '../app.js';
 let chart = null;
-export async function render(root) {
-    setHeader(`Welcome back, ${boot.user.name.split(' ')[0]}`, can('publish_posts') ? `<a class="btn" href="/dashboard/posts/new" data-nav>${icon('plus', 16)} New post</a>` : '');
+export async function render(root, { host }) {
+    host.setHeader(`Welcome back, ${boot.user.name.split(' ')[0]}`, can('publish_posts') ? `<a class="btn" href="/dashboard/posts/new" data-open="drawer">${icon('plus', 16)} New post</a>` : '');
     root.innerHTML = `
         <div class="stats" data-stats>${'<div class="stat skeleton"></div>'.repeat(4)}</div>
         <div class="cols-2">

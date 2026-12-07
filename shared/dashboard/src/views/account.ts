@@ -1,13 +1,13 @@
 /* My account: profile, password, email change (with code), signed-in devices. */
 import { api, html, esc, toast, showError, timeAgo, fmtDate, formData, boot, $, field, target, skeleton } from '../ui.js';
+import type { ViewContext } from '../ui.js';
 import { icon } from '../icons.js';
-import { setHeader } from '../app.js';
 
 interface Session { id: number; device: string | null; ip: string; current: boolean; last_seen_at: string; created_at: string }
 type Msg = { message: string };
 
-export async function render(root: HTMLElement): Promise<void> {
-    setHeader('My account');
+export async function render(root: HTMLElement, { host }: ViewContext): Promise<void> {
+    host.setHeader('My account');
     const u = boot.user;
     root.innerHTML = `
         <div class="cols-2">

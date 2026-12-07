@@ -1,9 +1,9 @@
 /* Users & roles (admins only). */
 import { api, html, esc, toast, showError, confirmDialog, modal, fmtDate, timeAgo, statusBadge, boot, $, target } from '../ui.js';
+import type { ViewContext } from '../ui.js';
 import { icon } from '../icons.js';
 
 interface User { id: number; name: string; email: string; role: string; status: string; posts: number; last_login_at: string | null }
-import { setHeader } from '../app.js';
 
 const ROLES = {
     admin: 'Everything, including settings, users, themes and updates.',
@@ -11,8 +11,8 @@ const ROLES = {
     author: 'Writes and publishes their own posts and uploads media.',
 };
 
-export async function render(root: HTMLElement): Promise<void> {
-    setHeader('Users', `<button class="btn" data-new>${icon('plus', 16)} Add user</button>`);
+export async function render(root: HTMLElement, { host }: ViewContext): Promise<void> {
+    host.setHeader('Users', `<button class="btn" data-new>${icon('plus', 16)} Add user</button>`);
     root.innerHTML = `<div class="panel"><table class="table"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th class="num">Posts</th><th class="hide-sm">Last login</th><th></th></tr></thead><tbody data-rows></tbody></table></div>
         <div class="panel"><h3>Roles</h3><dl class="facts">${Object.entries(ROLES).map(([r, d]) => `<dt>${r}</dt><dd>${d}</dd>`).join('')}</dl></div>`;
     const rows = $(root, '[data-rows]');
@@ -63,7 +63,7 @@ export async function render(root: HTMLElement): Promise<void> {
         }
     }
 
-    $(document, '[data-new]').addEventListener('click', () => edit(null));
+    $(host.actions, '[data-new]').addEventListener('click', () => edit(null));
     rows.addEventListener('click', (e) => {
         const b = target(e).closest<HTMLElement>('[data-edit]');
         const u = b && users.find((x) => String(x.id) === b.dataset.edit);

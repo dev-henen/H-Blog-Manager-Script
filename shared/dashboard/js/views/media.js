@@ -1,6 +1,5 @@
 /* Media library: grid, filters, drag-and-drop upload with progress, details, picker. */
 import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, bytes, fmtDate, debounce, pager, can, $, target, skeleton } from '../ui.js';
-import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
 function tile(m, selectable = false) {
     const thumb = m.type === 'image'
@@ -194,8 +193,8 @@ export function pickMedia({ type = '' } = {}) {
         }).then(() => resolve(picked));
     });
 }
-export async function render(root) {
-    setHeader('Media');
+export async function render(root, { host }) {
+    host.setHeader('Media');
     root.innerHTML = '<div class="panel" data-lib></div>';
     mountLibrary($(root, '[data-lib]'));
     if (!can('manage_media'))

@@ -1,6 +1,5 @@
 /* Settings: tabbed form generated from a field list. */
 import { api, html, raw, esc, toast, showError, formData, $, field, target, skeleton } from '../ui.js';
-import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
 const TABS = {
     general: { label: 'General', fields: [
@@ -106,8 +105,8 @@ const TABS = {
             ['updates.prerelease', 'Include pre-releases', 'bool'],
         ], extra: 'cron' },
 };
-export async function render(root, { params }) {
-    setHeader('Settings');
+export async function render(root, { params, host }) {
+    host.setHeader('Settings');
     const tab = params[0] && TABS[params[0]] ? params[0] : 'general';
     root.innerHTML = `
         <nav class="tabs" aria-label="Settings sections">${Object.entries(TABS).map(([k, t]) => `<a href="/dashboard/settings/${k}" data-nav class="${k === tab ? 'on' : ''}">${t.label}</a>`).join('')}</nav>

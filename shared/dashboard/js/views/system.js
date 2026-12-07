@@ -1,10 +1,9 @@
 /* System: updates, health, tools (cache, backups, migrations, jobs) and activity log. */
 import { api, upload, html, raw, esc, toast, showError, confirmDialog, fmtDate, timeAgo, bytes, num, download, pager, can, $, target, skeleton } from '../ui.js';
 import { icon } from '../icons.js';
-import { setHeader } from '../app.js';
 const TABS = { updates: 'Updates', health: 'Health', cache: 'Cache', tools: 'Tools & backups', activity: 'Activity log' };
-export async function render(root, { params }) {
-    setHeader('System');
+export async function render(root, { params, host }) {
+    host.setHeader('System');
     const tab = params[0] in TABS ? params[0] : 'updates';
     root.innerHTML = `<nav class="tabs">${Object.entries(TABS).map(([k, l]) => `<a href="/dashboard/system/${k}" data-nav class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav><div data-body>${skeleton('rows', 5)}</div>`;
     const body = $(root, '[data-body]');

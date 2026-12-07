@@ -1,7 +1,6 @@
 /* Settings: tabbed form generated from a field list. */
 import { api, html, raw, esc, toast, showError, formData, modal, $, field, target, skeleton } from '../ui.js';
 import type { ViewContext } from '../ui.js';
-import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
 
 /** [setting key, label, input type, help, select options, shown only when "otherKey=value1|value2"] */
@@ -114,8 +113,8 @@ const TABS: Record<string, TabDef> = {
     ], extra: 'cron' },
 };
 
-export async function render(root: HTMLElement, { params }: ViewContext): Promise<void> {
-    setHeader('Settings');
+export async function render(root: HTMLElement, { params, host }: ViewContext): Promise<void> {
+    host.setHeader('Settings');
     const tab = params[0] && TABS[params[0]] ? params[0] : 'general';
     root.innerHTML = `
         <nav class="tabs" aria-label="Settings sections">${Object.entries(TABS).map(([k, t]) => `<a href="/dashboard/settings/${k}" data-nav class="${k === tab ? 'on' : ''}">${t.label}</a>`).join('')}</nav>

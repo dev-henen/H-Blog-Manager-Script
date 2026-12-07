@@ -1,10 +1,9 @@
 /* Subscribers: list, add/import, export CSV, compose newsletter, mail queue. */
 import { api, html, raw, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can, $, target, skeleton } from '../ui.js';
-import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
 import { createEditor } from '../editor.js';
-export async function render(root) {
-    setHeader('Subscribers', `${can('send_newsletter') ? `<button class="btn" data-compose>${icon('mail', 16)} Send newsletter</button>` : ''}`);
+export async function render(root, { host }) {
+    host.setHeader('Subscribers', `${can('send_newsletter') ? `<button class="btn" data-compose>${icon('mail', 16)} Send newsletter</button>` : ''}`);
     const state = { q: '', status: 'active', page: 1 };
     root.innerHTML = `
         <div class="stats small" data-counts></div>
@@ -106,7 +105,7 @@ export async function render(root) {
             }
         }
     });
-    document.querySelector('[data-compose]')?.addEventListener('click', compose);
+    host.actions.querySelector('[data-compose]')?.addEventListener('click', compose);
     load();
     async function compose() {
         let ed = null; // assigned in onOpen (TS cannot see callback assignments)
