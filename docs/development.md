@@ -37,8 +37,9 @@ the committed output is out of date.
 ```text
 index.php                 entry point
 engines/php/              PHP engine: src/ (App\ namespace), bin/penrook, database/migrations (1.x upgrade)
+engines/node/             planned Node.js engine (TypeScript)
 shared/                   engine-neutral: SQL migrations, core templates, dashboard (TS), theme runtime (TS),
-                          client renderer (TS), feature definitions
+                          client renderer (TS), feature definitions, contract/ (what every engine must match)
 themes/                   installed themes (default, metro, lumen, journal)
 plugins/                  plugins
 images/                   brand assets and placeholders

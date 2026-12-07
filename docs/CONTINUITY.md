@@ -7,13 +7,12 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-1. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules).
-2. CHANGELOG.md (the release steps in CONTRIBUTING refer to it). Ask the user about the LICENSE files (root and
+1. CHANGELOG.md (the release steps in CONTRIBUTING refer to it). Ask the user about the LICENSE files (root and
    themes/*/LICENSE still say "H-Blog-Manager-Script"). No release has been tagged yet: the release workflow and the
    one-file installer's GitHub download path are untested until the first tag (ask the user before tagging).
-3. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
+2. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
    were never tested against live accounts.
-4. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
+3. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
    `docs/future/one-click-server-installer.md`).
 
 ## Standing rules from the user
@@ -35,7 +34,8 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - Commits: no Co-Authored-By lines; commit and push each finished item, update this file, then continue with the next item.
 - Run the tests that cover the change; full suites only before big milestones.
 - Never remove the Penrook Docker test containers/images/volumes; leave other projects' containers alone.
-- Keep the theme contract `docs/penrook-theme-kit.md` (also the AI kit) in sync with what templates receive.
+- Keep the theme contract `docs/penrook-theme-kit.md` (also the AI kit) and the engine contract `shared/contract/` in
+  sync; after route changes run `penrook contract:routes` (api-test checks it).
 
 ## How the main systems fit together (reference)
 

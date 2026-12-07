@@ -215,5 +215,9 @@ out=$(curl -s -b $J "${H[@]}" -H "Content-Type: application/json" -X POST -d '{"
 # Logged-out API call
 c=$(curl -s -o /dev/null -w "%{http_code}" -H "Accept: application/json" "$B/dashboard/api/me"); check "api needs login" 401 "$c"
 
+# Engine contract: shared/contract/routes.json matches the router (run from the repo root).
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+php "$ROOT/engines/php/bin/penrook" contract:routes --check > /dev/null 2>&1 && check "route contract up to date" ok ok || check "route contract up to date" ok stale
+
 echo "passed=$pass failed=$fail"
 rm -f "$J" "$IMG" "$IMG.php"

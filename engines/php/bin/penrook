@@ -22,6 +22,7 @@ use App\Services\LegacyThemeConverter;
 use App\Services\Scheduler;
 use App\Services\ThemeBundle;
 use App\Services\Updater;
+use App\Support\RouteContract;
 
 $app = new Application($root);
 ini_set("display_errors", "stderr");
@@ -173,6 +174,21 @@ switch ($command) {
         $out('Penrook ' . Application::VERSION);
         break;
 
+    case 'contract:routes':
+        // shared/contract/routes.json: every URL, for other engines. --check: fail if stale.
+        $json = RouteContract::json($root);
+        $file = $root . '/' . RouteContract::FILE;
+        if (in_array('--check', $args, true)) {
+            if ((string) @file_get_contents($file) !== $json) {
+                $fail(RouteContract::FILE . ' is out of date: run `php engines/php/bin/penrook contract:routes`.');
+            }
+            $out(RouteContract::FILE . ' is up to date.');
+            break;
+        }
+        file_put_contents($file, $json);
+        $out('Wrote ' . RouteContract::FILE . ' (' . count(json_decode($json, true)['routes']) . ' routes).');
+        break;
+
     default:
         $version = Application::VERSION;
         $out(<<<TXT
@@ -190,6 +206,7 @@ Penrook $version
   theme:pack <dir> [file]           Bundle a theme folder into a .penrook file
   theme:lint <dir>                  Check that a theme's templates compile
   update:check | update:install     Check for / install a release from GitHub
+  contract:routes [--check]         Write (or check) shared/contract/routes.json
   version                           Show the installed version
 TXT);
 }

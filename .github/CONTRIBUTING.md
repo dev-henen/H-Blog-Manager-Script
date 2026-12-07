@@ -47,6 +47,9 @@ Test service addresses and credentials are listed in [docs/development.md](../do
 - **Themes stay Twig.js-compatible** (the subset in the theme kit), so they also work with App-style rendering.
 - Keep the theme contract in [docs/penrook-theme-kit.md](../docs/penrook-theme-kit.md) in sync when you change what
   templates receive.
+- Keep the engine contract in [shared/contract/](../shared/contract/README.md) in sync (JSON shapes, Markdown rules,
+  shared state). After changing routes, run `php engines/php/bin/penrook contract:routes`; `--check` fails when the
+  route list is stale.
 - Match the style of the surrounding code; PHP files use `declare(strict_types=1)`.
 
 ## Tests
