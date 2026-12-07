@@ -19,7 +19,8 @@ use App\Repositories\ActivityRepository;
  * A release must carry a "penrook-<version>.zip" asset (built by
  * .github/workflows/release.yml, includes vendor/). Installing:
  * download -> verify SHA-256 -> sanity-check package -> back up current
- * code -> copy new code -> migrations run on the next request.
+ * code -> copy new code -> migrations run on the next request, which also
+ * refreshes every theme's runtime/ copy (ThemeManager::refreshRuntimes).
  * User data (config/, storage/, uploads/, custom themes and plugins) is
  * never touched. Any failure restores the backup.
  */

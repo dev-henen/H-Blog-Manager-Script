@@ -55,6 +55,66 @@ final class ThemeManager
     }
 
     /**
+     * Copy the current shared/theme-runtime into every installed theme's runtime/
+     * folder and remove files Penrook no longer ships there. Run after an update or
+     * rollback (and by `migrate`), so uploaded themes never keep a stale runtime.
+     *
+     * @return list<string> slugs of the themes that changed
+     */
+    public function refreshRuntimes(): array
+    {
+        $src = LegacyThemeConverter::runtimeDir();
+        if (!is_dir($src)) {
+            return [];
+        }
+        $shipped = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($src, \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $file) {
+            if (!$file->isFile()) {
+                continue;
+            }
+            $rel = str_replace('\\', '/', substr($file->getPathname(), strlen($src) + 1));
+            // TypeScript sources and their config are for developers, not themes.
+            if (str_starts_with($rel, 'src/') || $rel === 'tsconfig.json') {
+                continue;
+            }
+            $shipped[$rel] = $file->getPathname();
+        }
+
+        $changed = [];
+        foreach (glob($this->app->path('themes/*'), GLOB_ONLYDIR) ?: [] as $dir) {
+            if (!is_dir($dir . '/templates')) {
+                continue;
+            }
+            $runtime = $dir . '/runtime';
+            $touched = false;
+            foreach ($shipped as $rel => $from) {
+                $to = $runtime . '/' . $rel;
+                if (is_file($to) && hash_file('sha256', $to) === hash_file('sha256', $from)) {
+                    continue;
+                }
+                @mkdir(dirname($to), 0775, true);
+                if (@copy($from, $to)) {
+                    $touched = true;
+                }
+            }
+            if (is_dir($runtime)) {
+                $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($runtime, \FilesystemIterator::SKIP_DOTS));
+                foreach ($it as $file) {
+                    $rel = str_replace('\\', '/', substr($file->getPathname(), strlen($runtime) + 1));
+                    if ($file->isFile() && !isset($shipped[$rel]) && @unlink($file->getPathname())) {
+                        $touched = true;
+                    }
+                }
+            }
+            if ($touched) {
+                $changed[] = basename($dir);
+            }
+        }
+        return $changed;
+    }
+
+    /**
      * A theme supports a feature when theme.json lists it in "features", or when it
      * has every template the feature's pages use.
      */

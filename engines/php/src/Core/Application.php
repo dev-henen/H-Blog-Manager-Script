@@ -208,6 +208,8 @@ final class Application
             @unlink($pending);
             $this->get(Migrator::class)->migrate();
             $this->settings()->rebuild();
+            // Themes carry their own copy of the shared runtime: bring every copy up to date.
+            $this->get(\App\Services\ThemeManager::class)->refreshRuntimes();
         }
         $this->loadPlugins();
         $this->get(\App\Services\Features\FeatureManager::class)->boot();

@@ -51,6 +51,10 @@ switch ($command) {
         $ran = $app->get(Migrator::class)->migrate();
         $app->settings()->rebuild();
         $out($ran ? 'Applied: ' . implode(', ', $ran) : 'Nothing to migrate.');
+        $refreshed = $app->get(\App\Services\ThemeManager::class)->refreshRuntimes();
+        if ($refreshed) {
+            $out('Refreshed theme runtime: ' . implode(', ', $refreshed));
+        }
         break;
 
     case 'cron':
