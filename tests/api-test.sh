@@ -92,7 +92,7 @@ pub=$(curl -s "$B/api/v1/posts?per_page=20"); echo "$pub" | grep -q '"/uploads/'
 req PUT /settings '{"delivery.provider":"none"}'; check "delivery off" 200 "$CODE" "$BODY"
 
 # Media storage: incomplete settings are refused; full S3 round trip when the Docker S3 service runs (docker/compose.test.yml).
-req POST /settings/storage/test '{"storage.driver":"s3","storage.s3_endpoint":"http://127.0.0.1:58333"}'; check "incomplete S3 refused" 422 "$CODE" "$BODY"
+req POST /settings/storage/test '{"storage.driver":"s3","storage.s3_endpoint":"http://127.0.0.1:58333","storage.s3_bucket":"","storage.s3_key":"","storage.s3_secret":""}'; check "incomplete S3 refused" 422 "$CODE" "$BODY"
 if curl -s -o /dev/null --max-time 2 http://127.0.0.1:58333/; then
   S3='"storage.driver":"s3","storage.s3_endpoint":"http://127.0.0.1:58333","storage.s3_region":"us-east-1","storage.s3_bucket":"penrook","storage.s3_key":"penrook","storage.s3_secret":"penrook-secret","storage.s3_path_style":true,"storage.s3_prefix":"api-test"'
   req POST /settings/storage/test "{$S3}"; check "S3 storage test" 200 "$CODE" "$BODY"
