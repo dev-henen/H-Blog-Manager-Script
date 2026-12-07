@@ -145,6 +145,37 @@ KIT=$(curl -s -b $J "${H[@]}" "$B/dashboard/api/themes/ai-kit")
 echo "$KIT" | grep -q '^PENROOK-THEME 1' && ! echo "$KIT" | grep -qE '\{\{(SITE_NAME|VERSION|SITE_TYPE|SITE_TYPE_FIELDS|SITE_TYPES|FEATURES|DEFAULT_THEME_BUNDLE)\}\}' && ! echo "$KIT" | grep -q '@@@ FILE runtime/' \
   && check "AI theme kit" ok ok || check "AI theme kit" ok bad "$(echo "$KIT" | head -c 300)"
 req GET /plugins; check "GET /plugins" 200 "$CODE" "$BODY"
+# Plugin settings + the bundled webhook-notify plugin, against a local receiver on :8009.
+# (The receiver runs from the dev server's machine, so this needs B on localhost.)
+HOOKDIR=$(mktemp -d); HOOKLOG="$HOOKDIR/hits.log"
+cat > "$HOOKDIR/index.php" <<'PHP'
+<?php
+file_put_contents(__DIR__ . '/hits.log', json_encode([
+    'event' => $_SERVER['HTTP_X_PENROOK_EVENT'] ?? '',
+    'sig' => $_SERVER['HTTP_X_PENROOK_SIGNATURE'] ?? '',
+    'body' => file_get_contents('php://input'),
+]) . "\n", FILE_APPEND);
+PHP
+php -S 127.0.0.1:8009 -t "$(cygpath -m "$HOOKDIR" 2>/dev/null || echo "$HOOKDIR")" > /dev/null 2>&1 & HOOKPID=$!
+req POST /plugins/webhook-notify/settings '{"url":"not a url"}'; check "plugin settings validated" 422 "$CODE" "$BODY"
+req POST /plugins/webhook-notify/settings '{"url":"http://127.0.0.1:8009/","secret":"s3cret","post_published":true,"item_published":false,"subscriber_added":false}'
+check "save plugin settings" 200 "$CODE" "$BODY"
+req GET /plugins
+echo "$BODY" | php -r '$p = array_values(array_filter(json_decode(stream_get_contents(STDIN), true)["items"], fn ($p) => $p["slug"] === "webhook-notify"))[0] ?? null; exit($p && $p["values"]["secret"] === "********" && $p["values"]["url"] === "http://127.0.0.1:8009/" && count($p["settings"]) === 5 ? 0 : 1);' \
+  && check "plugin settings listed, secret masked" ok ok || check "plugin settings listed, secret masked" ok no "$BODY"
+req POST /plugins/webhook-notify/settings '{"secret":"********"}'; check "masked secret kept" 200 "$CODE" "$BODY"
+code=$(curl -s -b $J "${H[@]}" "$B/dashboard/api/system/backup" | grep -c 's3cret'); check "plugin secret not in backup" 0 "$code"
+req POST /plugins/webhook-notify '{"enabled":true}'; check "enable webhook plugin" 200 "$CODE" "$BODY"
+req POST /posts '{"title":"Webhook test post","content":"Hi","status":"published","notify_subscribers":false}'; check "publish post (webhook)" 201 "$CODE" "$BODY"
+WPID=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo $d["post"]["id"] ?? "";')
+for i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$HOOKLOG" ] && break; php -r 'usleep(300000);'; done
+php -r '$l = json_decode(trim((string) @file($argv[1])[0] ?? ""), true); $b = json_decode($l["body"] ?? "", true);
+  exit($l && $l["event"] === "post.published" && $b["data"]["title"] === "Webhook test post" && hash_equals("sha256=" . hash_hmac("sha256", $l["body"], "s3cret"), $l["sig"]) ? 0 : 1);' "$(cygpath -m "$HOOKLOG" 2>/dev/null || echo "$HOOKLOG")" \
+  && check "webhook delivered and signed" ok ok || check "webhook delivered and signed" ok no "$(cat "$HOOKLOG" 2>/dev/null)"
+req DELETE "/posts/$WPID"; check "delete webhook post" 200 "$CODE" "$BODY"
+req POST /plugins/webhook-notify '{"enabled":false}'; check "disable webhook plugin" 200 "$CODE" "$BODY"
+req POST /plugins/webhook-notify/settings '{"url":"","secret":"","post_published":true,"item_published":true,"subscriber_added":false}'; check "clear plugin settings" 200 "$CODE" "$BODY"
+kill $HOOKPID 2>/dev/null; rm -rf "$HOOKDIR"
 req GET /account/sessions; check "GET sessions" 200 "$CODE" "$BODY"
 req GET /system; check "GET /system" 200 "$CODE" "$BODY"
 req GET /activity; check "GET /activity" 200 "$CODE" "$BODY"

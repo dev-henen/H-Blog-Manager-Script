@@ -129,11 +129,14 @@ export async function render(root) {
     loadThemes();
     const pluginsBox = root.querySelector('[data-plugins]');
     if (pluginsBox) {
+        let plugins = [];
         const loadPlugins = async () => {
             try {
                 const { items } = await api('/plugins');
+                plugins = items;
                 pluginsBox.innerHTML = items.length ? items.map((p) => html `<div class="plugin-row">
                     <div><strong>${p.name}</strong> <small class="muted">${p.version ? 'v' + p.version : ''} ${p.author ? '· ' + p.author : ''}</small><p class="muted small">${p.description}</p></div>
+                    ${p.settings.length ? html `<button type="button" class="btn ghost small" data-plugin-settings="${p.slug}">${raw(icon('settings', 16))} Settings</button>` : ''}
                     <label class="switch"><input type="checkbox" data-plugin="${p.slug}" ${p.enabled ? 'checked' : ''}><span></span><span class="sr">Enable ${p.name}</span></label></div>`.value).join('')
                     : '<p class="muted">No plugins installed. Put plugins in the <code>plugins/</code> folder (see docs/plugins.md).</p>';
             }
@@ -154,7 +157,53 @@ export async function render(root) {
                 showError(err);
             }
         });
+        pluginsBox.addEventListener('click', (e) => {
+            const b = target(e).closest('[data-plugin-settings]');
+            const p = b && plugins.find((x) => x.slug === b.dataset.pluginSettings);
+            if (p)
+                editPluginSettings(p, loadPlugins);
+        });
         loadPlugins();
+    }
+}
+/** The settings form a plugin declares in plugin.json "settings". */
+async function editPluginSettings(p, reload) {
+    const values = { ...p.values };
+    const input = (f) => {
+        const v = values[f.key];
+        const attrs = html `name="${f.key}" id="pf-${f.key}" maxlength="${f.max}"`;
+        switch (f.type) {
+            case 'bool': return html `<label class="check-row"><input type="checkbox" name="${f.key}" ${v ? 'checked' : ''}> ${f.label}</label>`;
+            case 'textarea': return html `<textarea ${attrs} rows="4">${String(v ?? '')}</textarea>`;
+            case 'select': return html `<select name="${f.key}" id="pf-${f.key}">${f.options.map((o) => html `<option value="${o}" ${o === v ? 'selected' : ''}>${o}</option>`)}</select>`;
+            default: return html `<input ${attrs} type="${f.type === 'secret' ? 'password' : f.type}" value="${String(v ?? '')}" autocomplete="off">`;
+        }
+    };
+    const v = await modal({
+        title: `${p.name} settings`,
+        body: html `<div class="form" data-f>${p.settings.map((f) => html `<div class="field">
+            ${f.type === 'bool' ? '' : html `<label for="pf-${f.key}">${f.label}</label>`}${input(f)}
+            ${f.help ? html `<p class="muted small">${f.help}</p>` : ''}</div>`)}</div>`,
+        actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: 'Save', value: 'save' }],
+        onOpen: (dlg) => {
+            const track = (e) => {
+                const el = e.target;
+                if (el.name)
+                    values[el.name] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el.value;
+            };
+            $(dlg, '[data-f]').addEventListener('input', track);
+            $(dlg, '[data-f]').addEventListener('change', track);
+        },
+    });
+    if (v !== 'save')
+        return;
+    try {
+        const r = await api(`/plugins/${p.slug}/settings`, { method: 'POST', body: values });
+        toast(r.message);
+        reload();
+    }
+    catch (err) {
+        showError(err);
     }
 }
 export { esc };

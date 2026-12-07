@@ -8,6 +8,7 @@ use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\ActivityRepository;
+use App\Services\Plugins;
 use App\Services\ThemeBundle;
 use App\Services\ThemeManager;
 
@@ -154,23 +155,17 @@ final class AppearanceController extends AdminController
     public function plugins(): Response
     {
         $this->authorize('manage_plugins');
-        $enabled = (array) $this->app->setting('plugins.enabled', []);
-        $items = [];
-        foreach (glob($this->app->path('plugins/*/plugin.php')) ?: [] as $file) {
-            $slug = basename(dirname($file));
-            $meta = json_decode((string) @file_get_contents(dirname($file) . '/plugin.json'), true);
-            $meta = is_array($meta) ? $meta : [];
-            $items[] = [
-                'slug' => $slug,
-                'name' => (string) ($meta['name'] ?? $slug),
-                'description' => (string) ($meta['description'] ?? ''),
-                'version' => (string) ($meta['version'] ?? ''),
-                'author' => (string) ($meta['author'] ?? ''),
-                'settings' => $meta['settings'] ?? [],
-                'enabled' => in_array($slug, $enabled, true),
-            ];
-        }
-        return $this->ok(['items' => $items]);
+        return $this->ok(['items' => $this->app->get(Plugins::class)->all()]);
+    }
+
+    public function savePluginSettings(Request $request): Response
+    {
+        $this->authorize('manage_plugins');
+        $slug = (string) preg_replace('/[^a-z0-9_-]/i', '', $request->param('slug'));
+        $this->app->get(Plugins::class)->save($slug, $request->all());
+        $this->app->cache()->flush();
+        $this->app->get(ActivityRepository::class)->log('plugin.settings', $slug);
+        return $this->ok(['message' => 'Plugin settings saved']);
     }
 
     public function togglePlugin(Request $request): Response

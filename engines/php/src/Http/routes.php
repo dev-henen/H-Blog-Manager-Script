@@ -197,6 +197,7 @@ return function (Router $r, Application $app): void {
         $r->put('/menus', [AppearanceController::class, 'saveMenus']);
         $r->get('/plugins', [AppearanceController::class, 'plugins']);
         $r->post('/plugins/{slug}', [AppearanceController::class, 'togglePlugin']);
+        $r->post('/plugins/{slug}/settings', [AppearanceController::class, 'savePluginSettings']);
 
         $r->put('/account/profile', [AccountController::class, 'profile']);
         $r->post('/account/password', [AccountController::class, 'password']);

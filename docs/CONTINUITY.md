@@ -7,14 +7,13 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-1. Example plugin `plugins/webhook-notify/` (plugin.php + plugin.json; add to Updater MANAGED).
-2. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules).
-3. CHANGELOG.md (the release steps in CONTRIBUTING refer to it). Ask the user about the LICENSE files (root and
+1. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules).
+2. CHANGELOG.md (the release steps in CONTRIBUTING refer to it). Ask the user about the LICENSE files (root and
    themes/*/LICENSE still say "H-Blog-Manager-Script"). No release has been tagged yet: the release workflow and the
    one-file installer's GitHub download path are untested until the first tag (ask the user before tagging).
-4. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
+3. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
    were never tested against live accounts.
-5. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
+4. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
    `docs/future/one-click-server-installer.md`).
 
 ## Standing rules from the user
@@ -57,6 +56,11 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   the generic `feature-index.twig` / `feature-item.twig` are not enough + the id in `themes/default/theme.json`.
 - **Menus:** `Services/Menus` (setting `menu.items`), Appearance → Menus panel (`views/menus-panel.ts`), theme vars
   `header_links` / `footer_links`.
+- **Plugins:** `Services/Plugins` (list, plugin.json `settings` stored as `plugin.<slug>.<key>`, secrets masked and kept
+  out of backups), Appearance → Plugins (settings modal in `views/appearance.ts`). Example `plugins/webhook-notify/`.
+  `Application::bind()` / config `bindings` swap a class (e.g. a repository) for a subclass.
+- **Theme runtime:** `ThemeManager::refreshRuntimes()` re-copies `shared/theme-runtime` into every theme's `runtime/`
+  after an update/rollback (migrate.pending) and on `migrate` (CLI and System → Tools).
 - **Rendering modes** (`site.render_mode`): server, client (App-style: `shared/client/src/penrook-client.ts` + vendored
   Twig.js; `/_penrook/templates`; header `X-Penrook-Render: context` returns `{template, status, theme_version, context}`;
   `penrook:load` event after each render; external scripts run once per visit), headless (redirect to
