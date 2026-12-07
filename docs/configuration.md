@@ -41,8 +41,8 @@ API access, maintenance mode and updates.
   working. "Sites allowed to call the API" restricts browser access (CORS).
 
   Forms that change something (newsletter sign-up, log in, password reset) only accept submissions from Penrook's own
-  pages: they check the browser's `Origin` (or `Referer`) header instead of a token. A browser form on your front end
-  that posts to Penrook's `/subscribe` from another address is refused (status 419). To collect newsletter sign-ups on a
-  headless site, post them from your front end's server to `/subscribe` (field `email`, header
-  `Accept: application/json`, and an `Origin` header with Penrook's own address); the answer is
-  `{"ok": true, "message": "…"}`.
+  pages: they check the browser's `Origin` (or `Referer`) header instead of a token. The one exception is the
+  newsletter: a site listed in "Sites allowed to call the API" may post sign-ups to Penrook's `/subscribe` from the
+  browser (field `email`, form-encoded, or JSON after the CORS preflight). The answer is JSON: `{"ok": true,
+  "message": "…"}`, or `{"error": "…"}` with status 422 (bad address), 403 (newsletter closed) or 429 (too many
+  sign-ups). Sites that are not listed get status 419.

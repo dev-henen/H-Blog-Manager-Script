@@ -7,12 +7,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-1. **Waiting on the user:** the LICENSE files (root and themes/*/LICENSE still say "H-Blog-Manager-Script"; asked
-   2026-12-07). No release has been tagged yet: the release workflow and the one-file installer's GitHub download path
-   are untested until the first tag (ask the user before tagging v2.0.0; date the CHANGELOG entry then).
+1. **First release:** tag v2.0.0 (date the CHANGELOG entry first), then check that the release workflow attached
+   `penrook-2.0.0.zip` and `penrook-install.php`, and test the one-file installer's real GitHub download.
 2. **Needs accounts from the user:** Cloudinary and Bunny storage were never tested against live accounts.
-   Possible follow-up (not asked for): let origins in `api.cors_origins` post to `/subscribe` from the browser, so headless
-   front ends don't need a server-side relay (see the Headless note in docs/configuration.md).
 3. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
    `docs/future/one-click-server-installer.md`).
 
@@ -65,7 +62,7 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - **Rendering modes** (`site.render_mode`): server, client (App-style: `shared/client/src/penrook-client.ts` + vendored
   Twig.js; `/_penrook/templates`; header `X-Penrook-Render: context` returns `{template, status, theme_version, context}`;
   `penrook:load` event after each render; external scripts run once per visit), headless (redirect to
-  `site.frontend_url`, CORS via `api.cors_origins`).
+  `site.frontend_url`, CORS via `api.cors_origins`, which also may post `/subscribe` from the browser: `Support/Cors`).
 - **TypeScript:** `shared/dashboard/src` → `js/` (ES modules), `shared/theme-runtime/src` → plain scripts (copied into
   each theme's `runtime/`), `shared/client/src` → `js/`. `npm run check:ts` fails if output is stale.
 

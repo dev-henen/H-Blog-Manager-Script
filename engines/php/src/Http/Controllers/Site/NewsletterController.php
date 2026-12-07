@@ -10,24 +10,60 @@ use App\Core\Response;
 use App\Repositories\SubscriberRepository;
 use App\Repositories\ThrottleRepository;
 use App\Services\Newsletter;
+use App\Support\Cors;
 
 final class NewsletterController extends SiteController
 {
+    /**
+     * POST /subscribe. From the site's own pages (Origin/Referer check), or from a
+     * browser on a site listed in "api.cors_origins" (headless front ends), which
+     * gets CORS headers and JSON answers.
+     */
     public function subscribe(Request $request): Response
     {
-        if (!$this->app->setting('newsletter.enabled', true)) {
-            return $this->show('The newsletter is not open for sign-ups right now.', false);
+        $cors = $request->isSameOrigin() ? null : Cors::listedOrigin($this->app, $request);
+        try {
+            $response = $this->handleSubscribe($request, $cors !== null);
+        } catch (HttpException $e) {
+            if ($cors === null) {
+                throw $e;
+            }
+            $response = Response::json(['error' => $e->getMessage()], $e->status);
         }
-        if (!$request->isSameOrigin()) {
+        return $cors === null ? $response : $this->withCors($response, $cors);
+    }
+
+    /** OPTIONS /subscribe: CORS preflight for listed front ends (e.g. a JSON fetch). */
+    public function preflight(Request $request): Response
+    {
+        $cors = Cors::listedOrigin($this->app, $request);
+        if ($cors === null) {
+            return (new Response('', 403))->header('Vary', 'Origin');
+        }
+        return $this->withCors(new Response('', 204), $cors)
+            ->header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+            ->header('Access-Control-Allow-Headers', 'Content-Type, Accept')
+            ->header('Access-Control-Max-Age', '86400');
+    }
+
+    private function handleSubscribe(Request $request, bool $crossSite): Response
+    {
+        $json = $crossSite || $request->wantsJson();
+        if (!$this->app->setting('newsletter.enabled', true)) {
+            $message = 'The newsletter is not open for sign-ups right now.';
+            return $json ? Response::json(['error' => $message], 403) : $this->show($message, false);
+        }
+        if (!$crossSite && !$request->isSameOrigin()) {
             throw new HttpException(419);
         }
         // Honeypot field that themes may include; bots fill it in.
         if ($request->string('website') !== '') {
-            return $this->show('Thank you for subscribing!', true);
+            return $json ? Response::json(['ok' => true, 'message' => 'Thank you for subscribing!']) : $this->show('Thank you for subscribing!', true);
         }
         $email = strtolower(mb_substr($request->string('email'), 0, 191));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return $this->show('That email address does not look right. Please try again.', false, 422);
+            $message = 'That email address does not look right. Please try again.';
+            return $json ? Response::json(['error' => $message, 'errors' => ['email' => $message]], 422) : $this->show($message, false, 422);
         }
         $this->app->get(ThrottleRepository::class)->guard('subscribe:' . $request->ip(), 10, 3600);
         $result = $this->app->get(SubscriberRepository::class)->subscribe($email);
@@ -35,10 +71,15 @@ final class NewsletterController extends SiteController
             $this->app->get(Newsletter::class)->welcome($email, $result['token']);
             $this->app->hooks()->dispatch('subscriber.added', $email);
         }
-        if ($request->wantsJson()) {
+        if ($json) {
             return Response::json(['ok' => true, 'message' => 'Thank you for subscribing!']);
         }
         return $this->show('Thank you for subscribing! Check your inbox for a confirmation.', true);
+    }
+
+    private function withCors(Response $response, string $origin): Response
+    {
+        return $response->header('Access-Control-Allow-Origin', $origin)->header('Vary', 'Origin');
     }
 
     /** GET /subscribe?unsubscribe=<token> (link in every newsletter email). */

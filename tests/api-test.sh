@@ -215,6 +215,20 @@ out=$(curl -s -b $J "${H[@]}" -H "Content-Type: application/json" -X POST -d '{"
 # Logged-out API call
 c=$(curl -s -o /dev/null -w "%{http_code}" -H "Accept: application/json" "$B/dashboard/api/me"); check "api needs login" 401 "$c"
 
+# Newsletter sign-up from a headless front end listed in api.cors_origins.
+req GET /settings; OLD_CORS=$(echo "$BODY" | php -r 'echo json_decode(stream_get_contents(STDIN), true)["settings"]["api.cors_origins"] ?? "";')
+req PUT /settings '{"api.cors_origins":"https://front.example"}'; check "list a front end origin" 200 "$CODE" "$BODY"
+out=$(curl -s -D - -H "Origin: https://front.example" --data "email=cors-check@example.com" "$B/subscribe")
+echo "$out" | grep -qi '^access-control-allow-origin: https://front.example' && echo "$out" | grep -q '"ok":true' \
+  && check "cross-site sign-up (listed)" ok ok || check "cross-site sign-up (listed)" ok no "$out"
+c=$(curl -s -o /dev/null -w "%{http_code}" -H "Origin: https://front.example" --data "email=bad" "$B/subscribe"); check "cross-site sign-up validated" 422 "$c"
+c=$(curl -s -o /dev/null -w "%{http_code}" -H "Origin: https://evil.example" --data "email=x@example.com" "$B/subscribe"); check "cross-site sign-up (unlisted)" 419 "$c"
+out=$(curl -s -D - -o /dev/null -X OPTIONS -H "Origin: https://front.example" -H "Access-Control-Request-Method: POST" "$B/subscribe")
+echo "$out" | grep -q ' 204' && echo "$out" | grep -qi '^access-control-allow-methods: POST' && check "sign-up preflight" ok ok || check "sign-up preflight" ok no "$out"
+req GET "/subscribers?q=cors-check"; SID=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); foreach(($d["items"]??$d["data"]??[]) as $s) if(($s["email"]??"")==="cors-check@example.com") echo $s["id"];')
+[ -n "$SID" ] && req DELETE "/subscribers/$SID"; check "remove cross-site subscriber" 200 "$CODE" "$BODY"
+req PUT /settings "$(php -r 'echo json_encode(["api.cors_origins" => $argv[1]]);' "$OLD_CORS")"; check "restore api origins" 200 "$CODE" "$BODY"
+
 # Engine contract: shared/contract/routes.json matches the router (run from the repo root).
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 php "$ROOT/engines/php/bin/penrook" contract:routes --check > /dev/null 2>&1 && check "route contract up to date" ok ok || check "route contract up to date" ok stale

@@ -83,6 +83,7 @@ return function (Router $r, Application $app): void {
     $r->get('/error', [BlogController::class, 'error']);
 
     $r->post('/subscribe', [NewsletterController::class, 'subscribe']);
+    $r->add(['OPTIONS'], '/subscribe', [NewsletterController::class, 'preflight']);
     $r->get('/subscribe', [NewsletterController::class, 'manage']);
 
     $r->get('/login', [AuthController::class, 'login']);

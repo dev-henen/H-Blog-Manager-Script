@@ -11,6 +11,7 @@ use App\Core\Response;
 use App\Repositories\PageRepository;
 use App\Repositories\PostRepository;
 use App\Repositories\TagRepository;
+use App\Support\Cors;
 use App\Support\Presenter;
 
 /**
@@ -159,12 +160,11 @@ final class PublicApiController
         }
         $response = Response::json($data)->header('Cache-Control', 'public, max-age=60');
         // api.cors_origins: empty = any site may read the API; otherwise only the listed origins.
-        $allowed = array_filter(array_map('trim', explode(',', (string) $this->app->setting('api.cors_origins', ''))));
-        if ($allowed === []) {
+        if (Cors::origins($this->app) === []) {
             return $response->header('Access-Control-Allow-Origin', '*');
         }
-        $origin = strtolower(rtrim((string) $this->app->request()->header('Origin'), '/'));
-        if ($origin !== '' && in_array($origin, $allowed, true)) {
+        $origin = Cors::listedOrigin($this->app, $this->app->request());
+        if ($origin !== null) {
             $response->header('Access-Control-Allow-Origin', $origin);
         }
         return $response->header('Vary', 'Origin');

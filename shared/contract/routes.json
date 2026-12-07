@@ -450,6 +450,12 @@
             "handler": "NewsletterController@subscribe"
         },
         {
+            "method": "OPTIONS",
+            "path": "/subscribe",
+            "access": "public",
+            "handler": "NewsletterController@preflight"
+        },
+        {
             "method": "GET",
             "path": "/subscribe",
             "access": "public",
