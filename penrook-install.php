@@ -284,7 +284,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta name="robots" content="noindex">
 <title>Install Penrook</title>
 <style>
-:root { color-scheme: light dark; --bg: #f6f6f6; --card: #fff; --text: #1a1a1a; --muted: #666; --accent: #2563eb; --bad: #b42318; --good: #1a7f37; }
+:root { color-scheme: light dark; --bg: #f6f6f6; --card: #fff; --text: #1a1a1a; --muted: #666; --accent: #16d8f5; --accent-ink: #0d1426; --bad: #b42318; --good: #1a7f37; }
 @media (prefers-color-scheme: dark) { :root { --bg: #111; --card: #1b1b1b; --text: #eee; --muted: #999; --bad: #f97066; --good: #4ade80; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -297,7 +297,7 @@ li svg { flex: none; margin-top: 3px; }
 li small { display: block; color: var(--muted); }
 .ok { color: var(--good); } .bad { color: var(--bad); }
 .note { padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--bad) 12%, transparent); margin: 0 0 20px; }
-.btn { display: inline-flex; gap: 8px; align-items: center; border: 0; border-radius: 8px; padding: 11px 18px; font: inherit; font-weight: 600; background: var(--accent); color: #fff; cursor: pointer; }
+.btn { display: inline-flex; gap: 8px; align-items: center; border: 0; border-radius: 8px; padding: 11px 18px; font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 .btn.busy { opacity: .7; pointer-events: none; }
 footer { margin-top: 20px; color: var(--muted); font-size: 13px; }

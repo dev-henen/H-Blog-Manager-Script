@@ -50,7 +50,7 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   folders). Blog is a feature too and can be off. There are no "site types" any more.
 - **All templates live in themes.** A theme lists the features it covers in theme.json `features`; the Default theme
   covers all and is the fallback; Appearance warns about uncovered features.
-- **Dashboard design:** monochrome; only main buttons (`.btn`) use the primary blue (`--accent`); no borders on cards,
+- **Dashboard design:** calm and plain; the **primary colour is the logo's cyan `#16d8f5`** (asked 2026-12-08) for main buttons and highlights (active sidebar item and tabs, selected items, toggles, checkboxes, focus, the designer's selection), with navy text `#0d1426` on it (`--accent`, `--accent-ink`); text and lines on light backgrounds use `--accent-text` (deeper cyan); no borders on cards,
   no gradients; skeletons (`skeleton()` in ui.ts) instead of "Loading…"; icons on main actions; light/dark/system
   switch in the user menu (`localStorage penrook-theme`, `html[data-theme]`).
 - **README.md is app information only** (no code, commands or folder layouts). Developer material goes in docs/ and
