@@ -23,7 +23,7 @@ Penrook is the 2.0 rewrite of **H-Blog-Manager-Script**. It runs on ordinary PHP
 installs from the browser, and upgrades a 1.x site in place, posts, pages, media and subscribers included. At setup you
 choose what the site is for, and the theme presents everything.
 
-> **Status:** Penrook 2.0 is in active development. There is no release package yet.
+> **Status:** Penrook 2.0 is in active development. The first release has not been published yet.
 
 ## Screenshots
 
@@ -144,8 +144,8 @@ serve the same themes and database. See the [documentation](#documentation).
 
 ## Getting started
 
-Penrook needs **PHP 8.1 or newer** and **MySQL, MariaDB or PostgreSQL**; shared hosting is fine. Put the files on your
-server, open the site in a browser, and the installer walks you through the rest: database, what the site is for, a theme,
+Penrook needs **PHP 8.1 or newer** and **MySQL, MariaDB or PostgreSQL**; shared hosting is fine. Upload the one-file
+installer (or the release package) to your server, open it in a browser, and the installer walks you through the rest: database, what the site is for, a theme,
 a few settings and your admin account.
 
 Step-by-step instructions, web server examples and optional extras are in the [installation guide](docs/installation.md).
@@ -170,7 +170,6 @@ subscribers are imported automatically, the old data is kept as a backup, and yo
 ## Roadmap
 
 - **A refreshed, plainer dashboard design**, and dedicated page designs for every feature in the Default theme.
-- **Release packages** and a one-file web installer.
 - **Node.js engine** serving the same themes and database; **MongoDB** support.
 - **One-click server installer** for Windows, macOS and Linux.
 

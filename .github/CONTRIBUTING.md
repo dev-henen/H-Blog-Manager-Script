@@ -72,6 +72,15 @@ Changes to the database layer should be tried on both MySQL/MariaDB and PostgreS
 4. Describe what changed, why, and how you tested it. Add screenshots for visible changes.
 5. Update the docs when behaviour, settings or the theme contract change.
 
+## Releasing (maintainers)
+
+1. Set `Application::VERSION` in `engines/php/src/Core/Application.php` and add the version to `CHANGELOG.md`.
+2. Commit, then push a tag with the same version: `git tag v2.0.1 && git push origin v2.0.1`.
+3. The [release workflow](workflows/release.yml) checks that the tag matches the code version, builds
+   `penrook-<version>.zip` (tracked files minus the `export-ignore` paths in `.gitattributes`, plus
+   `engines/php/vendor`), and attaches it and `penrook-install.php` to the GitHub release. Sites' updaters and the
+   one-file installer download that zip; GitHub publishes its SHA-256, which both verify.
+
 ## License
 
 By contributing you agree that your contribution is distributed under the project's [LICENSE](../LICENSE).

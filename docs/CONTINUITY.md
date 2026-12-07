@@ -7,15 +7,14 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-1. **One-file installer** `penrook-install.php` (downloads the latest release asset `penrook-*.zip`, extracts, redirects to
-   /install) and `.github/workflows/release.yml` (on tag: `composer install --no-dev` in engines/php, zip incl. vendor,
-   attach to the release).
-2. Example plugin `plugins/webhook-notify/` (plugin.php + plugin.json; add to Updater MANAGED).
-3. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules).
-4. CHANGELOG.md. Ask the user about the LICENSE files (root and themes/*/LICENSE still say "H-Blog-Manager-Script").
-5. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
+1. Example plugin `plugins/webhook-notify/` (plugin.php + plugin.json; add to Updater MANAGED).
+2. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules).
+3. CHANGELOG.md (the release steps in CONTRIBUTING refer to it). Ask the user about the LICENSE files (root and
+   themes/*/LICENSE still say "H-Blog-Manager-Script"). No release has been tagged yet: the release workflow and the
+   one-file installer's GitHub download path are untested until the first tag (ask the user before tagging).
+4. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
    were never tested against live accounts.
-6. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
+5. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
    `docs/future/one-click-server-installer.md`).
 
 ## Standing rules from the user
@@ -87,6 +86,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   `%TEMP%\penrook_icons\node_modules\puppeteer-core`): every dashboard screen, fails on console/page/network errors.
 - `node tests/client-render-test.ts` (Twig.js output equals PHP output for every theme) and `node tests/client-nav-test.ts`
   (App-style navigation in Chrome).
+- One-file installer offline: `git archive --worktree-attributes --prefix=penrook/ HEAD` into a temp folder, `composer
+  install --no-dev` in its engines/php, zip it with PHP's ZipArchive (no `zip` CLI here), copy `penrook-install.php` into an
+  empty folder with `pi_latest()` / the download line replaced by the local zip, serve with `php -S`, post the form.
 - `php engines/php/bin/penrook theme:lint themes/<name>`; plain JS syntax: copy to `.mjs` and `node --check`.
 
 ## Gotchas

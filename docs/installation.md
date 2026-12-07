@@ -12,12 +12,21 @@ people use the site.
 
 ## Steps
 
-1. **Get the code** (release packages are coming; until then, from source):
+1. **Get the code**, in one of three ways:
 
-   ```bash
-   git clone https://github.com/dev-henen/penrook.git
-   cd penrook/engines/php && composer install --no-dev && cd ../..
-   ```
+   - **One-file installer (easiest):** download `penrook-install.php` from the
+     [latest release](https://github.com/dev-henen/penrook/releases/latest), upload it to an empty folder on your server
+     and open it in a browser (for example `https://example.com/penrook-install.php`). It checks the server, downloads
+     the release package, verifies its checksum, unpacks it, deletes itself and opens the setup. It needs the PHP `zip`,
+     `openssl` and `curl` extensions (or `allow_url_fopen`) and a folder PHP can write to.
+   - **Release package:** download `penrook-<version>.zip` from the same page, unzip it and upload the contents of its
+     `penrook/` folder. It already includes everything Penrook needs (no Composer).
+   - **From source:**
+
+     ```bash
+     git clone https://github.com/dev-henen/penrook.git
+     cd penrook/engines/php && composer install --no-dev && cd ../..
+     ```
 
 2. **Point your web server** at the project folder and make `config/`, `storage/` and `uploads/` writable by PHP.
 

@@ -11,3 +11,13 @@
 *.ttf binary
 *.zip binary
 bin/penrook text eol=lf
+
+# Left out of release packages (git archive), which the release workflow builds
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/docker export-ignore
+/tests export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/penrook-install.php export-ignore
