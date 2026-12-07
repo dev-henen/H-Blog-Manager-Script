@@ -30,7 +30,8 @@ the committed output is out of date.
 - `bash tests/api-test.sh` drives the dashboard API end to end (env `B`, `EMAIL`, `PW`).
 - `node tests/ui-test.ts` opens every dashboard screen in headless Chrome and fails on any console, page or network error.
 - `node tests/client-render-test.ts` checks that App-style rendering produces the same HTML as the server for every theme;
-  `node tests/client-nav-test.ts` clicks through a site in App-style mode in headless Chrome.
+  `node tests/client-nav-test.ts` clicks through a site in App-style mode in headless Chrome;
+  `node tests/workspace-test.ts` drives the dashboard workspace (tabs, side panel, windows, menus, resizing).
 - `php tests/storage-mock-test.php` runs the Cloudinary and Bunny Storage drivers against a local mock of their APIs
   (no accounts needed).
 

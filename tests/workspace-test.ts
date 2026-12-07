@@ -165,6 +165,20 @@ try {
     await page.screenshot({ path: join(OUT, 'ws-collapsed.png') });
     await page.click('#collapse-btn');
 
+    // ---- Other lists have menus too ---------------------------------------------
+    await page.click('.nav a[data-section="media"]');
+    await page.waitForSelector('.tab-panels > .host:not([hidden]) .media-tile');
+    const tile = await (await page.$('.tab-panels > .host:not([hidden]) .media-tile')).boundingBox();
+    await page.mouse.click(tile.x + 20, tile.y + 20, { button: 'right' });
+    await page.waitForSelector('.ctx-menu');
+    const mediaLabels: string[] = await page.$$eval('.ctx-menu .ctx-label', (els: Element[]) => els.map((e) => e.textContent || ''));
+    check('media menu', ['Details and alt text', 'Copy URL', 'Copy Markdown', 'Delete file'].every((l) => mediaLabels.includes(l)), mediaLabels.join(', '));
+    await page.keyboard.press('Escape');
+    // Inputs keep the browser's own menu.
+    await page.click('.tab-panels > .host:not([hidden]) input.search', { button: 'right' });
+    await sleep(150);
+    check('text fields keep the browser menu', !(await page.$('.ctx-menu')));
+
     // ---- Restore after reload -------------------------------------------------
     const urls = await page.$$eval('.tab', (els: Element[]) => els.length);
     await page.reload({ waitUntil: 'networkidle0' });

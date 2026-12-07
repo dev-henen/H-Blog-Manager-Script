@@ -1,5 +1,6 @@
 /* Media library: grid, filters, drag-and-drop upload with progress, details, picker. */
-import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, bytes, fmtDate, debounce, pager, can, $, target, skeleton } from '../ui.js';
+import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, bytes, fmtDate, debounce, pager, can, $, target, skeleton, copyText } from '../ui.js';
+import { contextMenu } from '../contextmenu.js';
 import type { MediaItem, PageMeta, ViewContext } from '../ui.js';
 
 type MediaType = '' | 'image' | 'video' | 'audio' | 'file';
@@ -100,6 +101,26 @@ function mountLibrary(root: HTMLElement, { onPick = null, type = '' }: { onPick?
         if (!m) return;
         if (onPick) onPick(m); else details(m, load);
     });
+    if (!onPick) {
+        contextMenu(grid, '.media-tile', (t) => {
+            const m = state.items.find((x) => String(x.id) === t.dataset.id);
+            if (!m) return [];
+            const absolute = location.origin + m.url;
+            const markdown = m.type === 'file' ? `[${m.original_name}](${m.url})` : `![${m.alt || ''}](${m.url})`;
+            return [
+                { label: 'Details and alt text', icon: 'pen', action: () => details(m, load) },
+                { label: 'Open file', icon: 'external', action: () => { window.open(absolute, '_blank', 'noopener'); } },
+                'sep',
+                { label: 'Copy URL', icon: 'copy', action: () => copyText(absolute, 'URL') },
+                { label: 'Copy Markdown', icon: 'code', action: () => copyText(markdown, 'Markdown') },
+                'sep',
+                { label: 'Delete file', icon: 'trash', danger: true, action: async () => {
+                    if (!(await confirmDialog(`Delete "${m.original_name}"? Posts that use it will show a broken image.`, { confirm: 'Delete', danger: true }))) return;
+                    try { await api(`/media/${m.id}`, { method: 'DELETE' }); toast('File deleted'); load(); } catch (err) { showError(err); }
+                } },
+            ];
+        });
+    }
     load();
     return { reload: load };
 }

@@ -1,6 +1,7 @@
 /* Subscribers: list, add/import, export CSV, compose newsletter, mail queue. */
-import { api, html, raw, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can, $, target, skeleton } from '../ui.js';
+import { api, html, raw, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can, $, target, skeleton, copyText } from '../ui.js';
 import { icon } from '../icons.js';
+import { contextMenu } from '../contextmenu.js';
 import { createEditor } from '../editor.js';
 export async function render(root, { host }) {
     host.setHeader('Subscribers', `${can('send_newsletter') ? `<button class="btn" data-compose>${icon('mail', 16)} Send newsletter</button>` : ''}`);
@@ -28,7 +29,7 @@ export async function render(root, { host }) {
                 <div class="stat"><span class="stat-label">Unsubscribed</span><strong class="stat-value">${num(res.counts.unsubscribed)}</strong></div>
                 <div class="stat"><span class="stat-label">Emails waiting</span><strong class="stat-value">${num(q.pending)}</strong>
                     <span class="stat-sub">${num(q.sent)} sent · ${num(q.failed)} failed ${q.pending ? html `· <button class="link" data-process>send now</button>` : ''} ${q.failed ? html `· <button class="link" data-retry>retry failed</button>` : ''}</span></div>`.value;
-            rows.innerHTML = res.items.length ? res.items.map((s) => html `<tr>
+            rows.innerHTML = res.items.length ? res.items.map((s) => html `<tr data-email="${s.email}" data-sid="${s.id}">
                 <td>${s.email}</td><td>${statusBadge(s.status)}</td><td>${fmtDate(s.created_at)}</td>
                 <td class="actions"><button class="icon-btn" data-del="${s.id}" data-email="${s.email}" title="Remove" aria-label="Remove">${raw(icon('trash', 16))}</button></td></tr>`.value).join('')
                 : '<tr><td colspan="4"><div class="empty">No subscribers here yet. Visitors sign up through the newsletter form in your theme.</div></td></tr>';
@@ -47,6 +48,11 @@ export async function render(root, { host }) {
         root.querySelectorAll('[data-status]').forEach((x) => x.classList.toggle('on', x === b));
         load();
     });
+    contextMenu(rows, 'tr[data-sid]', (tr) => [
+        { label: 'Copy email', icon: 'copy', action: () => copyText(tr.dataset.email || '', 'Email') },
+        'sep',
+        { label: 'Remove subscriber', icon: 'trash', danger: true, action: () => { tr.querySelector('[data-del]')?.click(); } },
+    ]);
     const search = $(root, '.search');
     search.addEventListener('input', debounce(() => { state.q = search.value; state.page = 1; load(); }));
     $(root, '[data-export]').addEventListener('click', () => download(`/subscribers/export?status=${state.status || 'all'}`, 'subscribers.csv').catch(showError));

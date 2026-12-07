@@ -21,7 +21,8 @@ Penrook 2.0 is a complete rewrite of Penrook 1.x.
 - **Performance:** full-page cache in files or Redis, cache warm-up.
 - **Rendering modes:** Classic, App-style (browser-rendered after the first page) and Headless (JSON API).
 - **Public JSON API** for posts, pages, tags, feature items and site details.
-- **Dashboard:** single-page app with light and dark mode, roles (admin, editor, author), activity log, health checks,
+- **Dashboard:** works like a desktop app (tabs, a side panel for editing, floating windows, right-click menus,
+  resizable panes, command palette) with light and dark mode, roles (admin, editor, author), activity log, health checks,
   backup and restore, and one-click updates with rollback.
 - **Security:** CSRF protection, rate limiting, bcrypt passwords, per-device sessions, email-change confirmation,
   content sanitising for non-admin authors.

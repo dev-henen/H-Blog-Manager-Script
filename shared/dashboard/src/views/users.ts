@@ -1,7 +1,8 @@
 /* Users & roles (admins only). */
-import { api, html, esc, toast, showError, confirmDialog, modal, fmtDate, timeAgo, statusBadge, boot, $, target } from '../ui.js';
+import { api, html, esc, toast, showError, confirmDialog, modal, fmtDate, timeAgo, statusBadge, boot, $, target, copyText } from '../ui.js';
 import type { ViewContext } from '../ui.js';
 import { icon } from '../icons.js';
+import { contextMenu } from '../contextmenu.js';
 
 interface User { id: number; name: string; email: string; role: string; status: string; posts: number; last_login_at: string | null }
 
@@ -21,7 +22,7 @@ export async function render(root: HTMLElement, { host }: ViewContext): Promise<
     async function load(): Promise<void> {
         try {
             users = (await api<{ items: User[] }>('/users')).items;
-            rows.innerHTML = users.map((u) => html`<tr>
+            rows.innerHTML = users.map((u) => html`<tr data-id="${u.id}">
                 <td><strong>${u.name}</strong>${u.id === boot.user.id ? html` <span class="badge">you</span>` : ''}<br><small class="muted">${u.email}</small></td>
                 <td>${u.role}</td><td>${statusBadge(u.status)}</td><td class="num">${u.posts}</td>
                 <td class="hide-sm">${u.last_login_at ? timeAgo(u.last_login_at) : 'never'}</td>
@@ -64,6 +65,28 @@ export async function render(root: HTMLElement, { host }: ViewContext): Promise<
     }
 
     $(host.actions, '[data-new]').addEventListener('click', () => edit(null));
+    contextMenu(rows, 'tr[data-id]', (tr) => {
+        const u = users.find((x) => String(x.id) === tr.dataset.id);
+        if (!u) return [];
+        const me = u.id === boot.user.id;
+        return [
+            { label: 'Edit', icon: 'pen', action: () => edit(u) },
+            { label: 'Copy email', icon: 'copy', action: () => copyText(u.email, 'Email') },
+            ...(me ? [] : [
+                'sep' as const,
+                { label: u.status === 'disabled' ? 'Enable sign-in' : 'Disable sign-in', icon: u.status === 'disabled' ? 'check' : 'close', action: async () => {
+                    try {
+                        const r = await api<{ message: string }>(`/users/${u.id}`, { method: 'PUT', body: { name: u.name, email: u.email, role: u.role, status: u.status === 'disabled' ? 'active' : 'disabled', password: '' } });
+                        toast(r.message); load();
+                    } catch (err) { showError(err); }
+                } },
+                { label: 'Delete user', icon: 'trash', danger: true, action: async () => {
+                    if (!(await confirmDialog(`Delete ${u.name}? Their posts are kept.`, { confirm: 'Delete', danger: true }))) return;
+                    try { await api(`/users/${u.id}`, { method: 'DELETE' }); toast('User deleted'); load(); } catch (err) { showError(err); }
+                } },
+            ]),
+        ];
+    });
     rows.addEventListener('click', (e) => {
         const b = target(e).closest<HTMLElement>('[data-edit]');
         const u = b && users.find((x) => String(x.id) === b.dataset.edit);

@@ -7,22 +7,6 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-0. **Desktop-style dashboard (asked 2026-12-07, in progress).** The user wants the dashboard to feel like a desktop
-   app / full management system:
-   - content fills any screen width (no max-width; views adapt with container queries to whatever holds them);
-   - sidebar: thin scrollbar shown only on hover, resizable by dragging its edge, collapsible to icons;
-   - **workspace**: views run in hosts (`src/workspace.ts`): **tabs** (several open, drag to reorder, persisted),
-     a right **side drawer** (resizable) for editing and actions, and floating **windows** (drag, resize, minimise
-     to a window bar, maximise). Views get `ctx.host` (setHeader / navigate / setLeaveGuard / done) instead of the
-     old globals;
-   - pages, posts and feature items open for editing in the drawer from an Edit button or the title (not a new page);
-     lists refresh through an event bus (`emit` / `on` in ui.ts);
-   - **right-click menus** (`src/contextmenu.ts`) everywhere: rows (edit, open in tab/window/drawer, view, copy link,
-     delete…), links, tabs (close, close others, move to window), sidebar items, background; native menu kept in
-     inputs, text selections and with Shift;
-   - resizable sections (splitters: sidebar, drawer, editor side column, Markdown write/preview);
-   - command palette (Ctrl+K).
-   Remove this item when done; keep the dashboard design rules (monochrome, SVG icons, skeletons).
 1. **First release:** tag v2.0.0 (date the CHANGELOG entry first), then check that the release workflow attached
    `penrook-2.0.0.zip` and `penrook-install.php`, and test the one-file installer's real GitHub download.
 2. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
@@ -71,6 +55,14 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   the generic `feature-index.twig` / `feature-item.twig` are not enough + the id in `themes/default/theme.json`.
 - **Menus:** `Services/Menus` (setting `menu.items`), Appearance → Menus panel (`views/menus-panel.ts`), theme vars
   `header_links` / `footer_links`.
+- **Dashboard workspace** (desktop-style, asked by the user): `src/workspace.ts` runs views in hosts: tabs (persisted
+  in localStorage `penrook-workspace`, address bar follows the active tab), the right side drawer (editing opens here,
+  `data-open="drawer"` on links) and floating windows (drag, resize, minimise to the window bar). Views get
+  `ctx.host` (setHeader / navigate / setLeaveGuard / done / actions), never globals; lists refresh via `emit` / `on`
+  (`changed:pages`, `changed:posts`, `changed:items:<collection>`). Right-click menus: `src/contextmenu.ts`
+  (`contextMenu(root, selector, fn)`; general items in workspace.ts/app.ts). Splitters: `src/resize.ts`. Palette:
+  `src/palette.ts` (Ctrl+K). Views adapt to their host with container queries (`.host-body` is the container); no
+  max-widths. Use `uid()` for element ids (the same view can be open twice).
 - **Plugins:** `Services/Plugins` (list, plugin.json `settings` stored as `plugin.<slug>.<key>`, secrets masked and kept
   out of backups), Appearance → Plugins (settings modal in `views/appearance.ts`). Example `plugins/webhook-notify/`.
   `Application::bind()` / config `bindings` swap a class (e.g. a repository) for a subclass.
@@ -104,7 +96,8 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - `node tests/ui-test.ts` (env `B`, `OUT`, `PAGES`, `PUBLIC=0`, `SCHEME`; `PUPPETEER` = puppeteer-core folder, default
   `%TEMP%\penrook_icons\node_modules\puppeteer-core`): every dashboard screen, fails on console/page/network errors.
 - `node tests/client-render-test.ts` (Twig.js output equals PHP output for every theme) and `node tests/client-nav-test.ts`
-  (App-style navigation in Chrome).
+  (App-style navigation in Chrome); `node tests/workspace-test.ts` (tabs, side panel, windows, right-click menus,
+  palette, sidebar resize; clears the browser's saved workspace first).
 - One-file installer offline: `git archive --worktree-attributes --prefix=penrook/ HEAD` into a temp folder, `composer
   install --no-dev` in its engines/php, zip it with PHP's ZipArchive (no `zip` CLI here), copy `penrook-install.php` into an
   empty folder with `pi_latest()` / the download line replaced by the local zip, serve with `php -S`, post the form.
