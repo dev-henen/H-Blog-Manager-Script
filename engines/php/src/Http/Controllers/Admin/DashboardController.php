@@ -25,6 +25,8 @@ final class DashboardController extends AdminController
         }
         return $this->app->view()->renderCore('dashboard.twig', [
             'csrf' => $this->app->session()->csrfToken(),
+            // Files of this build live under one path, so a browser never mixes two builds.
+            'assets' => '/dashboard/assets/b' . AssetController::buildId($this->app->path('shared/dashboard')),
             'boot' => [
                 'user' => $user,
                 'abilities' => $auth->abilities(),

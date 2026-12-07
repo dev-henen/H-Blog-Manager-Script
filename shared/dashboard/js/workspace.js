@@ -152,7 +152,7 @@ export class Host {
                 self.done(fallback); },
         };
         try {
-            const mod = await import(`./views/${section.module}.js?v=${boot.version}`);
+            const mod = await import(`./views/${section.module}.js`);
             if (!live())
                 return;
             const cleanup = await mod.render(this.body, { params: parts.slice(Math.max(depth, 1)), query, section: section.path, host: proxy });

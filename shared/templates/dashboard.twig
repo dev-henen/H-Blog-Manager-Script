@@ -14,7 +14,7 @@
     <link rel="icon" href="/images/brand/penrook-mark.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/images/brand/icon-180.png">
     <link rel="manifest" href="/images/brand/site.webmanifest">
-    <link rel="stylesheet" href="/dashboard/assets/dashboard.css?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ assets }}/dashboard.css">
 </head>
 <body>
 <div id="app" class="app" aria-busy="true">
@@ -23,7 +23,7 @@
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <noscript><p style="padding:2rem">The dashboard needs JavaScript enabled.</p></noscript>
 <script type="application/json" id="boot">{{ boot|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}</script>
-<script src="/dashboard/assets/vendor/chartjs/chart.umd.min.js?v={{ app_version }}" defer></script>
-<script type="module" src="/dashboard/assets/js/app.js?v={{ app_version }}"></script>
+<script src="{{ assets }}/vendor/chartjs/chart.umd.min.js" defer></script>
+<script type="module" src="{{ assets }}/js/app.js"></script>
 </body>
 </html>
