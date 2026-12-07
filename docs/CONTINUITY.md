@@ -7,6 +7,14 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
+0. **Page designer (asked 2026-12-07, in progress)**: a Figma-like visual page creator. User's choices: **auto layout
+   + free** (frames stack/wrap children like Figma auto layout = flexbox; any frame can be "free" with x/y children;
+   tablet/phone previews with per-size overrides) and **layout per page** (inside the theme, or full canvas).
+   Design JSON is stored with the page (`pages.design`, `pages.layout`), validated and rendered to HTML on the server
+   (`Services/Design/`), documented for other engines in `shared/contract/DESIGN.md`; the designer is a dashboard
+   view (`src/design/*`, `views/design.ts`) opened in a tab. Phases: 1 backend, 2 designer core (canvas, layers,
+   inspector, insert, text edit, save), 3 drag/resize/snap/zoom/undo/clipboard/menus, 4 responsive overrides,
+   section presets, tests, docs. Remove this item when done.
 1. **First release:** tag v2.0.0 (date the CHANGELOG entry first), then check that the release workflow attached
    `penrook-2.0.0.zip` and `penrook-install.php`, and test the one-file installer's real GitHub download.
 2. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of

@@ -127,6 +127,7 @@ return function (Router $r, Application $app): void {
 
     $r->group('', [$auth], function (Router $r) {
         $r->get('/preview/{id:\d+}', [BlogController::class, 'preview']);
+        $r->get('/preview/page/{id:\d+}', [BlogController::class, 'previewPage']);
     });
 
     $r->group('/dashboard/api', [$auth, $csrf], function (Router $r) {
@@ -150,6 +151,7 @@ return function (Router $r, Application $app): void {
         $r->get('/pages', [PagesController::class, 'index']);
         $r->post('/pages', [PagesController::class, 'store']);
         $r->post('/pages/reorder', [PagesController::class, 'reorder']);
+        $r->post('/pages/design/render', [PagesController::class, 'renderDesign']);
         $r->get('/pages/{id:\d+}', [PagesController::class, 'show']);
         $r->put('/pages/{id:\d+}', [PagesController::class, 'update']);
         $r->delete('/pages/{id:\d+}', [PagesController::class, 'destroy']);

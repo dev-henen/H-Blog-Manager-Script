@@ -621,6 +621,12 @@
         },
         {
             "method": "GET",
+            "path": "/preview/page/{id:\\d+}",
+            "access": "session",
+            "handler": "BlogController@previewPage"
+        },
+        {
+            "method": "GET",
             "path": "/dashboard/api/me",
             "access": "session+csrf",
             "handler": "DashboardController@me"
@@ -720,6 +726,12 @@
             "path": "/dashboard/api/pages/reorder",
             "access": "session+csrf",
             "handler": "PagesController@reorder"
+        },
+        {
+            "method": "POST",
+            "path": "/dashboard/api/pages/design/render",
+            "access": "session+csrf",
+            "handler": "PagesController@renderDesign"
         },
         {
             "method": "GET",

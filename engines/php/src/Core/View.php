@@ -226,6 +226,20 @@ final class View
         return Response::html($this->coreEnv()->render($template, $context + $this->coreShared()), $status);
     }
 
+    /**
+     * A full-canvas designed page (shared/templates/page-canvas.twig): the design is the whole
+     * page. Gets the site's custom head/footer code like theme pages, but not the App-style script.
+     *
+     * @param array<string, mixed> $context
+     */
+    public function renderCanvas(array $context): string
+    {
+        $html = $this->coreEnv()->render('page-canvas.twig', $context + [
+            'language' => (string) $this->app->setting('site.language', 'en'),
+        ] + $this->coreShared());
+        return $this->finalize($html, false);
+    }
+
     /** @param array<string, mixed> $context */
     public function renderCoreString(string $template, array $context = []): string
     {
@@ -411,14 +425,14 @@ final class View
     }
 
     /** Inject the custom head/footer code from Settings and run plugin filters. */
-    private function finalize(string $html): string
+    private function finalize(string $html, bool $client = true): string
     {
         $head = (string) $this->app->setting('seo.head_code', '');
         $foot = (string) $this->app->setting('seo.footer_code', '');
         if ($this->app->setting('seo.noindex')) {
             $head = '<meta name="robots" content="noindex, nofollow">' . $head;
         }
-        if ($this->clientMode()) {
+        if ($client && $this->clientMode()) {
             $foot .= $this->clientScripts();
         }
         if ($head !== '' && ($pos = stripos($html, '</head>')) !== false) {

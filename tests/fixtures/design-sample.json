@@ -1,0 +1,56 @@
+{
+    "version": 1,
+    "root": {
+        "id": "root", "type": "frame", "style": { "padding": [0, 0, 64, 0], "gap": 48, "maxW": 1200 },
+        "children": [
+            {
+                "id": "hero", "type": "frame", "name": "Hero", "tag": "section", "bleed": true,
+                "style": { "layout": "row", "gap": 40, "padding": [80, 48, 80, 48], "ay": "center", "bg": "#0d1426", "color": "#ffffff" },
+                "phone": { "padding": [40, 20, 40, 20] },
+                "children": [
+                    {
+                        "id": "herotext", "type": "frame", "style": { "gap": 16 },
+                        "children": [
+                            { "id": "h1", "type": "text", "tag": "h1", "text": "Fresh recipes,\nevery week", "style": { "size": 56, "weight": 800, "lh": 1.05, "color": "#ffffff", "ls": -1.5 }, "phone": { "size": 36 } },
+                            { "id": "lead", "type": "text", "text": "Cook something new tonight. <No account needed> & it's free.", "style": { "size": 19, "color": "#c8d1e6", "lh": 1.5 } },
+                            {
+                                "id": "ctas", "type": "frame", "style": { "layout": "row", "gap": 12, "wrap": true, "stack": "never", "w": "hug" },
+                                "children": [
+                                    { "id": "cta1", "type": "button", "text": "Browse recipes", "href": "/recipes", "style": { "bg": "#3a6ff0" } },
+                                    { "id": "cta2", "type": "button", "text": "Subscribe", "href": "https://example.com/?a=1&b=2", "newTab": true, "style": { "bg": "transparent", "borderW": 1, "borderC": "#ffffff66" } }
+                                ]
+                            }
+                        ]
+                    },
+                    { "id": "heroimg", "type": "image", "src": "/images/placeholder.svg", "alt": "A \"bowl\" of soup", "style": { "w": 480, "h": 360, "radius": 16, "shadow": "lg" }, "tablet": { "w": 360, "h": 280 } }
+                ]
+            },
+            {
+                "id": "cards", "type": "frame", "name": "Cards", "style": { "layout": "grid", "columns": 3, "gap": 24, "padding": [0, 24, 0, 24] },
+                "children": [
+                    { "id": "c1", "type": "frame", "href": "/p/about", "style": { "padding": [24, 24, 24, 24], "radius": 12, "bg": "#f4f2ee", "gap": 8 }, "children": [
+                        { "id": "c1t", "type": "text", "tag": "h3", "text": "Quick", "href": "/nested-link-dropped", "style": { "size": 20, "weight": 700 } },
+                        { "id": "c1p", "type": "text", "text": "Ready in 20 minutes.", "style": { "opacity": 0.8 } }
+                    ] },
+                    { "id": "c2", "type": "frame", "style": { "padding": [24, 24, 24, 24], "radius": 12, "bg": "#f4f2ee", "h": "fill" }, "children": [
+                        { "id": "c2v", "type": "video", "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }
+                    ] },
+                    { "id": "c3", "type": "frame", "style": { "padding": [24, 24, 24, 24], "radius": 12, "bg": "#f4f2ee", "show": true }, "phone": { "show": false }, "children": [
+                        { "id": "c3v", "type": "video", "url": "/uploads/clip.mp4", "style": { "h": 200 } }
+                    ] }
+                ]
+            },
+            {
+                "id": "free", "type": "frame", "name": "Collage", "style": { "layout": "free", "h": 420, "bg": "#eeeeee", "clip": true },
+                "children": [
+                    { "id": "f1", "type": "image", "src": "/images/placeholder.svg", "alt": "", "style": { "x": 40, "y": 60, "w": 300, "h": 220, "fit": "contain" } },
+                    { "id": "f2", "type": "text", "text": "Over here", "style": { "x": 380, "y": 20, "w": "hug", "size": 28, "font": "serif", "italic": true, "upper": true, "underline": true, "align": "center" } },
+                    { "id": "f3", "type": "frame", "style": { "x": 500, "y": 200, "w": "fill", "h": "fill", "bg": "#3a6ff022" }, "children": [] }
+                ]
+            },
+            { "id": "div1", "type": "divider" },
+            { "id": "sp1", "type": "spacer", "style": { "h": 24 }, "phone": { "h": 8 } },
+            { "id": "foot", "type": "text", "tag": "p", "text": "Mono note", "style": { "font": "mono", "size": 13, "align": "center", "minW": 100, "maxH": 80 } }
+        ]
+    }
+}

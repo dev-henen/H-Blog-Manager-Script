@@ -1,0 +1,30 @@
+<!doctype html>
+{# A full-canvas designed page: the design is the whole page, no theme around it.
+   page.content is the design rendered by the server (one <style> block and the HTML). #}
+<html lang="{{ language }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }}</title>
+    {% if page.meta_description %}<meta name="description" content="{{ page.meta_description }}">{% endif %}
+    <link rel="canonical" href="{{ site.url }}{{ page.url }}">
+    {% if og is defined and og %}
+    <meta property="og:type" content="{{ og.type|default('website') }}">
+    <meta property="og:title" content="{{ og.title }}">
+    {% if og.description %}<meta property="og:description" content="{{ og.description }}">{% endif %}
+    <meta property="og:url" content="{{ og.url }}">
+    <meta property="og:site_name" content="{{ site.name }}">
+    {% if og.image %}<meta property="og:image" content="{{ og.image }}">{% endif %}
+    {% endif %}
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/images/brand/penrook-mark.svg" type="image/svg+xml">
+    <style>
+        html, body { margin: 0; }
+        body { font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #111; background: #fff;
+               -webkit-font-smoothing: antialiased; }
+    </style>
+</head>
+<body>
+{{ page.content|raw }}
+</body>
+</html>

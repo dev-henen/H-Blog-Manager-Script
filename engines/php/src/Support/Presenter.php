@@ -85,6 +85,9 @@ final class Presenter
             'url' => '/p/' . $row['slug'],
             'meta_description' => (string) ($row['meta_description'] ?? '') ?: Str::excerpt((string) ($row['content'] ?? ''), 160),
             'updated_at' => isset($row['updated_at']) ? gmdate('Y-m-d\TH:i:s\Z', (int) strtotime($row['updated_at'] . ' UTC')) : null,
+            // Made with the page designer: themes show `content` as it is (no title, no text styles).
+            'design' => !empty($row['design']),
+            'layout' => (string) ($row['layout'] ?? 'theme'),
         ];
         if ($full) {
             $out['content'] = (string) ($row['content'] ?? '');

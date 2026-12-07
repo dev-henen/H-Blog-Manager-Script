@@ -11,6 +11,7 @@ agreement. When the PHP engine changes behaviour covered here, update the contra
 | JSON | [API.md](API.md) | Return the same shapes from the public API, the dashboard API and errors |
 | Theme context | [THEME-CONTEXT.md](THEME-CONTEXT.md) | Pass themes the same variables; render Twig the same way |
 | Markdown | [MARKDOWN.md](MARKDOWN.md) | Turn Markdown into the same HTML when content is saved |
+| Designs | [DESIGN.md](DESIGN.md) | Validate page designs and render them to the same HTML and CSS |
 | Database | `shared/database/migrations/{mysql,pgsql}` | Use the shared schema; never add engine-only tables |
 | Features | `shared/features/*.json` | Read feature definitions from these files |
 | Templates | `shared/templates/` and `themes/` | Render the core pages (install, dashboard shell, email, maintenance) and themes as they are |

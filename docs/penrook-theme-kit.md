@@ -218,7 +218,9 @@ Link to `/reset-password`.
 | `reading_time` | **Only on `post`:** minutes, integer |
 
 **Page** (`page`): `id`, `title`, `slug`, `url` (`/p/{slug}`), `meta_description`, `updated_at`, `content`
-(HTML: output with `{{ page.content|raw }}`).
+(HTML: output with `{{ page.content|raw }}`), `design` (true when the page was made in the page designer), `layout`.
+In `page.twig`, when `page.design` is true print only `{{ page.content|raw }}`: no page title, no text-styling wrapper
+(such as `.prose`). The design brings its own styles and layout, and may stretch sections to the full window width.
 
 **Pagination** (`pagination`): `page`, `pages`, `total`, `previous` and `next` (URLs, or `null` at either end).
 Search pagination has only `page`, `previous` and `next`.

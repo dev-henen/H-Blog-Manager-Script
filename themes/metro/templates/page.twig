@@ -13,7 +13,11 @@
             
             {% for item in [page] %}
             <div>
-                <h1 class="title underline">{{ item.title }}</h2>
+                {% if item.design %}
+                {# Made with the page designer: shown as designed. #}
+                {{ item.content|raw }}
+                {% else %}
+                <h1 class="title underline">{{ item.title }}</h1>
                 <br/>
                 <br/>
                 <div class="text-content">
@@ -21,7 +25,7 @@
                     {{ item.content|raw }}
 
                 </div>
-                
+                {% endif %}
 
             </div>
             {% endfor %}

@@ -187,13 +187,34 @@ final class BlogController extends SiteController
             if ($row === null) {
                 throw HttpException::notFound('Page not found');
             }
-            $page = Presenter::page($row);
-            return $this->render('page', [
-                'page_title' => $page['title'] . ' – ' . $this->app->setting('site.name'),
-                'page' => $page,
-                'og' => $this->og($page['title'], $page['meta_description'], null, $page['url']),
-            ]);
+            return $this->renderPage($row);
         });
+    }
+
+    /** /preview/page/{id}: a page as it is saved, drafts included (signed-in editors). */
+    public function previewPage(Request $request): Response
+    {
+        $this->app->auth()->authorize('manage_pages');
+        $row = $this->app->get(PageRepository::class)->find((int) $request->param('id'));
+        if ($row === null) {
+            throw HttpException::notFound('Page not found');
+        }
+        return $this->renderPage($row)->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'no-store');
+    }
+
+    private function renderPage(array $row): Response
+    {
+        $page = Presenter::page($row);
+        $context = [
+            'page_title' => $page['title'] . ' – ' . $this->app->setting('site.name'),
+            'page' => $page,
+            'og' => $this->og($page['title'], $page['meta_description'], null, $page['url']),
+        ];
+        // A full-canvas design is the whole page: no theme around it (and no App-style rendering).
+        if ($page['design'] && $page['layout'] === 'canvas' && !$this->app->view()->wantsContext()) {
+            return Response::html($this->app->view()->renderCanvas($context));
+        }
+        return $this->render('page', $context);
     }
 
     /** Legacy ErrorDocument targets from the 1.x .htaccess. */

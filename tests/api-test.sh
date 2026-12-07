@@ -48,6 +48,33 @@ GID=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); ec
 req GET "/pages/$GID"; check "GET page" 200 "$CODE" "$BODY"
 req DELETE "/pages/$GID"; check "delete page" 200 "$CODE" "$BODY"
 
+# Designed pages (page designer): saved as JSON, rendered by the server, inside the theme or as a full canvas.
+ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
+DESIGN=$(php -r 'echo json_encode(json_decode(file_get_contents($argv[1]), true));' "$ROOT_DIR/tests/fixtures/design-sample.json")
+req POST /pages "{\"title\":\"API Design\",\"slug\":\"api-design\",\"status\":\"published\",\"show_in_menu\":false,\"layout\":\"theme\",\"design\":$DESIGN}"
+check "create designed page" 201 "$CODE" "$BODY"
+DID=$(echo "$BODY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo $d["page"]["id"] ?? "";')
+pub=$(curl -s "$B/p/api-design")
+echo "$pub" | grep -q 'class="pd-root"' && echo "$pub" | grep -q 'class="pd-hero pd-bleed"' && echo "$pub" | grep -qi '<header\|site-header' \
+  && check "designed page inside the theme" ok ok || check "designed page inside the theme" ok no "$(echo "$pub" | head -c 300)"
+req GET "/pages/$DID"
+echo "$BODY" | php -r '$p=json_decode(stream_get_contents(STDIN),true)["page"]; exit(is_array($p["design"]) && $p["design"]["root"]["children"][0]["id"] === "hero" && $p["layout"] === "theme" ? 0 : 1);' \
+  && check "design comes back to the designer" ok ok || check "design comes back to the designer" ok no "$(echo "$BODY" | head -c 300)"
+req PUT "/pages/$DID" '{"title":"API Design","slug":"api-design","status":"published","show_in_menu":false,"layout":"canvas"}'
+check "save without the design keeps it" 200 "$CODE" "$BODY"
+pub=$(curl -s "$B/p/api-design")
+echo "$pub" | grep -q 'class="pd-root"' && ! echo "$pub" | grep -q 'class="pd-hero pd-bleed"' && echo "$pub" | grep -q '<title>API Design' \
+  && check "full-canvas page" ok ok || check "full-canvas page" ok no "$(echo "$pub" | head -c 300)"
+api=$(curl -s "$B/api/v1/pages/api-design")
+echo "$api" | php -r '$d=json_decode(stream_get_contents(STDIN),true)["data"]; exit($d["design"] === true && $d["layout"] === "canvas" && str_contains($d["content"], "pd-root") ? 0 : 1);' \
+  && check "API: page.design and layout" ok ok || check "API: page.design and layout" ok no "$(echo "$api" | head -c 200)"
+req PUT "/pages/$DID" '{"title":"API Design","status":"published","design":{"version":1,"root":{"id":"root","type":"frame","style":{"bg":"red;}"}}}}'
+check "unsafe design refused" 422 "$CODE" "$BODY"
+req POST /pages/design/render "{\"layout\":\"theme\",\"design\":$DESIGN}"; check "render a design" 200 "$CODE" "$BODY"
+c=$(curl -s -b $J -o /dev/null -w "%{http_code}" "$B/preview/page/$DID"); check "page preview (signed in)" 200 "$c"
+c=$(curl -s -o /dev/null -w "%{http_code}" "$B/preview/page/$DID"); check "page preview needs login" 302 "$c"
+req DELETE "/pages/$DID"; check "delete designed page" 200 "$CODE" "$BODY"
+
 IMG=$(cygpath -m "$(mktemp -u).png"); printf '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\xff\xff?\x00\x05\xfe\x02\xfe\xa7V\x81\x1c\x00\x00\x00\x00IEND\xaeB`\x82' > "$IMG"
 out=$(curl -s -b $J -c $J "${H[@]}" -H "X-CSRF-Token: $CSRF" -F "files[]=@$IMG;type=image/png" -w "\n%{http_code}" "$B/dashboard/api/media"); code=$(echo "$out" | tail -1)
 check "upload image" 201 "$code" "$out"

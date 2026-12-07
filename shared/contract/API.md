@@ -59,10 +59,12 @@ is rewritten to the delivery URL. With `api.enabled` false, every endpoint retur
 ### Page
 
 ```json
-{ "id": 1, "title": "About", "slug": "about", "url": "/p/about", "meta_description": "…", "updated_at": "…Z", "content": "<p>…</p>" }
+{ "id": 1, "title": "About", "slug": "about", "url": "/p/about", "meta_description": "…", "updated_at": "…Z", "design": false, "layout": "theme", "content": "<p>…</p>" }
 ```
 
-`content` is present for a single page only (`GET /api/v1/pages/{slug}`), not in the list.
+`content` is present for a single page only (`GET /api/v1/pages/{slug}`), not in the list. `design` is true for pages
+made in the page designer (their `content` is one `<style>` block plus the HTML, see [DESIGN.md](DESIGN.md));
+`layout` is `theme` or `canvas` (the design is the whole page).
 
 ### Feature item
 
