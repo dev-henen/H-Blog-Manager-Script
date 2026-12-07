@@ -73,7 +73,8 @@ Changes to the database layer should be tried on both MySQL/MariaDB and PostgreS
 2. Keep each pull request focused on one change.
 3. Run `npm run check:ts` and the relevant tests.
 4. Describe what changed, why, and how you tested it. Add screenshots for visible changes.
-5. Update the docs when behaviour, settings or the theme contract change.
+5. Update the docs when behaviour, settings or the theme contract change, and note user-visible changes in
+   [CHANGELOG.md](../CHANGELOG.md).
 
 ## Releasing (maintainers)
 
