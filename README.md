@@ -184,4 +184,5 @@ Made by **Moses Henen** · [github.com/dev-henen](https://github.com/dev-henen)
 
 ## License
 
-Penrook is distributed under its own license. See [LICENSE](LICENSE).
+Penrook is distributed under its own license, see [LICENSE](LICENSE). Bundled themes have their own theme license
+(`LICENSE` in each theme folder), and third-party components keep theirs, listed in [LICENSES](LICENSES).

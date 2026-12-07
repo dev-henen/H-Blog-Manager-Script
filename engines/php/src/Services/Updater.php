@@ -31,7 +31,7 @@ final class Updater
 
     /** Paths owned by the application and replaced on update. */
     private const MANAGED = [
-        'index.php', '.htaccess', 'README.md', 'LICENSE', 'CHANGELOG.md',
+        'index.php', '.htaccess', 'README.md', 'LICENSE', 'LICENSES', 'CHANGELOG.md',
         'engines', 'shared', 'docs', 'images',
         'themes/.htaccess', 'themes/default', 'themes/metro', 'themes/lumen', 'themes/journal',
         'plugins/.htaccess', 'plugins/webhook-notify',

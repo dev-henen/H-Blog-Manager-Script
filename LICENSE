@@ -1,8 +1,8 @@
-H-Blog-Manager-Script License
+Penrook License
 
-Version 1.0, February 2024
+Version 2.0, December 2026
 
-The H-Blog-Manager-Script ("the Application") is provided by the author, Moses Henen ("the Author"), under the following license.
+Penrook ("the Application"), formerly H-Blog-Manager-Script, is provided by the author, Moses Henen ("the Author"), under the following license. The terms are unchanged from version 1.0 (February 2024); only the name changed.
 
 ## License Terms
 
@@ -18,7 +18,7 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 
 The Application may utilize third-party libraries or components, each governed by its respective license. Developers are required to review and comply with the licenses of all third-party components used in the Application.
 
-A list of third-party libraries and their respective licenses can be found in the "LICENSES" file accompanying the Application.
+A list of third-party libraries and their respective licenses can be found in the "LICENSES" file accompanying the Application, and each bundled library also keeps its own license file.
 
 ## No Warranty and Liability
 
