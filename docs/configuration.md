@@ -39,3 +39,10 @@ API access, maintenance mode and updates.
 - **Headless:** Penrook manages content and serves it through the [API](api.md); your own app renders the site. Visitors
   are sent to the same path on your front end (Settings, Advanced, "Front-end address"); sign-in and newsletter pages keep
   working. "Sites allowed to call the API" restricts browser access (CORS).
+
+  Forms that change something (newsletter sign-up, log in, password reset) only accept submissions from Penrook's own
+  pages: they check the browser's `Origin` (or `Referer`) header instead of a token. A browser form on your front end
+  that posts to Penrook's `/subscribe` from another address is refused (status 419). To collect newsletter sign-ups on a
+  headless site, post them from your front end's server to `/subscribe` (field `email`, header
+  `Accept: application/json`, and an `Origin` header with Penrook's own address); the answer is
+  `{"ok": true, "message": "…"}`.

@@ -10,8 +10,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 1. **Waiting on the user:** the LICENSE files (root and themes/*/LICENSE still say "H-Blog-Manager-Script"; asked
    2026-12-07). No release has been tagged yet: the release workflow and the one-file installer's GitHub download path
    are untested until the first tag (ask the user before tagging v2.0.0; date the CHANGELOG entry then).
-2. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
-   were never tested against live accounts.
+2. **Needs accounts from the user:** Cloudinary and Bunny storage were never tested against live accounts.
+   Possible follow-up (not asked for): let origins in `api.cors_origins` post to `/subscribe` from the browser, so headless
+   front ends don't need a server-side relay (see the Headless note in docs/configuration.md).
 3. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
    `docs/future/one-click-server-installer.md`).
 

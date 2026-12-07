@@ -136,7 +136,11 @@ Links you can use: `/` (home), `/read/{slug}` (post), `/p/{slug}` (page), `/tag/
 `/p/privacy-policy` (exists on most sites), `/dashboard` (admin). Always use the `url` values that Penrook gives you
 (`post.url`, `tag.url`, `p.url`…) instead of building URLs yourself.
 
-Forms must match these exactly (all `POST` forms are checked to come from the same site; no token is needed):
+Forms must match these exactly. No token is needed: every `POST` form is checked to come from the same site, using the
+browser's `Origin` header (or `Referer` when there is no `Origin`). So forms must be on the site's own pages and post to
+a relative URL; never add `rel="noreferrer"` or a `<meta name="referrer" content="no-referrer">` to a page with a form.
+A submission without either header is refused (newsletter: an error page with status 419; log in and password reset:
+"Your session expired. Please try again.").
 
 **Search**
 
