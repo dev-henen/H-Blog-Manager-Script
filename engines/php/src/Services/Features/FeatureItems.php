@@ -16,9 +16,9 @@ use App\Support\Str;
  * field validation, parent/child links, counters, and the shape templates
  * and the public API see.
  */
-final class FeatureItems
+class FeatureItems
 {
-    public function __construct(private readonly Application $app)
+    public function __construct(protected readonly Application $app)
     {
     }
 

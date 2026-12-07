@@ -7,16 +7,15 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-1. **Repository bindings** in `Application::get()` (config-driven class map) so a MongoDB implementation can slot in later.
-2. **One-file installer** `penrook-install.php` (downloads the latest release asset `penrook-*.zip`, extracts, redirects to
+1. **One-file installer** `penrook-install.php` (downloads the latest release asset `penrook-*.zip`, extracts, redirects to
    /install) and `.github/workflows/release.yml` (on tag: `composer install --no-dev` in engines/php, zip incl. vendor,
    attach to the release).
-3. Example plugin `plugins/webhook-notify/` (plugin.php + plugin.json; add to Updater MANAGED).
-4. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules).
-5. CHANGELOG.md. Ask the user about the LICENSE files (root and themes/*/LICENSE still say "H-Blog-Manager-Script").
-6. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
+2. Example plugin `plugins/webhook-notify/` (plugin.php + plugin.json; add to Updater MANAGED).
+3. `engines/node/README.md` placeholder; `shared/contract/` (routes, JSON shapes, theme context, Markdown rules).
+4. CHANGELOG.md. Ask the user about the LICENSE files (root and themes/*/LICENSE still say "H-Blog-Manager-Script").
+5. Known gaps: `Request::isSameOrigin()` needs Origin/Referer on public POSTs (document it). Cloudinary and Bunny storage
    were never tested against live accounts.
-7. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
+6. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
    `docs/future/one-click-server-installer.md`).
 
 ## Standing rules from the user

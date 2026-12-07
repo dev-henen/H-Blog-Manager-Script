@@ -6,11 +6,11 @@ namespace App\Repositories;
 
 use App\Core\Application;
 
-final class UserRepository
+class UserRepository
 {
     private const PUBLIC_COLUMNS = 'id, name, email, role, status, avatar, bio, last_login_at, created_at';
 
-    public function __construct(private readonly Application $app)
+    public function __construct(protected readonly Application $app)
     {
     }
 

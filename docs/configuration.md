@@ -13,6 +13,17 @@ settings. Keep it private.
 }
 ```
 
+### Bindings (optional)
+
+`bindings` maps a class to a replacement that extends it, used wherever Penrook asks for the original. This is how an
+alternative storage layer (for example a MongoDB version of the repositories) slots in without changing the core:
+
+```json
+"bindings": { "App\\Repositories\\PostRepository": "Acme\\MongoPostRepository" }
+```
+
+The replacement's code must be autoloadable (a plugin's own autoloader, or Composer).
+
 ## Everything else
 
 Everything else is set in the dashboard (*Settings*, *Features* and *System*): site details, features, social

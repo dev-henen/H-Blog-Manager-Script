@@ -8,7 +8,7 @@ use App\Core\Application;
 use App\Core\Database;
 use App\Support\Str;
 
-final class PostRepository
+class PostRepository
 {
     /** A post is public once published (or scheduled) and its date has passed. */
     public const VISIBLE = "p.status IN ('published','scheduled') AND p.published_at <= CURRENT_TIMESTAMP";
@@ -17,7 +17,7 @@ final class PostRepository
         p.featured_at, p.views, p.published_at, p.created_at, p.updated_at, p.meta_description,
         p.notify_subscribers, SUBSTRING(p.content, 1, 4000) AS content_head, u.name AS author_name';
 
-    public function __construct(private readonly Application $app)
+    public function __construct(protected readonly Application $app)
     {
     }
 

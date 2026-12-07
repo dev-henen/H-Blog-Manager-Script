@@ -7,11 +7,11 @@ namespace App\Repositories;
 use App\Core\Application;
 use App\Support\Str;
 
-final class PageRepository
+class PageRepository
 {
     private ?array $menu = null;
 
-    public function __construct(private readonly Application $app)
+    public function __construct(protected readonly Application $app)
     {
     }
 

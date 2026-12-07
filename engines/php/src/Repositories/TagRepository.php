@@ -7,9 +7,9 @@ namespace App\Repositories;
 use App\Core\Application;
 use App\Support\Str;
 
-final class TagRepository
+class TagRepository
 {
-    public function __construct(private readonly Application $app)
+    public function __construct(protected readonly Application $app)
     {
     }
 
