@@ -46,18 +46,18 @@ try {
     ]);
     // Start from a clean workspace.
     await page.evaluate(() => { localStorage.removeItem('penrook-workspace'); localStorage.removeItem('penrook-sidebar-collapsed'); });
-    await page.goto(BASE + '/dashboard/pages', { waitUntil: 'networkidle0' });
-    await page.waitForSelector('.sortable li[data-id]');
+    await page.goto(BASE + '/dashboard/posts', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('tr[data-id] .title-cell');
 
     const activeTitle = () => page.$eval('.tab-panels > .host:not([hidden]) .host-title', (el: Element) => el.textContent);
     const tabCount = () => page.$$eval('.tab', (els: Element[]) => els.length);
 
     // ---- Edit in the side panel ---------------------------------------------
-    await page.click('.sortable li[data-id] .row-tools .btn');
+    await page.click('tr[data-id] .actions .btn');
     await page.waitForSelector('#drawer:not([hidden]) .host .title-input');
     await sleep(400);
     check('edit opens the side panel', await page.$eval('#drawer', (el: Element) => !(el as HTMLElement).hidden));
-    check('list stays in the tab (URL unchanged)', new URL(page.url()).pathname === '/dashboard/pages', page.url());
+    check('list stays in the tab (URL unchanged)', new URL(page.url()).pathname === '/dashboard/posts', page.url());
     const drawerTitle = await page.$eval('#drawer .host-title', (el: Element) => el.textContent);
     check('side panel shows the page title', !!drawerTitle && drawerTitle !== 'Edit page', String(drawerTitle));
     await page.screenshot({ path: join(OUT, 'ws-drawer.png') });
@@ -66,7 +66,7 @@ try {
     await page.click('#drawer button[type=submit]');
     await sleep(700);
     const toast = await page.$eval('#toasts', (el: Element) => el.textContent || '');
-    check('save in the side panel', /saved|updated/i.test(toast), toast);
+    check('save in the side panel', /saved|updated|published/i.test(toast), toast);
 
     // Resize the drawer by dragging its edge.
     const before = await page.$eval('#drawer', (el: Element) => el.getBoundingClientRect().width);
@@ -82,12 +82,12 @@ try {
     check('Esc closes the side panel', await page.$eval('#drawer', (el: Element) => (el as HTMLElement).hidden));
 
     // ---- Right-click menu on a row ------------------------------------------
-    const row = await page.$('.sortable li[data-id] .grow small');
+    const row = await page.$('tr[data-id] .title-cell small');
     const box = await row.boundingBox();
     await page.mouse.click(box.x + 10, box.y + 5, { button: 'right' });
     await page.waitForSelector('.ctx-menu');
     const labels: string[] = await page.$$eval('.ctx-menu .ctx-label', (els: Element[]) => els.map((e) => e.textContent || ''));
-    check('row menu has page actions', ['Edit', 'Edit in window', 'View on site', 'Copy page link'].every((l) => labels.includes(l)), labels.join(', '));
+    check('row menu has post actions', ['Edit', 'Edit in window', 'Copy link', 'Delete post'].every((l) => labels.includes(l)), labels.join(', '));
     check('row menu ends with general items', labels.includes('Reload'), labels.join(', '));
     await page.screenshot({ path: join(OUT, 'ws-context-menu.png') });
 
@@ -134,7 +134,7 @@ try {
     await page.click('.nav a[data-section="media"]');
     await page.keyboard.up('Control');
     await sleep(300);
-    check('Ctrl+click opens a background tab', (await tabCount()) === tabsBefore + 1 && (await activeTitle()) === 'Pages', String(await activeTitle()));
+    check('Ctrl+click opens a background tab', (await tabCount()) === tabsBefore + 1 && (await activeTitle()) === 'Writing', String(await activeTitle()));
     // Tab menu: "Close other tabs".
     const tabBox = await (await page.$('.tab.active')).boundingBox();
     await page.mouse.click(tabBox.x + 30, tabBox.y + 10, { button: 'right' });

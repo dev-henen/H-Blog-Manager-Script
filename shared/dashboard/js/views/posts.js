@@ -12,7 +12,7 @@ export async function render(root, { params, query, host }) {
         return editor(root, host, Number(params[0]));
     return list(root, host, query);
 }
-const L = { post: 'Post', posts: 'Posts' };
+const L = { post: 'Post', posts: 'Writing' };
 /* ---------------- List ---------------- */
 async function list(root, host, query) {
     host.setHeader(L.posts, `<a class="btn" href="/dashboard/posts/new" data-open="drawer">${icon('plus', 16)} New ${esc(L.post.toLowerCase())}</a>`);
@@ -60,7 +60,7 @@ async function list(root, host, query) {
         try {
             const res = await api('/posts', { query: { ...state, per_page: 25 } });
             current = res.items;
-            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No ${esc(L.posts.toLowerCase())} found. <a href="/dashboard/posts/new" data-open="drawer">Add one</a>.</div></td></tr>`;
+            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No posts found. <a href="/dashboard/posts/new" data-open="drawer">Add one</a>.</div></td></tr>`;
             $(root, '[data-pager]').replaceChildren(pager(res, (p) => { state.page = p; load(); }));
         }
         catch (err) {

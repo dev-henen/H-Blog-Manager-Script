@@ -17,8 +17,9 @@ import { setGlobalMenu, showMenu, closeMenu } from './contextmenu.js';
 export const SECTIONS = [
     { path: '', label: 'Overview', icon: 'home', module: 'overview', ability: 'access_dashboard' },
     // Posts belong to the Blog feature.
-    ...((boot.features || []).some((f) => f.id === 'blog') ? [{ path: 'posts', label: 'Posts', icon: 'posts', module: 'posts', ability: 'publish_posts' }] : []),
+    ...((boot.features || []).some((f) => f.id === 'blog') ? [{ path: 'posts', label: 'Writing', icon: 'posts', module: 'posts', ability: 'publish_posts' }] : []),
     { path: 'pages', label: 'Pages', icon: 'pages', module: 'pages', ability: 'manage_pages' },
+    { path: 'design', label: 'Design', icon: 'design', module: 'design', ability: 'manage_pages' },
     // One section per enabled feature (Downloads, Video…): views/items.ts.
     ...(boot.features || []).filter((f) => f.kind !== 'posts').map((f) => ({ path: `f/${f.id}`, label: f.name, icon: f.icon, module: 'items', ability: 'edit_feature_items' })),
     { path: 'media', label: 'Media', icon: 'media', module: 'media', ability: 'upload_media' },
@@ -148,6 +149,10 @@ export class Host {
                 self.navigate(u, o); },
             setLeaveGuard: (fn) => { if (live())
                 self.guard = fn; },
+            replaceUrl: (u) => { if (live()) {
+                self.url = normalize(u);
+                self.onNavigated(self.url, true);
+            } },
             done: (fallback) => { if (live())
                 self.done(fallback); },
         };

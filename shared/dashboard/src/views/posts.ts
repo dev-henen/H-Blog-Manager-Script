@@ -52,7 +52,7 @@ export async function render(root: HTMLElement, { params, query, host }: ViewCon
     return list(root, host, query);
 }
 
-const L = { post: 'Post', posts: 'Posts' };
+const L = { post: 'Post', posts: 'Writing' };
 
 /* ---------------- List ---------------- */
 async function list(root: HTMLElement, host: ViewHost, query: URLSearchParams): Promise<Cleanup> {
@@ -103,7 +103,7 @@ async function list(root: HTMLElement, host: ViewHost, query: URLSearchParams): 
         try {
             const res = await api<PageMeta & { items: PostRow[] }>('/posts', { query: { ...state, per_page: 25 } });
             current = res.items;
-            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No ${esc(L.posts.toLowerCase())} found. <a href="/dashboard/posts/new" data-open="drawer">Add one</a>.</div></td></tr>`;
+            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No posts found. <a href="/dashboard/posts/new" data-open="drawer">Add one</a>.</div></td></tr>`;
             $(root, '[data-pager]').replaceChildren(pager(res, (p) => { state.page = p; load(); }));
         } catch (err) { showError(err); }
     }

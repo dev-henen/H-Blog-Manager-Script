@@ -95,7 +95,7 @@ export function openPalette(): void {
             try {
                 const res = await api<{ items: { id: number; title: string }[] }>('/posts', { query: { q, per_page: 6 } });
                 if (input.value.trim() !== q) return;
-                found = res.items.map((p) => ({ label: p.title || 'Untitled', icon: 'posts', group: 'Posts', url: `/dashboard/posts/${p.id}`, mode: 'drawer' as OpenMode }));
+                found = res.items.map((p) => ({ label: p.title || 'Untitled', icon: 'posts', group: 'Writing', url: `/dashboard/posts/${p.id}`, mode: 'drawer' as OpenMode }));
             } catch { /* offline: commands only */ }
         }
         draw();

@@ -86,7 +86,7 @@ export function openPalette() {
                 const res = await api('/posts', { query: { q, per_page: 6 } });
                 if (input.value.trim() !== q)
                     return;
-                found = res.items.map((p) => ({ label: p.title || 'Untitled', icon: 'posts', group: 'Posts', url: `/dashboard/posts/${p.id}`, mode: 'drawer' }));
+                found = res.items.map((p) => ({ label: p.title || 'Untitled', icon: 'posts', group: 'Writing', url: `/dashboard/posts/${p.id}`, mode: 'drawer' }));
             }
             catch { /* offline: commands only */ }
         }

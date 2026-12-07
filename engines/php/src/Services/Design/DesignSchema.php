@@ -82,7 +82,12 @@ final class DesignSchema
             $this->fail('The design is missing its page frame.');
         }
         $root = $this->node($raw['root'], 0, true);
-        return ['version' => self::VERSION, 'root' => $root];
+        $out = ['version' => self::VERSION, 'root' => $root];
+        // Library layouts remember the page layout they are made for.
+        if (in_array($raw['layout'] ?? null, ['theme', 'canvas'], true)) {
+            $out['layout'] = $raw['layout'];
+        }
+        return $out;
     }
 
     /** @return array<string, mixed> */

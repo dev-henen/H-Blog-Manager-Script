@@ -103,6 +103,8 @@ export interface ViewHost {
     navigate(url: string, opts?: { replace?: boolean }): void;
     /** Views with unsaved changes block leaving (navigating or closing). */
     setLeaveGuard(fn: LeaveGuard | null): void;
+    /** Change the URL this host shows without reloading the view (e.g. after creating what it edits). */
+    replaceUrl(url: string): void;
     /** After deleting what the view showed: a tab goes to `fallback`, a drawer or window closes. */
     done(fallback: string): void;
 }

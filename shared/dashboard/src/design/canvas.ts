@@ -1,0 +1,635 @@
+/*
+ * Page designer canvas. The design renders inside an iframe as wide as the chosen screen size, so the
+ * real tablet/phone CSS applies and dashboard styles can't leak in. Everything interactive happens in
+ * the iframe's document: hover and selection outlines, resize handles, dragging (reorder and move
+ * between frames, or free positioning with snapping), editing text in place, drops from the Insert
+ * panel. Zoom scales the iframe; the canvas element scrolls to pan (Space+drag or middle button).
+ */
+import { designCss, designHtml } from './render.js';
+import type { Breakpoint, DNode } from './render.js';
+import { Store, find, parentOf, contains, removeNode, insertNode, mergedStyle, effLayout, setStyle } from './model.js';
+
+export const WIDTHS: Record<Breakpoint, number> = { desktop: 1280, tablet: 820, phone: 390 };
+
+const CANVAS_CSS = `html,body{margin:0;background:#fff}
+body{font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;-webkit-font-smoothing:antialiased}
+#stage{position:relative;min-height:100vh}
+.pd-empty{outline:1px dashed #b4b4b0;outline-offset:-1px;min-height:56px}
+.pd-ph{display:flex;align-items:center;justify-content:center;background:#e8e8e5;color:#6b6b67;font:13px ui-sans-serif,system-ui,sans-serif;min-height:120px}
+.pd-dragging{opacity:.35;pointer-events:none}
+[contenteditable]{outline:none;cursor:text;caret-color:currentColor}
+a{cursor:default}
+#ov{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483000;--inv:1}
+.ov-box{position:absolute;pointer-events:none;border:calc(1.5px*var(--inv)) solid #111;box-shadow:0 0 0 calc(1px*var(--inv)) #fff,inset 0 0 0 calc(1px*var(--inv)) #fff}
+.ov-hover{border-style:dashed;border-width:calc(1px*var(--inv));box-shadow:0 0 0 calc(1px*var(--inv)) rgb(255 255 255 / .8)}
+.ov-target{border-style:dashed;background:rgb(17 17 17 / .04)}
+.ov-h{position:absolute;width:calc(10px*var(--inv));height:calc(10px*var(--inv));margin:calc(-5px*var(--inv)) 0 0 calc(-5px*var(--inv));background:#fff;border:calc(1.5px*var(--inv)) solid #111;border-radius:calc(2px*var(--inv));pointer-events:auto}
+.ov-tag{position:absolute;transform:translateY(-100%);margin-top:calc(-4px*var(--inv));padding:calc(2px*var(--inv)) calc(6px*var(--inv));border-radius:calc(4px*var(--inv));background:#111;color:#fff;font:600 calc(11px*var(--inv))/1.4 ui-sans-serif,system-ui,sans-serif;white-space:nowrap}
+.ov-line{position:absolute;background:#111;box-shadow:0 0 0 calc(1px*var(--inv)) #fff}
+.ov-guide{position:absolute;background:#111;opacity:.7}`;
+
+export interface CanvasHooks {
+    /** Right-click on the canvas: parent-window coordinates. */
+    contextMenu(x: number, y: number): void;
+    /** Keys pressed while the canvas has focus (unless editing text). */
+    key(e: KeyboardEvent): void;
+    /** Something was dropped from the Insert panel. */
+    insertDrop(payload: string, parentId: string, index: number, at: { x: number; y: number } | null): void;
+    /** Double-click on an image. */
+    imageDblClick(id: string): void;
+    layout(): 'theme' | 'canvas';
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const;
+const CURSORS: Record<string, string> = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+
+export class Canvas {
+    readonly el: HTMLElement;
+    private readonly sizer: HTMLElement;
+    private readonly wrap: HTMLElement;
+    private readonly iframe: HTMLIFrameElement;
+    private doc: Document | null = null;
+    private stage: HTMLElement | null = null;
+    private ov: HTMLElement | null = null;
+    private styleEl: HTMLStyleElement | null = null;
+    private lastHtml = '';
+    zoom = 1;
+    fit = true;
+    width = WIDTHS.desktop;
+    private hover: string | null = null;
+    private editing: string | null = null;
+    private overlayExtras = '';
+    private panning = false;
+    private spaceDown = false;
+    private ready: Promise<void>;
+    private ro: ResizeObserver | null = null;
+
+    constructor(private readonly store: Store, private readonly hooks: CanvasHooks) {
+        this.el = document.createElement('div');
+        this.el.className = 'dz-canvas';
+        this.el.tabIndex = -1;
+        this.el.innerHTML = '<div class="dz-sizer"><div class="dz-wrap"><iframe class="dz-frame" title="Design canvas" sandbox="allow-same-origin"></iframe></div></div>';
+        this.sizer = this.el.querySelector('.dz-sizer') as HTMLElement;
+        this.wrap = this.el.querySelector('.dz-wrap') as HTMLElement;
+        this.iframe = this.el.querySelector('iframe') as HTMLIFrameElement;
+        this.ready = new Promise((resolve) => {
+            this.iframe.addEventListener('load', () => { this.setup(); resolve(); }, { once: true });
+        });
+        this.iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>${CANVAS_CSS}</style><style id="pd"></style></head><body><div id="stage"></div><div id="ov"></div></body></html>`;
+        this.el.addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); } }, { passive: false });
+        this.el.addEventListener('pointerdown', (e) => this.panStart(e));
+        new ResizeObserver(() => { if (this.fit) this.fitZoom(); else this.layoutFrame(); }).observe(this.el);
+    }
+
+    whenReady(): Promise<void> { return this.ready; }
+
+    /* ---------------------------------------------------------------- render */
+
+    render(): void {
+        if (!this.doc || !this.stage || !this.styleEl) return;
+        if (this.editing) return; // re-rendered when the edit ends
+        const design = this.store.design;
+        const layout = this.hooks.layout();
+        const css = designCss(design, { layout, editor: true });
+        if (this.styleEl.textContent !== css) this.styleEl.textContent = css;
+        const html = '<div class="pd-root" data-pd="root">' + designHtml(design, { layout, editor: true }) + '</div>';
+        if (html !== this.lastHtml) {
+            this.lastHtml = html;
+            this.stage.innerHTML = html;
+            this.stage.querySelectorAll<HTMLElement>('[data-pd]').forEach((el) => {
+                const n = find(design.root, el.dataset.pd as string);
+                if (n?.type === 'frame' && !(n.children || []).length) el.classList.add('pd-empty');
+            });
+        }
+        this.layoutFrame();
+        this.drawOverlay();
+    }
+
+    setWidth(w: number): void {
+        this.width = w;
+        this.iframe.style.width = w + 'px';
+        if (this.fit) this.fitZoom(); else this.layoutFrame();
+    }
+
+    setZoom(z: number, keepFit = false): void {
+        this.zoom = Math.min(4, Math.max(0.1, Math.round(z * 100) / 100));
+        if (!keepFit) this.fit = false;
+        this.layoutFrame();
+        this.el.dispatchEvent(new CustomEvent('zoom'));
+    }
+
+    fitZoom(): void {
+        this.fit = true;
+        const avail = Math.max(200, this.el.clientWidth - 64);
+        this.setZoom(Math.min(1, avail / this.width), true);
+    }
+
+    private zoomBy(f: number, cx?: number, cy?: number): void {
+        const r = this.el.getBoundingClientRect();
+        const px = (cx ?? r.left + r.width / 2) - r.left + this.el.scrollLeft;
+        const py = (cy ?? r.top + r.height / 2) - r.top + this.el.scrollTop;
+        const before = this.zoom;
+        this.setZoom(this.zoom * f);
+        const k = this.zoom / before;
+        this.el.scrollLeft = px * k - ((cx ?? r.left + r.width / 2) - r.left);
+        this.el.scrollTop = py * k - ((cy ?? r.top + r.height / 2) - r.top);
+    }
+    zoomIn(): void { this.zoomBy(1.25); }
+    zoomOut(): void { this.zoomBy(0.8); }
+
+    /** Size the iframe to its content and the scroll area to the zoomed frame. */
+    private layoutFrame(): void {
+        if (!this.stage) return;
+        const viewH = Math.max(300, (this.el.clientHeight - 64) / this.zoom);
+        const h = Math.max(viewH, this.stage.scrollHeight);
+        this.iframe.style.width = this.width + 'px';
+        this.iframe.style.height = h + 'px';
+        this.wrap.style.transform = `scale(${this.zoom})`;
+        this.sizer.style.width = Math.ceil(this.width * this.zoom) + 'px';
+        this.sizer.style.height = Math.ceil(h * this.zoom) + 'px';
+        this.ov?.style.setProperty('--inv', String(1 / this.zoom));
+    }
+
+    /* --------------------------------------------------------------- overlay */
+
+    private rect(id: string): Rect | null {
+        const el = this.stage?.querySelector<HTMLElement>(`[data-pd="${id}"]`);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        if (!r.width && !r.height) return null;
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+    }
+
+    drawOverlay(): void {
+        if (!this.ov) return;
+        let html = '';
+        if (this.hover && !this.store.selection.includes(this.hover) && this.hover !== 'root') {
+            const r = this.rect(this.hover);
+            if (r) html += box(r, 'ov-hover');
+        }
+        const sel = this.store.selection;
+        for (const id of sel) {
+            const r = this.rect(id);
+            if (!r) continue;
+            html += box(r, '');
+            if (sel.length === 1) {
+                const n = this.store.node(id);
+                if (n && id !== 'root') {
+                    html += `<div class="ov-tag" style="left:${r.x}px;top:${r.y}px">${escTag(tagLabel(n))} · ${Math.round(r.w)} × ${Math.round(r.h)}</div>`;
+                    if (!n.locked && !this.editing) {
+                        for (const d of HANDLES) {
+                            const hx = r.x + (d.includes('w') ? 0 : d.includes('e') ? r.w : r.w / 2);
+                            const hy = r.y + (d.includes('n') ? 0 : d.includes('s') ? r.h : r.h / 2);
+                            html += `<div class="ov-h" data-h="${d}" style="left:${hx}px;top:${hy}px;cursor:${CURSORS[d]}"></div>`;
+                        }
+                    }
+                }
+            }
+        }
+        this.ov.innerHTML = html + this.overlayExtras;
+    }
+
+    /* ---------------------------------------------------------------- events */
+
+    private setup(): void {
+        const doc = this.iframe.contentDocument as Document;
+        this.doc = doc;
+        this.stage = doc.getElementById('stage');
+        this.ov = doc.getElementById('ov');
+        this.styleEl = doc.getElementById('pd') as HTMLStyleElement;
+        this.ro = new ResizeObserver(() => { this.layoutFrame(); this.drawOverlay(); });
+        if (this.stage) this.ro.observe(this.stage);
+
+        doc.addEventListener('pointermove', (e) => {
+            if (e.buttons || this.editing) return;
+            const id = this.hit(e.target as Element);
+            if (id !== this.hover) { this.hover = id; this.drawOverlay(); }
+        });
+        doc.addEventListener('pointerleave', () => { this.hover = null; this.drawOverlay(); });
+        doc.addEventListener('pointerdown', (e) => this.pointerDown(e));
+        doc.addEventListener('dblclick', (e) => this.dblClick(e));
+        doc.addEventListener('click', (e) => { if ((e.target as Element).closest('a') && !this.editing) e.preventDefault(); }, true);
+        doc.addEventListener('contextmenu', (e) => {
+            if (this.editing) return;
+            e.preventDefault();
+            const id = this.hit(e.target as Element);
+            if (id && !this.store.selection.includes(id)) this.store.select([id]);
+            const r = this.iframe.getBoundingClientRect();
+            this.hooks.contextMenu(r.left + e.clientX * this.zoom, r.top + e.clientY * this.zoom);
+        });
+        doc.addEventListener('keydown', (e) => {
+            if (this.editing) return;
+            if (e.key === ' ') { this.spaceDown = true; e.preventDefault(); return; }
+            this.hooks.key(e);
+        });
+        doc.addEventListener('keyup', (e) => { if (e.key === ' ') this.spaceDown = false; });
+        doc.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                const r = this.iframe.getBoundingClientRect();
+                this.zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1, r.left + e.clientX * this.zoom, r.top + e.clientY * this.zoom);
+            } else {
+                e.preventDefault();
+                this.el.scrollBy(e.deltaX, e.deltaY);
+            }
+        }, { passive: false });
+        // Drops from the Insert panel.
+        doc.addEventListener('dragover', (e) => {
+            if (!e.dataTransfer?.types.includes('application/x-penrook-insert')) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+            const t = this.dropTarget(e.clientX, e.clientY, null);
+            this.showDrop(t);
+        });
+        doc.addEventListener('dragleave', (e) => { if (!e.relatedTarget) { this.overlayExtras = ''; this.drawOverlay(); } });
+        doc.addEventListener('drop', (e) => {
+            const payload = e.dataTransfer?.getData('application/x-penrook-insert');
+            this.overlayExtras = '';
+            if (!payload) return;
+            e.preventDefault();
+            const t = this.dropTarget(e.clientX, e.clientY, null);
+            this.drawOverlay();
+            if (t) this.hooks.insertDrop(payload, t.parent, t.index, t.at);
+        });
+        this.render();
+        if (this.fit) this.fitZoom();
+    }
+
+    /** The node under an element: the deepest one, skipping locked layers. */
+    private hit(target: Element | null): string | null {
+        let el = target?.closest<HTMLElement>('[data-pd]') ?? null;
+        while (el) {
+            const id = el.dataset.pd as string;
+            const locked = this.store.node(id)?.locked || (id !== 'root' && pathLocked(this.store.root, id));
+            if (!locked) return id;
+            el = el.parentElement?.closest<HTMLElement>('[data-pd]') ?? null;
+        }
+        return null;
+    }
+
+    private pointerDown(e: PointerEvent): void {
+        if (!this.doc) return;
+        if (e.button === 1 || (e.button === 0 && this.spaceDown)) { this.panStart(e, true); return; }
+        if (e.button !== 0) return;
+        const t = e.target as HTMLElement;
+        if (this.editing) {
+            if (t.closest(`[data-pd="${this.editing}"]`)) return;
+            this.endEdit(true);
+        }
+        const handle = t.closest<HTMLElement>('.ov-h');
+        if (handle) { e.preventDefault(); this.resizeStart(e, handle.dataset.h as string); return; }
+        const id = this.hit(t);
+        if (!id) { this.store.select([]); return; }
+        if (e.shiftKey) {
+            const sel = this.store.selection.includes(id) ? this.store.selection.filter((x) => x !== id) : [...this.store.selection.filter((x) => x !== 'root'), id];
+            this.store.select(sel);
+            return;
+        }
+        if (!this.store.selection.includes(id)) this.store.select([id]);
+        if (id === 'root') return;
+        // Wait for movement before starting a drag (a click only selects).
+        const sx = e.clientX, sy = e.clientY;
+        const move = (ev: PointerEvent): void => {
+            if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 4) return;
+            cleanup();
+            this.dragStart(id, sx, sy, ev);
+        };
+        const cleanup = (): void => { this.doc?.removeEventListener('pointermove', move); this.doc?.removeEventListener('pointerup', cleanup); };
+        this.doc.addEventListener('pointermove', move);
+        this.doc.addEventListener('pointerup', cleanup);
+    }
+
+    private dblClick(e: MouseEvent): void {
+        const id = this.hit(e.target as Element);
+        if (!id) return;
+        const n = this.store.node(id);
+        if (!n) return;
+        if (n.type === 'text' || n.type === 'button') this.startEdit(id);
+        else if (n.type === 'image') this.hooks.imageDblClick(id);
+    }
+
+    /* --------------------------------------------------------- text editing */
+
+    startEdit(id: string): void {
+        const el = this.stage?.querySelector<HTMLElement>(`[data-pd="${id}"]`);
+        const n = this.store.node(id);
+        if (!el || !n || (n.type !== 'text' && n.type !== 'button')) return;
+        this.store.select([id]);
+        this.editing = id;
+        try { el.contentEditable = 'plaintext-only'; } catch { el.contentEditable = 'true'; }
+        if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+        el.focus();
+        const range = this.doc!.createRange();
+        range.selectNodeContents(el);
+        const sel = this.doc!.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        this.drawOverlay();
+        const key = (ev: KeyboardEvent): void => {
+            if (ev.key === 'Escape' || (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey))) { ev.preventDefault(); this.endEdit(true); }
+        };
+        const blur = (): void => this.endEdit(true);
+        el.addEventListener('keydown', key);
+        el.addEventListener('blur', blur, { once: true });
+        this.endEditCleanup = () => { el.removeEventListener('keydown', key); el.removeEventListener('blur', blur); el.removeAttribute('contenteditable'); };
+    }
+    private endEditCleanup: (() => void) | null = null;
+
+    endEdit(save: boolean): void {
+        const id = this.editing;
+        if (!id) return;
+        const el = this.stage?.querySelector<HTMLElement>(`[data-pd="${id}"]`);
+        const text = (el?.innerText ?? '').replace(/\n$/, '');
+        this.endEditCleanup?.();
+        this.endEditCleanup = null;
+        this.editing = null;
+        const n = this.store.node(id);
+        if (save && n && n.text !== text) this.store.change((d) => { const x = find(d.root, id); if (x) x.text = text; });
+        else { this.lastHtml = ''; this.render(); }
+    }
+
+    get isEditing(): boolean { return this.editing !== null; }
+
+    /* ------------------------------------------------------------- dragging */
+
+    private dragStart(id: string, sx: number, sy: number, ev: PointerEvent): void {
+        const n = this.store.node(id);
+        if (!n || n.locked || !this.doc) return;
+        const bp = this.store.bp;
+        const pl = this.parentEff(id);
+        if (pl === 'free') this.freeMove(id, sx, sy, ev);
+        else this.reorder(id, ev, null);
+        void bp;
+    }
+
+    private parentEff(id: string): string {
+        const p = parentOf(this.store.root, id);
+        return p ? effLayout(mergedStyle(p, this.store.bp), this.store.bp) : '';
+    }
+
+    /** Move inside a free frame, snapping to the frame and the other layers; leaving the frame switches to reorder. */
+    private freeMove(id: string, sx: number, sy: number, first: PointerEvent): void {
+        const doc = this.doc as Document;
+        const bp = this.store.bp;
+        const n = this.store.node(id) as DNode;
+        const parent = parentOf(this.store.root, id) as DNode;
+        const pr = this.rect(parent.id) as Rect;
+        const me = this.rect(id) as Rect;
+        const s0 = mergedStyle(n, bp);
+        const x0 = s0.x ?? 0, y0 = s0.y ?? 0;
+        const others = (parent.children || []).filter((c) => c.id !== id).map((c) => this.rect(c.id)).filter((r): r is Rect => !!r)
+            .map((r) => ({ x: r.x - pr.x, y: r.y - pr.y, w: r.w, h: r.h }));
+        const xs = [0, pr.w / 2, pr.w, ...others.flatMap((o) => [o.x, o.x + o.w / 2, o.x + o.w])];
+        const ys = [0, pr.h / 2, pr.h, ...others.flatMap((o) => [o.y, o.y + o.h / 2, o.y + o.h])];
+        const tol = 6 / this.zoom;
+        this.store.begin();
+        doc.documentElement.style.cursor = 'grabbing';
+        let switched = false;
+        const move = (ev: PointerEvent): void => {
+            if (switched) return;
+            let dx = ev.clientX - sx, dy = ev.clientY - sy;
+            if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+            // Dragged well outside the frame: move it to another frame instead.
+            if (ev.clientX < pr.x - 24 || ev.clientX > pr.x + pr.w + 24 || ev.clientY < pr.y - 24 || ev.clientY > pr.y + pr.h + 24) {
+                switched = true;
+                this.store.cancel();
+                up(true);
+                this.reorder(id, ev, { sx, sy });
+                return;
+            }
+            let x = x0 + dx, y = y0 + dy;
+            const guides: string[] = [];
+            if (!ev.altKey) {
+                const sxs = [x, x + me.w / 2, x + me.w];
+                const sys = [y, y + me.h / 2, y + me.h];
+                const bx = best(sxs, xs, tol), by = best(sys, ys, tol);
+                if (bx) { x += bx.delta; guides.push(`<div class="ov-guide" style="left:${pr.x + bx.line}px;top:${pr.y}px;width:calc(1px*var(--inv));height:${pr.h}px"></div>`); }
+                if (by) { y += by.delta; guides.push(`<div class="ov-guide" style="left:${pr.x}px;top:${pr.y + by.line}px;height:calc(1px*var(--inv));width:${pr.w}px"></div>`); }
+            }
+            this.overlayExtras = guides.join('');
+            this.store.preview((d) => { const x2 = find(d.root, id); if (x2) setStyle(x2, bp, { x: Math.round(x), y: Math.round(y) }); });
+        };
+        const up = (skipCommit = false): void => {
+            doc.removeEventListener('pointermove', move);
+            doc.removeEventListener('pointerup', onUp);
+            doc.documentElement.style.cursor = '';
+            this.overlayExtras = '';
+            if (!skipCommit) this.store.commit();
+            this.drawOverlay();
+        };
+        const onUp = (): void => up();
+        doc.addEventListener('pointermove', move);
+        doc.addEventListener('pointerup', onUp);
+        move(first);
+    }
+
+    /** Drag to another place in a column/row/grid, or into another frame. */
+    private reorder(id: string, first: PointerEvent, grab: { sx: number; sy: number } | null): void {
+        const doc = this.doc as Document;
+        const el = this.stage?.querySelector<HTMLElement>(`[data-pd="${id}"]`);
+        const me = this.rect(id);
+        if (!el || !me) return;
+        const offX = (grab ? grab.sx : first.clientX) - me.x, offY = (grab ? grab.sy : first.clientY) - me.y;
+        el.classList.add('pd-dragging');
+        doc.documentElement.style.cursor = 'grabbing';
+        let target: DropTarget | null = null;
+        const move = (ev: PointerEvent): void => {
+            target = this.dropTarget(ev.clientX, ev.clientY, id, { x: offX, y: offY });
+            this.showDrop(target);
+        };
+        const up = (): void => {
+            doc.removeEventListener('pointermove', move);
+            doc.removeEventListener('pointerup', up);
+            doc.documentElement.style.cursor = '';
+            el.classList.remove('pd-dragging');
+            this.overlayExtras = '';
+            const t = target;
+            if (!t) { this.drawOverlay(); return; }
+            const bp = this.store.bp;
+            this.store.change((d) => {
+                const oldParent = parentOf(d.root, id);
+                const oldIndex = oldParent?.children?.findIndex((c) => c.id === id) ?? -1;
+                const node = removeNode(d.root, id);
+                const np = find(d.root, t.parent);
+                if (!node || !np) return;
+                let index = t.index;
+                if (oldParent?.id === np.id && oldIndex >= 0 && oldIndex < index) index--;
+                if (t.at) setStyle(node, bp, { x: Math.round(t.at.x), y: Math.round(t.at.y) });
+                insertNode(np, node, index);
+            });
+        };
+        doc.addEventListener('pointermove', move);
+        doc.addEventListener('pointerup', up);
+        move(first);
+    }
+
+    /**
+     * Where a drop at (x, y) lands: the deepest frame under the point (not the dragged layer or inside it),
+     * and an index among its children, or a position when the frame is free.
+     */
+    private dropTarget(x: number, y: number, dragged: string | null, grab: { x: number; y: number } = { x: 0, y: 0 }): DropTarget | null {
+        const doc = this.doc as Document;
+        const root = this.store.root;
+        let frameId: string | null = null;
+        for (const el of doc.elementsFromPoint(x, y)) {
+            const hit = (el as HTMLElement).closest?.('[data-pd]') as HTMLElement | null;
+            if (!hit) continue;
+            let cand: HTMLElement | null = hit;
+            while (cand) {
+                const id = cand.dataset.pd as string;
+                const n = find(root, id);
+                if (n && n.type === 'frame' && !n.locked && !(dragged && contains(find(root, dragged) as DNode, id))) { frameId = id; break; }
+                cand = cand.parentElement?.closest<HTMLElement>('[data-pd]') ?? null;
+            }
+            if (frameId) break;
+        }
+        frameId = frameId || 'root';
+        const frame = find(root, frameId) as DNode;
+        const fr = this.rect(frameId);
+        if (!fr) return null;
+        const bp = this.store.bp;
+        const eff = effLayout(mergedStyle(frame, bp), bp);
+        if (eff === 'free') {
+            return { parent: frameId, index: -1, at: { x: x - fr.x - grab.x, y: y - fr.y - grab.y }, line: null, frame: fr };
+        }
+        const kids = (frame.children || []).filter((c) => c.id !== dragged).map((c) => ({ id: c.id, r: this.rect(c.id) })).filter((k): k is { id: string; r: Rect } => !!k.r);
+        const row = eff === 'row';
+        let index = kids.length;
+        for (let i = 0; i < kids.length; i++) {
+            const r = kids[i].r;
+            const before = eff === 'grid'
+                ? (y < r.y + r.h && (y < r.y || x < r.x + r.w / 2))
+                : row ? x < r.x + r.w / 2 : y < r.y + r.h / 2;
+            if (before) { index = i; break; }
+        }
+        // Index among all children (the dragged one included), for insertNode.
+        const all = frame.children || [];
+        const realIndex = index < kids.length ? all.findIndex((c) => c.id === kids[index].id) : all.length;
+        let line: Rect;
+        const t = 2 / this.zoom;
+        if (row || eff === 'grid') {
+            const ref = kids[index]?.r ?? kids[kids.length - 1]?.r;
+            const lx = kids[index] ? ref!.x - t * 2 : ref ? ref.x + ref.w + t : fr.x + 8;
+            line = { x: lx, y: ref ? ref.y : fr.y + 8, w: t, h: ref ? ref.h : Math.max(24, fr.h - 16) };
+        } else {
+            const ref = kids[index]?.r ?? kids[kids.length - 1]?.r;
+            const ly = kids[index] ? ref!.y - t * 2 : ref ? ref.y + ref.h + t : fr.y + 8;
+            line = { x: ref ? ref.x : fr.x + 8, y: ly, w: ref ? ref.w : Math.max(24, fr.w - 16), h: t };
+        }
+        return { parent: frameId, index: realIndex, at: null, line, frame: fr };
+    }
+
+    private showDrop(t: DropTarget | null): void {
+        if (!t) { this.overlayExtras = ''; this.drawOverlay(); return; }
+        let html = box(t.frame, 'ov-target');
+        if (t.line) html += `<div class="ov-line" style="left:${t.line.x}px;top:${t.line.y}px;width:${t.line.w}px;height:${t.line.h}px"></div>`;
+        this.overlayExtras = html;
+        this.drawOverlay();
+    }
+
+    /* -------------------------------------------------------------- resizing */
+
+    private resizeStart(e: PointerEvent, dir: string): void {
+        const doc = this.doc as Document;
+        const id = this.store.selection[0];
+        const n = id ? this.store.node(id) : null;
+        const r0 = id ? this.rect(id) : null;
+        if (!n || !r0 || n.locked) return;
+        const bp = this.store.bp;
+        const free = this.parentEff(id) === 'free';
+        const s0 = mergedStyle(n, bp);
+        const x0 = s0.x ?? 0, y0 = s0.y ?? 0;
+        const sx = e.clientX, sy = e.clientY;
+        const ratio = r0.w / Math.max(1, r0.h);
+        const changeW = dir.includes('e') || dir.includes('w');
+        const changeH = dir.includes('n') || dir.includes('s');
+        this.store.begin();
+        doc.documentElement.style.cursor = CURSORS[dir];
+        const move = (ev: PointerEvent): void => {
+            const dx = ev.clientX - sx, dy = ev.clientY - sy;
+            let w = r0.w + (dir.includes('e') ? dx : dir.includes('w') ? -dx : 0);
+            let h = r0.h + (dir.includes('s') ? dy : dir.includes('n') ? -dy : 0);
+            if (ev.shiftKey && changeW && changeH) { if (Math.abs(dx) > Math.abs(dy)) h = w / ratio; else w = h * ratio; }
+            w = Math.max(8, Math.round(w));
+            h = Math.max(4, Math.round(h));
+            const patch: Record<string, number> = {};
+            if (changeW) patch.w = w;
+            if (changeH) patch.h = h;
+            if (free && dir.includes('w')) patch.x = Math.round(x0 + (r0.w - w));
+            if (free && dir.includes('n')) patch.y = Math.round(y0 + (r0.h - h));
+            this.store.preview((d) => { const x = find(d.root, id); if (x) setStyle(x, bp, patch); });
+        };
+        const up = (): void => {
+            doc.removeEventListener('pointermove', move);
+            doc.removeEventListener('pointerup', up);
+            doc.documentElement.style.cursor = '';
+            this.store.commit();
+        };
+        doc.addEventListener('pointermove', move);
+        doc.addEventListener('pointerup', up);
+    }
+
+    /* ----------------------------------------------------------------- panning */
+
+    private panStart(e: PointerEvent, fromFrame = false): void {
+        const isPan = fromFrame || e.button === 1 || (e.button === 0 && (e.target === this.el || e.target === this.sizer));
+        if (!isPan) return;
+        if (!fromFrame && e.button === 0 && !(e.target === this.el || e.target === this.sizer)) return;
+        e.preventDefault();
+        if (!fromFrame && e.button === 0) { this.store.select([]); }
+        if (!fromFrame && e.button === 0 && !this.spaceDown) return;
+        this.panning = true;
+        const target = (fromFrame ? this.doc : document) as Document;
+        const scale = fromFrame ? this.zoom : 1;
+        let lx = e.clientX, ly = e.clientY;
+        const move = (ev: PointerEvent): void => {
+            this.el.scrollLeft -= (ev.clientX - lx) * scale;
+            this.el.scrollTop -= (ev.clientY - ly) * scale;
+            lx = ev.clientX; ly = ev.clientY;
+        };
+        const up = (): void => { this.panning = false; target.removeEventListener('pointermove', move); target.removeEventListener('pointerup', up); };
+        target.addEventListener('pointermove', move);
+        target.addEventListener('pointerup', up);
+    }
+
+    /** Scroll so a layer is in view. */
+    reveal(id: string): void {
+        const r = this.rect(id);
+        if (!r) return;
+        const top = r.y * this.zoom + 32, bottom = (r.y + r.h) * this.zoom + 32;
+        if (top < this.el.scrollTop || bottom > this.el.scrollTop + this.el.clientHeight) this.el.scrollTop = Math.max(0, top - 80);
+    }
+
+    /** Focus the canvas so keyboard shortcuts work. */
+    focus(): void { (this.iframe.contentWindow as Window | null)?.focus(); }
+
+    destroy(): void { this.ro?.disconnect(); this.el.remove(); }
+}
+
+interface DropTarget { parent: string; index: number; at: { x: number; y: number } | null; line: Rect | null; frame: Rect }
+
+function box(r: Rect, cls: string): string {
+    return `<div class="ov-box ${cls}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"></div>`;
+}
+function best(points: number[], lines: number[], tol: number): { delta: number; line: number } | null {
+    let out: { delta: number; line: number } | null = null;
+    for (const p of points) for (const l of lines) {
+        const d = l - p;
+        if (Math.abs(d) <= tol && (!out || Math.abs(d) < Math.abs(out.delta))) out = { delta: d, line: l };
+    }
+    return out;
+}
+function pathLocked(root: DNode, id: string): boolean {
+    let locked = false;
+    const visit = (n: DNode, inLocked: boolean): boolean => {
+        if (n.id === id) { locked = inLocked; return true; }
+        return (n.children || []).some((c) => visit(c, inLocked || !!n.locked));
+    };
+    visit(root, false);
+    return locked;
+}
+function tagLabel(n: DNode): string {
+    return n.name || (n.type === 'text' ? (n.tag && n.tag !== 'p' ? n.tag.toUpperCase() : 'Text') : n.type[0].toUpperCase() + n.type.slice(1));
+}
+function escTag(s: string): string { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string)); }

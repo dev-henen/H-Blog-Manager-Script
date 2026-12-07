@@ -33,6 +33,8 @@ A node:
 | `html` | html | Raw HTML, only from users with the `unfiltered_html` capability (admins) |
 | `locked`, `open` | all | Designer state (locked layer, expanded in the layers panel); not rendered |
 
+At the top level, next to `root`, library layouts may carry `"layout": "theme"` or `"canvas"` (the page layout they are made for).
+
 Style keys (anything else is rejected; numbers are clamped to the ranges):
 
 | Key | Values | Applies to |

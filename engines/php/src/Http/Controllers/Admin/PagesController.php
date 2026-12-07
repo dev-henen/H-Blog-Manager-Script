@@ -111,6 +111,12 @@ final class PagesController extends AdminController
             $markdown = null;
             $content = $this->app->get(DesignRenderer::class)->render($design, $layout, $this->host());
             $designJson = (string) $existing['design'];
+        } elseif (!$request->has('content') && $existing !== null) {
+            // Settings only (Pages is page management): the written content stays as it is.
+            $markdown = $existing['content_md'];
+            $content = (string) $existing['content'];
+            $designJson = null;
+            $layout = 'theme';
         } else {
             $markdown = str_replace("\r\n", "\n", (string) $request->input('content', ''));
             $content = $this->app->get(ContentSanitizer::class)->cleanForRole(

@@ -69,7 +69,7 @@ export interface DNode {
     children?: DNode[];
 }
 
-export interface Design { version: 1; root: DNode }
+export interface Design { version: 1; root: DNode; /** Library layouts: the page layout they are made for. */ layout?: 'theme' | 'canvas' }
 
 export const BREAKPOINTS: Record<'tablet' | 'phone', number> = { tablet: 1024, phone: 640 };
 

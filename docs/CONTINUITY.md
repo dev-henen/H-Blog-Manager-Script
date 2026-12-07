@@ -7,17 +7,34 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-0. **Page designer (asked 2026-12-07, in progress)**: a Figma-like visual page creator. User's choices: **auto layout
-   + free** (frames stack/wrap children like Figma auto layout = flexbox; any frame can be "free" with x/y children;
-   tablet/phone previews with per-size overrides) and **layout per page** (inside the theme, or full canvas).
-   Design JSON is stored with the page (`pages.design`, `pages.layout`), validated and rendered to HTML on the server
-   (`Services/Design/`), documented for other engines in `shared/contract/DESIGN.md`; the designer is a dashboard
-   view (`src/design/*`, `views/design.ts`) opened in a tab. The user named it **Design**: its own dashboard section
-   where people design pages, reusable **sections** and page **layouts** (starting points) "and do more"; saved
-   sections/layouts live in table `designs` (kind section|layout), built-in starters in `src/design/presets.ts`.
-   Phase 1 (backend, renderer + TS twin + parity test) is done. Next: Design section + library API, designer core
-   (iframe canvas, layers, inspector, insert, text edit, save), drag/resize/snap/zoom/undo/clipboard/menus,
-   responsive overrides, presets, tests, docs. Remove this item when done.
+0. **Design (page designer), continue here (paused by the user 2026-12-08 to resume later).** A Figma-like page
+   creator, its own dashboard section "Design" (user's choices: auto layout + free frames, tablet/phone overrides;
+   per page inside the theme or full canvas; design pages, reusable sections, page layouts "and do more").
+   **Built and tested:** designs stored with pages (`pages.design`, `pages.layout`), validated and rendered by the
+   server (`Services/Design/`), TypeScript twin byte-identical (`tests/design-parity-test.ts`), contract
+   `shared/contract/DESIGN.md`; library table `designs` + API `/design/library`; Design section (`views/design.ts`:
+   Pages / Sections / Layouts tabs with live thumbnails, built-in starters in `src/design/presets.ts`, "New page"
+   picks a layout); the designer (`src/design/`: `canvas.ts` iframe canvas with hover/selection, resize handles,
+   drag to reorder or into other frames, free move with snapping, inline text editing, zoom/pan; `layers.ts`;
+   `inspector.ts` with per-size overrides and reset; `designer.ts` toolbar, insert panel with drag-in, clipboard,
+   copy/paste style, wrap/unwrap, keyboard shortcuts, right-click menus, save page/section/layout, preview);
+   written pages convert to layers when opened (`convert.ts`). Also done as asked: **Pages is page management only**
+   (list, order, menu, status, address, settings drawer; "Design" opens the designer) and **Posts is "Writing"**;
+   editors fill the available height. Smoke-tested in Chrome (no console errors); all suites pass.
+   **Still to do:**
+   - A designer browser test (`tests/design-test.ts`): drag reorder and into frames, free move + snapping, resize,
+     text edit, insert a section by drag, save + reload, tablet/phone override + reset, save as section, new page
+     from a layout, Pages settings drawer. Only a scratch smoke test exists so far.
+   - Docs: README (Design section, Writing, Pages as management; screenshots are outdated), CHANGELOG,
+     docs/development.md (src/design files), docs/features or a docs/design.md user guide, the reference section
+     below (designer architecture).
+   - Check by hand: very large designs (performance of full re-render on each change), the canvas in dark mode,
+     touch devices, App-style rendering with designed theme pages, page cache after saving designs.
+   - Ideas not started: rich text inside text layers (bold, links), an icon element, forms, linked components
+     (sections are copied, not linked), theme colours/fonts as design tokens in the canvas (the canvas uses a plain
+     white page and system font; Preview shows the real theme), web fonts, drawing frames by dragging, marquee and
+     multi-select drag, align/distribute for several layers, rulers, autosaved drafts.
+   Remove this item when done.
 1. **First release:** tag v2.0.0 (date the CHANGELOG entry first), then check that the release workflow attached
    `penrook-2.0.0.zip` and `penrook-install.php`, and test the one-file installer's real GitHub download.
 2. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
