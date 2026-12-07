@@ -62,6 +62,7 @@ Run the tests that cover your change:
 | `node tests/ui-test.ts` | Every dashboard screen in headless Chrome, failing on console, page or network errors |
 | `node tests/client-render-test.ts` | App-style rendering produces the same HTML as the server, for every theme |
 | `node tests/client-nav-test.ts` | Navigating a site in App-style mode in headless Chrome |
+| `php tests/storage-mock-test.php` | Cloudinary and Bunny Storage drivers against a local mock of their APIs |
 | `php engines/php/bin/penrook theme:lint themes/<name>` | A theme's templates compile |
 
 The browser tests need `puppeteer-core` (point the `PUPPETEER` env var at its folder) and Chrome (`CHROME`).
