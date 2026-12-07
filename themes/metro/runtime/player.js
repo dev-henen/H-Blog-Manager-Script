@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Video player for posts created with H-Blog-Manager 1.x (div.video blocks
+ * Video player for posts created with Penrook 1.x (div.video blocks
  * with custom controls). Works for any number of videos on a page.
  * New posts use plain <video controls>, which needs no script.
  */

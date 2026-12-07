@@ -7,7 +7,7 @@ use App\Core\Database;
 use App\Support\Str;
 
 /*
- * Copies data from H-Blog-Manager-Script 1.x (legacy_* tables, config.ini,
+ * Copies data from Penrook 1.x (legacy_* tables, config.ini,
  * social_links.json) into the new schema. Old login sessions are NOT
  * imported: their cookies contained passwords, so everyone signs in again.
  */

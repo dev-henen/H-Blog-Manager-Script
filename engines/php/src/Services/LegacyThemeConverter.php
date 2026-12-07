@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 /**
- * Converts an H-Blog-Manager-Script 1.x theme (tmpl/*.tpl with
+ * Converts a Penrook 1.x theme (tmpl/*.tpl with
  * <!--[var]-->, <!--forEach[x]-->, <!--include[x]--> markers) into a
  * Penrook Twig theme (templates/*.twig + theme.json).
  *
@@ -122,7 +122,7 @@ final class LegacyThemeConverter
         $meta = [
             'name' => $title,
             'version' => '1.0.0',
-            'description' => 'Converted automatically from an H-Blog-Manager 1.x theme.',
+            'description' => 'Converted automatically from a Penrook 1.x theme.',
             'converted_from_legacy' => true,
         ];
         foreach (glob($source . '/*preview*.{png,jpg,jpeg,webp}', GLOB_BRACE) ?: [] as $shot) {

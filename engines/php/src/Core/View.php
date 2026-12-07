@@ -395,7 +395,7 @@ final class View
         $installed = $this->app->installed();
         return [
             'site' => [
-                'name' => $installed ? (string) $this->app->setting('site.name') : 'H-Blog-Manager',
+                'name' => $installed ? (string) $this->app->setting('site.name') : 'Penrook',
                 'url' => $installed ? rtrim($this->app->url('/'), '/') : '',
             ],
             'app_version' => Application::VERSION,

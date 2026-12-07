@@ -249,7 +249,7 @@ include them in the `.penrook` file.
   `id="is-loading-more-posts"` and `style="display:none"` is shown while loading. Keep the normal pagination links
   for visitors without JavaScript.
 - **Legacy video player** — `runtime/player.css` and `runtime/player.js`. Posts imported from the older
-  H-Blog-Manager 1.x can contain `<div class="video">` players. In `post.twig` and `page.twig`, load both files only
+  Penrook 1.x can contain `<div class="video">` players. In `post.twig` and `page.twig`, load both files only
   when needed: `{% if 'class="video"' in post.content %}…{% endif %}` (use `page.content` in `page.twig`).
 - **Icons:** use inline SVG only, never icon fonts (Font Awesome, Bootstrap Icons…) or emoji. The Default theme's
   `partials/icons.twig` is available to every theme: `{% import 'partials/icons.twig' as icons %}` then

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Core\Database;
 
 /*
- * Upgrading from H-Blog-Manager-Script 1.x: the old tables share names with
+ * Upgrading from Penrook 1.x: the old tables share names with
  * the new schema, so move them aside as legacy_* (they are kept as a backup
  * and imported by a later migration).
  */

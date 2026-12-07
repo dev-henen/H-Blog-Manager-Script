@@ -19,7 +19,7 @@
 
 ---
 
-Penrook is the 2.0 rewrite of **H-Blog-Manager-Script**. It runs on ordinary PHP hosting with MySQL, MariaDB or PostgreSQL,
+Penrook 2.0 is a complete rewrite of Penrook 1.x. It runs on ordinary PHP hosting with MySQL, MariaDB or PostgreSQL,
 installs from the browser, and upgrades a 1.x site in place, posts, pages, media and subscribers included. At setup you
 choose what the site is for, and the theme presents everything.
 
@@ -150,7 +150,7 @@ a few settings and your admin account.
 
 Step-by-step instructions, web server examples and optional extras are in the [installation guide](docs/installation.md).
 
-**Coming from H-Blog-Manager-Script 1.x?** Install Penrook on the same database: your posts, pages, media, tags and
+**Coming from Penrook 1.x?** Install Penrook on the same database: your posts, pages, media, tags and
 subscribers are imported automatically, the old data is kept as a backup, and your 1.x themes can be converted.
 
 ## Documentation

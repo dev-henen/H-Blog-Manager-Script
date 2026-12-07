@@ -15,7 +15,7 @@ use App\Services\Features\FeatureManager;
  * Web installer shown until config/config.php exists.
  *
  * Steps: requirements check -> database + site + admin account -> done.
- * It also upgrades an existing H-Blog-Manager-Script 1.x database in place
+ * It also upgrades an existing Penrook 1.x database in place
  * (the old tables are kept as legacy_* backups).
  */
 final class Installer

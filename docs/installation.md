@@ -63,7 +63,7 @@ people use the site.
 4. **Optional:** add a cron job for exact timing of scheduled posts and newsletters (the URL is shown in
    *Settings, Advanced*), or run `php engines/php/bin/penrook cron` every 5 minutes.
 
-## Upgrading from H-Blog-Manager-Script 1.x
+## Upgrading from Penrook 1.x
 
 Install Penrook with the **same database**. The installer detects the 1.x tables, imports posts, pages, media, tags and
 subscribers, and keeps the old tables as `legacy_*` backups. 1.x themes can be installed from *Appearance* and are converted
