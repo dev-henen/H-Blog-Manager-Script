@@ -39,7 +39,6 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .muted { color: var(--muted); } .small { font-size: 13px; } .strong { font-weight: 600; } .nowrap { white-space: nowrap; } .grow { flex: 1; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-button:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, [role="button"]:focus-visible { outline: none; } /* no focus ring on buttons (asked) */
 [hidden] { display: none !important; }
 
 .boot-splash, .loading { padding: 40px; text-align: center; color: var(--muted); }
@@ -242,6 +241,11 @@ dialog.palette::backdrop { background: rgb(0 0 0 / .35); }
 .btn.danger { background: var(--danger); color: #fff; } .btn.ghost.danger { background: var(--danger-soft); color: var(--danger); }
 .btn.small { padding: 5px 10px; font-size: 13px; }
 .btn.block { width: 100%; }
+/* Buttons show keyboard focus as a background tint, not a ring (asked). */
+button:focus-visible, .icon-btn:focus-visible, [role="button"]:focus-visible { outline: none; background-color: var(--surface-2); }
+.btn:focus-visible { outline: none; background: var(--accent-hover); }
+.btn.ghost:focus-visible { background: var(--surface-3); }
+.btn.danger:focus-visible { background: color-mix(in srgb, var(--danger) 85%, #000); } .btn.ghost.danger:focus-visible { background: color-mix(in srgb, var(--danger) 22%, transparent); }
 .link { background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; font: inherit; text-decoration: underline; }
 .icon-btn { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 8px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; text-decoration: none; font-size: 15px; }
 .icon-btn:hover { background: var(--surface-2); color: var(--ink); }
