@@ -88,11 +88,11 @@ export interface PageMeta {
 export type LeaveGuard = (silent?: boolean) => boolean;
 
 /**
- * Where a view runs: a tab, the side drawer or a floating window (workspace.ts).
+ * Where a view runs: a tab or a floating window (workspace.ts).
  * Views talk to their host instead of the page, so several can be open at once.
  */
 export interface ViewHost {
-    readonly kind: 'tab' | 'drawer' | 'window';
+    readonly kind: 'tab' | 'window';
     /** The current dashboard URL shown in this host. */
     readonly url: string;
     /** The element holding the header buttons passed to setHeader(). */
@@ -105,7 +105,7 @@ export interface ViewHost {
     setLeaveGuard(fn: LeaveGuard | null): void;
     /** Change the URL this host shows without reloading the view (e.g. after creating what it edits). */
     replaceUrl(url: string): void;
-    /** After deleting what the view showed: a tab goes to `fallback`, a drawer or window closes. */
+    /** After deleting what the view showed: a tab goes to `fallback`, a window closes. */
     done(fallback: string): void;
 }
 

@@ -128,9 +128,9 @@ import and export, a mail queue with retries, and test sends. Email goes through
 
 ### Administration
 
-- A **dashboard that works like a desktop app**: open several things at once in tabs, edit in a side panel without
-  leaving the list you are on, pop anything out into a floating window you can move, resize, minimise and maximise,
-  and right-click anything for more actions. The sidebar, side panel and editor columns can be resized, the sidebar
+- A **dashboard that works like a desktop app**: open several things at once in tabs (editing opens in its own tab, so
+  the list you came from stays open), pop anything out into a floating window you can move, resize, minimise and
+  maximise, and right-click anything for more actions. The sidebar and editor columns can be resized, the sidebar
   folds down to icons, and a command palette (Ctrl+K) finds any section, action or post. It fills any screen, from a
   phone to a wide monitor, in light or dark mode, can run full screen (Alt+Enter), with keyboard shortcuts and
   unsaved-changes protection.

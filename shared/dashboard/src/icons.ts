@@ -89,11 +89,10 @@ const ICONS: Record<string, string> = {
     'layout-free': '<rect x="3.5" y="3.5" width="9" height="7" rx="1"/><rect x="10" y="12" width="10.5" height="8" rx="1"/>',
     'arrow-up': '<path d="M12 19V5M6 11l6-6 6 6"/>',
     'arrow-down': '<path d="M12 5v14M6 13l6 6 6-6"/>',
-    // Workspace (tabs, windows, side panel, menus)
+    // Workspace (tabs, windows, menus)
     more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
     window: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18"/>',
     tab: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18M9.5 4.5v5"/>',
-    'panel-right': '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M14.5 4.5v15"/>',
     sidebar: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M9 4.5v15"/>',
     fullscreen: '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>',
     'fullscreen-exit': '<path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4"/>',

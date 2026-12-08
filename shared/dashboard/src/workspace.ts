@@ -2,17 +2,15 @@
  * Penrook dashboard workspace: views run in hosts, like documents in a desktop app.
  *
  *   tabs      several views open at once (drag to reorder, middle/Ctrl+click opens a link in a new tab)
- *   drawer    a resizable side panel on the right for editing and quick actions
  *   windows   floating views: drag by the title, resize from any edge, minimise to the window bar, maximise
  *
  * A host keeps its view alive while hidden, so unsaved work survives switching tabs, and a view can
- * move between tab, drawer and window without reloading. Open tabs and windows are remembered in
+ * move between tab and window without reloading. Open tabs and windows are remembered in
  * this browser. The address bar follows the active tab.
  */
 import { boot, can, esc, $, skeleton, copyText, target, leave } from './ui.js';
 import type { Cleanup, RenderView, LeaveGuard, ViewHost } from './ui.js';
 import { icon } from './icons.js';
-import { splitter } from './resize.js';
 import { setGlobalMenu, showMenu, closeMenu } from './contextmenu.js';
 import type { MenuItem } from './contextmenu.js';
 
@@ -69,14 +67,14 @@ export function sectionFor(url: string): { section: Section; parts: string[]; de
 /* ======================================================================== */
 
 const hosts = new WeakMap<Element, Host>();
-/** The host (tab, drawer or window) an element belongs to. */
+/** The host (tab or window) an element belongs to. */
 export function hostFor(el: Element | null): Host | null {
     const h = el?.closest('.host');
     return h ? hosts.get(h) ?? null : null;
 }
 
 export class Host {
-    kind: 'tab' | 'drawer' | 'window';
+    kind: 'tab' | 'window';
     readonly el: HTMLElement;
     readonly head: HTMLElement;
     readonly tools: HTMLElement;
@@ -89,7 +87,7 @@ export class Host {
     private cleanup: Cleanup | null = null;
     private guard: LeaveGuard | null = null;
     private seq = 0;
-    /** Set by the container (tab strip, drawer, window). */
+    /** Set by the container (tab strip, window). */
     onChange: () => void = () => {};
     onNavigated: (url: string, replace: boolean) => void = () => {};
     closer: () => boolean = () => false;
@@ -196,7 +194,6 @@ export class Host {
 
 let strip: HTMLElement;
 let panels: HTMLElement;
-let drawerEl: HTMLElement;
 let layer: HTMLElement;
 let winbar: HTMLElement;
 
@@ -295,7 +292,7 @@ export function closeTab(t: Tab): boolean {
     return true;
 }
 
-/** Take a host out of its tab without destroying it (to move it into a window or the drawer). */
+/** Take a host out of its tab without destroying it (to move it into a window). */
 function detachTab(t: Tab): Host {
     const i = tabs.indexOf(t);
     tabs.splice(i, 1);
@@ -313,73 +310,6 @@ function detachTab(t: Tab): Host {
 function markNav(): void {
     const path = active?.host.section.path ?? '';
     document.querySelectorAll<HTMLAnchorElement>('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.section === path));
-}
-
-/* ======================================================================== */
-/* Drawer                                                                   */
-/* ======================================================================== */
-
-let drawerHost: Host | null = null;
-
-function drawerTools(): string {
-    return `<button type="button" class="icon-btn" data-drawer="tab" title="Open as tab" aria-label="Open as tab">${icon('tab', 16)}</button>`
-        + `<button type="button" class="icon-btn" data-drawer="window" title="Open in window" aria-label="Open in window">${icon('window', 16)}</button>`
-        + `<button type="button" class="icon-btn" data-drawer="close" title="Close (Esc)" aria-label="Close panel">${icon('close', 16)}</button>`;
-}
-
-function adoptAsDrawer(host: Host): void {
-    if (drawerHost && drawerHost !== host) { drawerHost.destroy(); }
-    drawerHost = host;
-    host.kind = 'drawer';
-    host.tools.innerHTML = drawerTools();
-    host.onChange = () => {};
-    host.onNavigated = () => persist();
-    host.closer = () => closeDrawer();
-    host.el.hidden = false;
-    drawerEl.classList.remove('leaving');
-    // A host still sliding out (closed a moment ago) steps aside at once; leave() destroys it.
-    drawerEl.querySelectorAll<HTMLElement>(':scope > .host').forEach((h) => { if (h !== host.el) h.hidden = true; });
-    drawerEl.appendChild(host.el);
-    drawerEl.hidden = false;
-    document.documentElement.classList.add('has-drawer');
-}
-
-/** Open a URL in the side drawer (replacing what it shows, after asking about unsaved changes). */
-export function openDrawer(url: string): Host | null {
-    if (drawerHost) {
-        if (drawerHost.url !== normalize(url) && !drawerHost.navigate(url)) return null;
-        drawerEl.hidden = false;
-        document.documentElement.classList.add('has-drawer');
-        drawerHost.focus();
-        return drawerHost;
-    }
-    const host = new Host('drawer', url);
-    adoptAsDrawer(host);
-    void host.load().then(() => host.focus());
-    persist();
-    return host;
-}
-
-export function closeDrawer(): boolean {
-    if (!drawerHost) return true;
-    if (!drawerHost.canLeave()) return false;
-    const host = drawerHost;
-    drawerHost = null;
-    // Slide out with its content, then clear it (unless something opened in the drawer meanwhile).
-    leave(drawerEl, () => { host.destroy(); if (!drawerHost) drawerEl.hidden = true; });
-    document.documentElement.classList.remove('has-drawer');
-    active?.host.focus();
-    persist();
-    return true;
-}
-
-function releaseDrawer(): Host | null {
-    const host = drawerHost;
-    if (!host) return null;
-    drawerHost = null;
-    drawerEl.hidden = true;
-    document.documentElement.classList.remove('has-drawer');
-    return host;
 }
 
 /* ======================================================================== */
@@ -621,31 +551,23 @@ export function tabToWindow(t: Tab, at?: { x: number; y: number }): void {
     persist();
 }
 
-function drawerTo(kind: 'tab' | 'window'): void {
-    const host = releaseDrawer();
-    if (!host) return;
-    if (kind === 'tab') activateTab(adoptAsTab(host, active ? tabs.indexOf(active) + 1 : undefined), 'push');
-    else adoptAsWindow(host);
-    persist();
-}
-
 /* ======================================================================== */
 /* Opening URLs                                                             */
 /* ======================================================================== */
 
-export type OpenMode = 'here' | 'tab' | 'background' | 'drawer' | 'window';
+export type OpenMode = 'here' | 'tab' | 'background' | 'window';
 
 /**
  * Open a dashboard URL. "here" navigates the host the click came from (or the active tab;
- * a sidebar link switches to a tab that already shows that page).
+ * a sidebar link switches to a tab that already shows that page). "tab" switches to a tab that
+ * already shows the URL, or opens a new one (editors open this way).
  */
 export function openUrl(url: string, mode: OpenMode = 'here', from?: Element | null): void {
     closeMenu();
     const u = normalize(url);
     switch (mode) {
-        case 'tab': openTab(u); return;
+        case 'tab': { const open = tabs.find((t) => t.host.url === u); if (open) activateTab(open, 'push'); else openTab(u); return; }
         case 'background': openTab(u, { activate: false }); return;
-        case 'drawer': openDrawer(u); return;
         case 'window': openWindow(u); return;
     }
     const host = hostFor(from ?? null);
@@ -713,7 +635,6 @@ function linkItems(a: HTMLAnchorElement): MenuItem[] {
     return [
         { label: 'Open', icon: 'arrow-right', action: () => openUrl(href, 'here', a) },
         { label: 'Open in new tab', icon: 'tab', hint: 'Ctrl+click', action: () => openUrl(href, 'tab') },
-        { label: 'Open in side panel', icon: 'panel-right', action: () => openUrl(href, 'drawer') },
         { label: 'Open in window', icon: 'window', hint: 'Shift+click', action: () => openUrl(href, 'window') },
         'sep',
         { label: 'Copy link', icon: 'copy', action: () => copyText(abs) },
@@ -726,7 +647,6 @@ function tabItems(t: Tab): MenuItem[] {
         { label: 'Reload', icon: 'refresh', action: () => t.host.reload() },
         { label: 'Duplicate', icon: 'copy', action: () => { openTab(t.host.url, { index: i + 1 }); } },
         { label: 'Move to window', icon: 'window', action: () => tabToWindow(t) },
-        { label: 'Open in side panel', icon: 'panel-right', action: () => openUrl(t.host.url, 'drawer') },
         'sep',
         { label: 'Close tab', icon: 'close', action: () => { closeTab(t); } },
         { label: 'Close other tabs', disabled: tabs.length < 2, action: () => { tabs.filter((x) => x !== t).forEach((x) => closeTab(x)); } },
@@ -753,13 +673,6 @@ setGlobalMenu((el, _e, hasSpecific) => {
             const w = wins.find((x) => x.host === host);
             if (w && el.closest('.host-head')) return [...items, ...windowMenu(w)];
             items.push({ label: 'Reload', icon: 'refresh', action: () => host.reload() });
-        } else if (host.kind === 'drawer') {
-            items.push(
-                { label: 'Reload', icon: 'refresh', action: () => host.reload() },
-                { label: 'Open as tab', icon: 'tab', action: () => drawerTo('tab') },
-                { label: 'Open in window', icon: 'window', action: () => drawerTo('window') },
-                { label: 'Close panel', icon: 'close', hint: 'Esc', action: () => { closeDrawer(); } },
-            );
         } else {
             items.push({ label: 'Reload', icon: 'refresh', hint: 'Alt+R', action: () => host.reload() });
             const t = tabs.find((x) => x.host === host);
@@ -777,26 +690,10 @@ setGlobalMenu((el, _e, hasSpecific) => {
 /* Start                                                                    */
 /* ======================================================================== */
 
-export interface WorkspaceElements { strip: HTMLElement; panels: HTMLElement; drawer: HTMLElement; layer: HTMLElement; winbar: HTMLElement; newTab: HTMLElement }
+export interface WorkspaceElements { strip: HTMLElement; panels: HTMLElement; layer: HTMLElement; winbar: HTMLElement; newTab: HTMLElement }
 
 export function startWorkspace(els: WorkspaceElements): void {
-    ({ strip, panels, drawer: drawerEl, layer, winbar } = els);
-
-    // Drawer: resizable from its left edge.
-    const handle = document.createElement('div');
-    handle.className = 'drawer-handle';
-    handle.setAttribute('aria-label', 'Resize side panel');
-    drawerEl.prepend(handle);
-    splitter(handle, {
-        target: document.documentElement, cssVar: '--drawer', min: 340, initial: 640, key: 'penrook-drawer-width', invert: true,
-        max: () => Math.max(360, window.innerWidth - 360),
-    });
-    drawerEl.addEventListener('click', (e) => {
-        const b = target(e).closest<HTMLElement>('[data-drawer]');
-        if (!b || !drawerHost || b.closest('.host') !== drawerHost.el) return;
-        if (b.dataset.drawer === 'close') closeDrawer();
-        else drawerTo(b.dataset.drawer as 'tab' | 'window');
-    });
+    ({ strip, panels, layer, winbar } = els);
 
     // Tab strip: activate, close (button or middle click), drag to reorder, drag out to a window.
     strip.addEventListener('click', (e) => {
@@ -846,7 +743,7 @@ export function startWorkspace(els: WorkspaceElements): void {
     els.newTab.addEventListener('click', () => openTab('/dashboard'));
 
     // Links anywhere: plain click opens "here", Ctrl/Cmd+click a background tab, Shift+click a window,
-    // data-open="drawer|tab|window" picks the place.
+    // data-open="tab|window" picks the place.
     document.addEventListener('click', (e) => {
         if (e.defaultPrevented || e.button !== 0) return;
         const a = target(e).closest<HTMLAnchorElement>('a[href]');
@@ -877,15 +774,10 @@ export function startWorkspace(els: WorkspaceElements): void {
         persist();
     });
     window.addEventListener('beforeunload', (e) => {
-        const all = [...tabs.map((t) => t.host), ...wins.map((w) => w.host), ...(drawerHost ? [drawerHost] : [])];
+        const all = [...tabs.map((t) => t.host), ...wins.map((w) => w.host)];
         if (all.some((h) => !h.canLeave(true))) { e.preventDefault(); e.returnValue = ''; }
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && drawerHost && !e.defaultPrevented && !document.querySelector('dialog[open], .ctx-menu:not(.leaving), .editor.fullscreen')
-            && !target(e).closest('textarea, select, [contenteditable]')) {
-            closeDrawer();
-            return;
-        }
         if (!e.altKey || e.ctrlKey || e.metaKey) return;
         if (e.key === 'r' || e.key === 'R') { e.preventDefault(); (hostFor(document.activeElement) ?? active?.host)?.reload(); }
         else if (e.key === 't' || e.key === 'T') { e.preventDefault(); openTab('/dashboard'); }
@@ -915,7 +807,6 @@ export function openHosts(): { host: Host; where: string; focus: () => void }[] 
     return [
         ...tabs.map((t) => ({ host: t.host, where: 'Tab', focus: () => activateTab(t, 'push') })),
         ...wins.map((w) => ({ host: w.host, where: 'Window', focus: () => { if (w.min) minimize(w, false); raise(w); } })),
-        ...(drawerHost ? [{ host: drawerHost, where: 'Side panel', focus: () => drawerHost?.focus() }] : []),
     ];
 }
 

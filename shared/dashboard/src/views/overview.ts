@@ -16,7 +16,7 @@ interface PostSummary { id: number; title: string; status: string; published_at:
 let chart: ChartInstance | null = null;
 
 export async function render(root: HTMLElement, { host }: ViewContext): Promise<Cleanup> {
-    host.setHeader(`Welcome back, ${boot.user.name.split(' ')[0]}`, can('publish_posts') ? `<a class="btn" href="/dashboard/posts/new" data-open="drawer">${icon('plus', 16)} New post</a>` : '');
+    host.setHeader(`Welcome back, ${boot.user.name.split(' ')[0]}`, can('publish_posts') ? `<a class="btn" href="/dashboard/posts/new" data-open="tab">${icon('plus', 16)} New post</a>` : '');
     root.innerHTML = `
         <div class="stats" data-stats>${'<div class="stat skeleton"></div>'.repeat(4)}</div>
         <div class="cols-2">

@@ -102,7 +102,7 @@ async function library(root: HTMLElement, host: ViewHost, tab: string): Promise<
             return [
                 { label: 'Design', icon: 'design', action: () => openUrl(url, 'tab') },
                 { label: 'Design in window', icon: 'window', action: () => openUrl(url, 'window') },
-                { label: 'Page settings', icon: 'settings', action: () => openUrl(`/dashboard/pages/${p.id}`, 'drawer') },
+                { label: 'Page settings', icon: 'settings', action: () => openUrl(`/dashboard/pages/${p.id}`, 'tab') },
                 'sep',
                 { label: 'Preview', icon: 'external', action: () => { window.open(`/preview/page/${p.id}`, '_blank', 'noopener'); } },
                 { label: 'Copy page link', icon: 'copy', action: () => copyText(site) },

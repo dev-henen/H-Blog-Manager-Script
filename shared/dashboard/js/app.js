@@ -53,7 +53,6 @@ function layout() {
             </header>
             <div class="workspace" id="workspace">
                 <div class="tab-panels" id="panels"></div>
-                <aside class="drawer" id="drawer" hidden aria-label="Side panel"></aside>
                 <div class="windows-layer" id="windows"></div>
             </div>
             <div class="winbar" id="winbar" hidden aria-label="Windows"></div>
@@ -111,13 +110,12 @@ function layout() {
             setCollapsed(true); },
     });
     toggleSidebar = () => setCollapsed(!collapsed);
-    // Sidebar entries: open here, in a new tab, in the side panel or in a window.
+    // Sidebar entries: open here, in a new tab or in a window.
     contextMenu(sidebar, '.nav a', (a) => {
         const href = a.getAttribute('href') || '/dashboard';
         return [
             { label: 'Open', icon: 'arrow-right', action: () => openUrl(href, 'here') },
             { label: 'Open in new tab', icon: 'tab', hint: 'Ctrl+click', action: () => openUrl(href, 'tab') },
-            { label: 'Open in side panel', icon: 'panel-right', action: () => openUrl(href, 'drawer') },
             { label: 'Open in window', icon: 'window', hint: 'Shift+click', action: () => openUrl(href, 'window') },
         ];
     });
@@ -125,7 +123,7 @@ function layout() {
         { label: collapsed ? 'Expand sidebar' : 'Collapse sidebar', icon: 'sidebar', action: () => setCollapsed(!collapsed) },
     ]);
     startWorkspace({
-        strip: $(document, '#tabs'), panels: $(document, '#panels'), drawer: $(document, '#drawer'),
+        strip: $(document, '#tabs'), panels: $(document, '#panels'),
         layer: $(document, '#windows'), winbar: $(document, '#winbar'), newTab: $(document, '#new-tab'),
     });
 }
@@ -180,9 +178,9 @@ async function logout() {
 function createItems() {
     const out = [];
     if (can('publish_posts') && SECTIONS.some((s) => s.path === 'posts'))
-        out.push({ label: 'New post', icon: 'plus', action: () => openUrl('/dashboard/posts/new', 'drawer') });
+        out.push({ label: 'New post', icon: 'plus', action: () => openUrl('/dashboard/posts/new', 'tab') });
     if (can('manage_pages'))
-        out.push({ label: 'New page', icon: 'plus', action: () => openUrl('/dashboard/pages/new', 'drawer') });
+        out.push({ label: 'New page', icon: 'plus', action: () => { void import('./views/design.js').then((m) => m.newPage()); } });
     return out;
 }
 setGeneralItems(() => [

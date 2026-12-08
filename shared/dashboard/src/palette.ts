@@ -33,13 +33,13 @@ function baseCommands(): Command[] {
         if (!can(s.ability)) continue;
         out.push({ label: s.label, icon: s.icon, group: 'Go to', keywords: 'go open section', url: '/dashboard' + (s.path ? '/' + s.path : '') });
     }
-    if (can('publish_posts') && SECTIONS.some((s) => s.path === 'posts')) out.push({ label: 'New post', icon: 'plus', group: 'Create', keywords: 'add write', url: '/dashboard/posts/new', mode: 'drawer' });
-    if (can('manage_pages')) out.push({ label: 'New page', icon: 'plus', group: 'Create', keywords: 'add', url: '/dashboard/pages/new', mode: 'drawer' });
+    if (can('publish_posts') && SECTIONS.some((s) => s.path === 'posts')) out.push({ label: 'New post', icon: 'plus', group: 'Create', keywords: 'add write', url: '/dashboard/posts/new', mode: 'tab' });
+    if (can('manage_pages')) out.push({ label: 'New page', icon: 'plus', group: 'Create', keywords: 'add', run: () => { void import('./views/design.js').then((m) => m.newPage()); } });
     if (can('edit_feature_items')) {
         for (const f of boot.features || []) {
             if (f.kind === 'posts') continue;
             for (const c of f.collections) {
-                out.push({ label: `New ${c.labels.item.toLowerCase()}`, icon: f.icon, group: `Create · ${f.name}`, keywords: `add ${f.name}`, url: `/dashboard/f/${f.id}/${c.id}/new`, mode: 'drawer' });
+                out.push({ label: `New ${c.labels.item.toLowerCase()}`, icon: f.icon, group: `Create · ${f.name}`, keywords: `add ${f.name}`, url: `/dashboard/f/${f.id}/${c.id}/new`, mode: 'tab' });
             }
         }
     }
@@ -95,7 +95,7 @@ export function openPalette(): void {
             try {
                 const res = await api<{ items: { id: number; title: string }[] }>('/posts', { query: { q, per_page: 6 } });
                 if (input.value.trim() !== q) return;
-                found = res.items.map((p) => ({ label: p.title || 'Untitled', icon: 'posts', group: 'Writing', url: `/dashboard/posts/${p.id}`, mode: 'drawer' as OpenMode }));
+                found = res.items.map((p) => ({ label: p.title || 'Untitled', icon: 'posts', group: 'Writing', url: `/dashboard/posts/${p.id}`, mode: 'tab' as OpenMode }));
             } catch { /* offline: commands only */ }
         }
         draw();

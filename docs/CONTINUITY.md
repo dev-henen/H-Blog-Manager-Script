@@ -19,12 +19,12 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
    `inspector.ts` with per-size overrides and reset; `designer.ts` toolbar, insert panel with drag-in, clipboard,
    copy/paste style, wrap/unwrap, keyboard shortcuts, right-click menus, save page/section/layout, preview);
    written pages convert to layers when opened (`convert.ts`). Also done as asked: **Pages is page management only**
-   (list, order, menu, status, address, settings drawer; "Design" opens the designer) and **Posts is "Writing"**;
+   (list, order, menu, status, address, page settings; "Design" opens the designer) and **Posts is "Writing"**;
    editors fill the available height. Smoke-tested in Chrome (no console errors); all suites pass.
    **Still to do:**
    - A designer browser test (`tests/design-test.ts`): drag reorder and into frames, free move + snapping, resize,
      text edit, insert a section by drag, save + reload, tablet/phone override + reset, save as section, new page
-     from a layout, Pages settings drawer. Only a scratch smoke test exists so far.
+     from a layout, page settings. Only a scratch smoke test exists so far.
    - Docs: README (Design section, Writing, Pages as management; screenshots are outdated), CHANGELOG,
      docs/development.md (src/design files), docs/features or a docs/design.md user guide, the reference section
      below (designer architecture).
@@ -86,8 +86,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - **Menus:** `Services/Menus` (setting `menu.items`), Appearance → Menus panel (`views/menus-panel.ts`), theme vars
   `header_links` / `footer_links`.
 - **Dashboard workspace** (desktop-style, asked by the user): `src/workspace.ts` runs views in hosts: tabs (persisted
-  in localStorage `penrook-workspace`, address bar follows the active tab), the right side drawer (editing opens here,
-  `data-open="drawer"` on links) and floating windows (drag, resize, minimise to the window bar). Views get
+  in localStorage `penrook-workspace`, address bar follows the active tab; editing opens in its own tab via
+  `data-open="tab"` / `openUrl(url, 'tab')`, which switches to a tab already showing that URL) and floating windows
+  (drag, resize, minimise to the window bar). There is no side drawer any more (removed as asked). Views get
   `ctx.host` (setHeader / navigate / setLeaveGuard / done / actions), never globals; lists refresh via `emit` / `on`
   (`changed:pages`, `changed:posts`, `changed:items:<collection>`). Right-click menus: `src/contextmenu.ts`
   (`contextMenu(root, selector, fn)`; general items in workspace.ts/app.ts). Splitters: `src/resize.ts`. Palette:
@@ -126,7 +127,7 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - `node tests/ui-test.ts` (env `B`, `OUT`, `PAGES`, `PUBLIC=0`, `SCHEME`; `PUPPETEER` = puppeteer-core folder, default
   `%TEMP%\penrook_icons\node_modules\puppeteer-core`): every dashboard screen, fails on console/page/network errors.
 - `node tests/client-render-test.ts` (Twig.js output equals PHP output for every theme) and `node tests/client-nav-test.ts`
-  (App-style navigation in Chrome); `node tests/workspace-test.ts` (tabs, side panel, windows, right-click menus,
+  (App-style navigation in Chrome); `node tests/workspace-test.ts` (tabs and editing in tabs, windows, right-click menus,
   palette, sidebar resize; clears the browser's saved workspace first).
 - One-file installer offline: `git archive --worktree-attributes --prefix=penrook/ HEAD` into a temp folder, `composer
   install --no-dev` in its engines/php, zip it with PHP's ZipArchive (no `zip` CLI here), copy `penrook-install.php` into an

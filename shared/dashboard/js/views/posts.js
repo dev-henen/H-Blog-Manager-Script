@@ -15,7 +15,7 @@ export async function render(root, { params, query, host }) {
 const L = { post: 'Post', posts: 'Writing' };
 /* ---------------- List ---------------- */
 async function list(root, host, query) {
-    host.setHeader(L.posts, `<a class="btn" href="/dashboard/posts/new" data-open="drawer">${icon('plus', 16)} New ${esc(L.post.toLowerCase())}</a>`);
+    host.setHeader(L.posts, `<a class="btn" href="/dashboard/posts/new" data-open="tab">${icon('plus', 16)} New ${esc(L.post.toLowerCase())}</a>`);
     const state = { q: query.get('q') || '', status: query.get('status') || '', tag: query.get('tag') || '', featured: query.get('featured') || '', order: 'newest', page: 1 };
     root.innerHTML = `
         <div class="panel">
@@ -60,7 +60,7 @@ async function list(root, host, query) {
         try {
             const res = await api('/posts', { query: { ...state, per_page: 25 } });
             current = res.items;
-            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No posts found. <a href="/dashboard/posts/new" data-open="drawer">Add one</a>.</div></td></tr>`;
+            rows.innerHTML = res.items.length ? res.items.map(row).join('') : `<tr><td colspan="7"><div class="empty">No posts found. <a href="/dashboard/posts/new" data-open="tab">Add one</a>.</div></td></tr>`;
             $(root, '[data-pager]').replaceChildren(pager(res, (p) => { state.page = p; load(); }));
         }
         catch (err) {
@@ -73,7 +73,7 @@ async function list(root, host, query) {
             <td class="check">${p.can_edit ? html `<input type="checkbox" data-select="${p.id}" aria-label="Select">` : ''}</td>
             <td class="title-cell">
                 ${p.image ? html `<img class="thumb" src="${p.image}" alt="" loading="lazy">` : html `<span class="thumb empty-thumb"></span>`}
-                <div><a href="/dashboard/posts/${p.id}" data-open="drawer" class="strong">${p.title || 'Untitled'}</a>
+                <div><a href="/dashboard/posts/${p.id}" data-open="tab" class="strong">${p.title || 'Untitled'}</a>
                 <small class="muted">${p.author || '—'}${p.featured ? html ` · ${raw(icon('star-filled', 12))} featured` : ''}</small></div>
             </td>
             <td>${statusBadge(p.status)}</td>
@@ -81,7 +81,7 @@ async function list(root, host, query) {
             <td class="num hide-sm">${short(p.views)}</td>
             <td class="hide-sm nowrap">${date}</td>
             <td class="actions">
-                ${p.can_edit ? html `<a class="btn ghost small" href="/dashboard/posts/${p.id}" data-open="drawer">${raw(icon('pen', 15))}<span class="lbl">Edit</span></a>` : ''}
+                ${p.can_edit ? html `<a class="btn ghost small" href="/dashboard/posts/${p.id}" data-open="tab">${raw(icon('pen', 15))}<span class="lbl">Edit</span></a>` : ''}
                 <a class="icon-btn" href="${p.status === 'published' ? '/read/' + p.slug : '/preview/' + p.id}" target="_blank" rel="noopener" title="View" aria-label="View">${raw(icon('external', 16))}</a>
                 ${can('edit_others_posts') ? html `<button class="icon-btn" data-feature="${p.id}" title="${p.featured ? 'Unfeature' : 'Feature'}" aria-label="${p.featured ? 'Unfeature' : 'Feature'}">${raw(icon(p.featured ? 'star-filled' : 'star', 16))}</button>` : ''}
                 <button type="button" class="icon-btn" data-more title="More actions" aria-label="More actions">${raw(icon('more', 16))}</button>
@@ -182,7 +182,7 @@ async function list(root, host, query) {
         const site = new URL(p.status === 'published' ? `/read/${p.slug}` : `/preview/${p.id}`, location.origin).href;
         const items = [];
         if (p.can_edit)
-            items.push({ label: 'Edit', icon: 'pen', action: () => openUrl(url, 'drawer') }, { label: 'Edit in new tab', icon: 'tab', action: () => openUrl(url, 'tab') }, { label: 'Edit in window', icon: 'window', action: () => openUrl(url, 'window') }, 'sep');
+            items.push({ label: 'Edit', icon: 'pen', action: () => openUrl(url, 'tab') }, { label: 'Edit in new tab', icon: 'tab', action: () => openUrl(url, 'tab') }, { label: 'Edit in window', icon: 'window', action: () => openUrl(url, 'window') }, 'sep');
         items.push({ label: p.status === 'published' ? 'View on site' : 'Preview', icon: 'external', action: () => { window.open(site, '_blank', 'noopener'); } }, { label: 'Copy link', icon: 'copy', action: () => copyText(site) });
         if (p.can_edit) {
             items.push('sep');
@@ -200,7 +200,7 @@ async function list(root, host, query) {
     rows.addEventListener('dblclick', (e) => {
         const tr = target(e).closest('tr[data-id]');
         if (tr && !target(e).closest('a, button, input'))
-            openUrl(`/dashboard/posts/${tr.dataset.id}`, 'drawer');
+            openUrl(`/dashboard/posts/${tr.dataset.id}`, 'tab');
     });
     const off = on('changed:posts', load);
     load();

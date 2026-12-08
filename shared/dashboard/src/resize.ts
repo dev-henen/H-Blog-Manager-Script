@@ -1,5 +1,5 @@
 /*
- * Draggable splitters for resizable sections (sidebar, side drawer, editor columns).
+ * Draggable splitters for resizable sections (sidebar, editor columns).
  * The size is kept in a CSS variable on an element and remembered in this browser.
  */
 

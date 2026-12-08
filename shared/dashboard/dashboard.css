@@ -14,7 +14,7 @@
     --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.4, 0, 1, 1); --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
     --dur-1: .12s; --dur-2: .2s; --dur-3: .3s;
     --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --sidebar-w: 236px; --drawer: 640px; color-scheme: light;
+    --sidebar-w: 236px; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -90,11 +90,10 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .sidebar-foot a:hover { color: var(--ink); }
 .version { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .sidebar-handle { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 5; }
-.sidebar-handle::after, .drawer-handle::after, .split-handle::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; border-radius: 2px; background: transparent; transition: background .15s; }
+.sidebar-handle::after, .split-handle::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; border-radius: 2px; background: transparent; transition: background .15s; }
 .sidebar-handle:hover::after, .sidebar-handle.dragging::after, .sidebar-handle:focus-visible::after,
-.drawer-handle:hover::after, .drawer-handle.dragging::after, .drawer-handle:focus-visible::after,
 .split-handle:hover::after, .split-handle.dragging::after, .split-handle:focus-visible::after { background: var(--surface-3); }
-.sidebar-handle:focus-visible, .drawer-handle:focus-visible, .split-handle:focus-visible, .pane-handle:focus-visible { outline: none; }
+.sidebar-handle:focus-visible, .split-handle:focus-visible, .pane-handle:focus-visible { outline: none; }
 /* Collapsed sidebar: icons only. */
 .sidebar-collapsed .sidebar { padding-inline: 8px; }
 .sidebar-collapsed .sidebar-top { flex-direction: column; padding-right: 0; }
@@ -126,7 +125,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 kbd { font: 11px/1.4 var(--mono); padding: 1px 5px; border-radius: 5px; background: var(--surface); color: var(--ink-2); white-space: nowrap; }
 .icon-btn.menu-btn { display: none; } /* .icon-btn (later in the file) would otherwise show it on desktop */
 
-/* Workspace: tabs' views, the side drawer and floating windows. */
+/* Workspace: tabs' views and floating windows. */
 .workspace { position: relative; flex: 1; min-height: 0; display: flex; }
 .tab-panels { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .host { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -139,14 +138,6 @@ kbd { font: 11px/1.4 var(--mono); padding: 1px 5px; border-radius: 5px; backgrou
 .host-body { flex: 1; min-height: 0; overflow: auto; padding: 20px 24px 64px; container-type: inline-size; }
 .host-body.no-contain { container-type: normal; }
 .host-body:focus { outline: none; }
-
-.drawer { position: relative; z-index: 15; flex: none; display: flex; width: min(var(--drawer), 100%); min-width: 0; background: var(--bg); box-shadow: -1px 0 0 var(--line); }
-.drawer[hidden] { display: none; }
-.drawer > .host { flex: 1; }
-.drawer .host-head { box-shadow: 0 1px 0 var(--line); padding-right: 14px; }
-.drawer .host-title { font-size: 15.5px; }
-.drawer .host-body { padding: 16px 18px 48px; }
-.drawer-handle { position: absolute; top: 0; left: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 4; }
 
 .windows-layer { position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
 .win { position: absolute; display: flex; min-width: 320px; min-height: 220px; pointer-events: auto; background: var(--bg); border-radius: 12px; box-shadow: var(--float); overflow: hidden; }
@@ -211,8 +202,6 @@ dialog.palette::backdrop { background: rgb(0 0 0 / .35); }
     .icon-btn.menu-btn { display: inline-grid; }
     .palette-btn { min-width: 0; } .palette-btn span, .palette-btn kbd { display: none; }
     .host-head { padding-inline: 16px; } .host-body { padding-inline: 16px; }
-    .drawer { position: absolute; inset: 0 0 0 auto; width: 100%; box-shadow: var(--float); }
-    .drawer-handle { display: none; }
 }
 @container (max-width: 900px) { .hide-sm { display: none; } }
 @container (max-width: 640px) { .lbl { display: none; } .title-cell { min-width: 0; } }
@@ -629,12 +618,6 @@ html.resizing .dz-frame, html.moving .dz-frame { pointer-events: none; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes tab-in { from { opacity: 0; max-width: 0; min-width: 0; padding-inline: 0; } }
 @keyframes tab-out { to { opacity: 0; max-width: 0; min-width: 0; padding-inline: 0; } }
-
-/* Side panel slides in from the right and back out. */
-.drawer:not([hidden]) { animation: drawer-in var(--dur-3) var(--ease-out); }
-.drawer.leaving { pointer-events: none; animation: drawer-out var(--dur-2) var(--ease-in) forwards; }
-@keyframes drawer-in { from { opacity: 0; transform: translateX(32px); } }
-@keyframes drawer-out { to { opacity: 0; transform: translateX(32px); } }
 
 /* Windows: open with a small zoom, minimise towards the window bar, close with a quick fade; maximise and restore glide. */
 .win:not([hidden]) { animation: win-in var(--dur-3) var(--ease-out); }
