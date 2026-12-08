@@ -7,7 +7,7 @@
  * then the workspace adds its general items. The browser's own menu is kept in text fields, over
  * selected text, and when Shift is held. The Menu key and Shift+F10 open the menu for the focused element.
  */
-import { esc } from './ui.js';
+import { esc, leave } from './ui.js';
 import { icon } from './icons.js';
 
 export interface MenuAction {
@@ -41,8 +41,9 @@ let restoreFocus: HTMLElement | null = null;
 
 export function closeMenu(): void {
     if (!open) return;
-    open.remove();
+    const el = open;
     open = null;
+    leave(el, () => el.remove());
     restoreFocus?.focus({ preventScroll: true });
     restoreFocus = null;
 }

@@ -244,6 +244,30 @@ export function can(ability: string): boolean {
     return boot.abilities.includes(ability);
 }
 
+/* ---- Motion ---------------------------------------------------------- */
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/**
+ * Play an element's exit animation (the CSS for `.leaving`, or the class given), then run done: remove or hide it
+ * there. done runs at once when motion is reduced or the element is not on screen, and at the latest after 400 ms.
+ * Removing the class before the end (the element came back) still runs done, so done must check that it still applies.
+ */
+export function leave(el: HTMLElement, done: () => void, cls = 'leaving'): void {
+    if (reducedMotion.matches || !el.isConnected || el.hidden || !el.getClientRects().length) { done(); return; }
+    let over = false;
+    const onEnd = (e: AnimationEvent): void => { if (e.target === el) finish(); };
+    const finish = (): void => {
+        if (over) return;
+        over = true;
+        el.removeEventListener('animationend', onEnd);
+        el.classList.remove(cls);
+        done();
+    };
+    el.classList.add(cls);
+    el.addEventListener('animationend', onEnd);
+    setTimeout(finish, 400);
+}
+
 /* ---- Toasts ---------------------------------------------------------- */
 export function toast(message: string, type: 'ok' | 'error' | 'info' = 'ok', ms = 3500): void {
     const box = $(document, '#toasts');
@@ -294,7 +318,8 @@ export function modal({ title, body, actions = [], wide = false, onOpen }: {
             <footer>${actions.map((a) => `<button class="btn ${esc(a.class || '')}" value="${esc(a.value)}">${esc(a.label)}</button>`).join('')}</footer>
         </form>`;
         document.body.appendChild(dlg);
-        dlg.addEventListener('close', () => { const v = dlg.returnValue; dlg.remove(); resolve(v === '__close' ? null : v || null); });
+        // Removed after its closing transition (see Motion in dashboard.css).
+        dlg.addEventListener('close', () => { const v = dlg.returnValue; setTimeout(() => dlg.remove(), 260); resolve(v === '__close' ? null : v || null); });
         dlg.showModal();
         if (onOpen) onOpen(dlg);
     });

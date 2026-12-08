@@ -124,7 +124,7 @@ export function openPalette() {
     });
     dlg.addEventListener('click', (e) => { if (e.target === dlg)
         close(); });
-    dlg.addEventListener('close', () => { dlg?.remove(); dlg = null; });
+    dlg.addEventListener('close', () => { const d = dlg; dlg = null; setTimeout(() => d?.remove(), 260); }); // after its closing transition
     draw();
     dlg.showModal();
     input.focus();

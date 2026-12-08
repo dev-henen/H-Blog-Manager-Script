@@ -9,7 +9,7 @@
  * move between tab, drawer and window without reloading. Open tabs and windows are remembered in
  * this browser. The address bar follows the active tab.
  */
-import { boot, can, esc, $, skeleton, copyText, target } from './ui.js';
+import { boot, can, esc, $, skeleton, copyText, target, leave } from './ui.js';
 import type { Cleanup, RenderView, LeaveGuard, ViewHost } from './ui.js';
 import { icon } from './icons.js';
 import { splitter } from './resize.js';
@@ -278,7 +278,7 @@ function activateTab(t: Tab, how: 'push' | 'replace' | 'none' = 'replace'): void
 function removeTab(t: Tab): void {
     const i = tabs.indexOf(t);
     tabs.splice(i, 1);
-    t.el.remove();
+    leave(t.el, () => t.el.remove());
     t.host.destroy();
 }
 
@@ -336,6 +336,9 @@ function adoptAsDrawer(host: Host): void {
     host.onNavigated = () => persist();
     host.closer = () => closeDrawer();
     host.el.hidden = false;
+    drawerEl.classList.remove('leaving');
+    // A host still sliding out (closed a moment ago) steps aside at once; leave() destroys it.
+    drawerEl.querySelectorAll<HTMLElement>(':scope > .host').forEach((h) => { if (h !== host.el) h.hidden = true; });
     drawerEl.appendChild(host.el);
     drawerEl.hidden = false;
     document.documentElement.classList.add('has-drawer');
@@ -360,9 +363,10 @@ export function openDrawer(url: string): Host | null {
 export function closeDrawer(): boolean {
     if (!drawerHost) return true;
     if (!drawerHost.canLeave()) return false;
-    drawerHost.destroy();
+    const host = drawerHost;
     drawerHost = null;
-    drawerEl.hidden = true;
+    // Slide out with its content, then clear it (unless something opened in the drawer meanwhile).
+    leave(drawerEl, () => { host.destroy(); if (!drawerHost) drawerEl.hidden = true; });
     document.documentElement.classList.remove('has-drawer');
     active?.host.focus();
     persist();
@@ -393,6 +397,8 @@ function winTools(w: Win): string {
         + `<button type="button" class="icon-btn" data-win="close" title="Close" aria-label="Close window">${icon('close', 16)}</button>`;
 }
 
+const winAnim = new WeakMap<HTMLElement, number>();
+
 function place(w: Win): void {
     const r = layer.getBoundingClientRect();
     w.w = Math.max(320, Math.min(w.w, r.width));
@@ -400,8 +406,19 @@ function place(w: Win): void {
     w.x = Math.max(0, Math.min(w.x, r.width - 120));
     w.y = Math.max(0, Math.min(w.y, r.height - 40));
     Object.assign(w.el.style, { left: w.x + 'px', top: w.y + 'px', width: w.w + 'px', height: w.h + 'px' });
+    // Maximise and restore glide (the transition class is on only for the change, not while dragging).
+    if (w.el.classList.contains('max') !== w.max && !w.el.hidden) {
+        w.el.classList.add('win-anim');
+        clearTimeout(winAnim.get(w.el));
+        winAnim.set(w.el, window.setTimeout(() => w.el.classList.remove('win-anim'), 340));
+    }
     w.el.classList.toggle('max', w.max);
-    w.el.hidden = w.min;
+    if (w.min) {
+        if (!w.el.hidden && !w.el.classList.contains('minimizing')) leave(w.el, () => { if (w.min) w.el.hidden = true; }, 'minimizing');
+    } else {
+        w.el.classList.remove('minimizing');
+        w.el.hidden = false;
+    }
     w.host.tools.innerHTML = winTools(w);
     drawWinbar();
 }
@@ -440,6 +457,7 @@ function adoptAsWindow(host: Host, geom?: Partial<Win>): Win {
     el.appendChild(host.el);
     el.insertAdjacentHTML('beforeend', ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => `<div class="rz rz-${d}" data-rz="${d}"></div>`).join(''));
     host.el.hidden = false;
+    el.hidden = w.min; // a window restored minimised appears without the minimise animation
     layer.appendChild(el);
     winbar.appendChild(chip);
     wins.push(w);
@@ -535,11 +553,10 @@ export function openWindow(url: string, geom?: Partial<Win>): Host {
 export function closeWindow(w: Win): boolean {
     if (!w.host.canLeave()) return false;
     wins.splice(wins.indexOf(w), 1);
-    w.host.destroy();
-    w.el.remove();
     w.chip.remove();
     drawWinbar();
     persist();
+    leave(w.el, () => { w.host.destroy(); w.el.remove(); });
     return true;
 }
 
@@ -840,7 +857,7 @@ export function startWorkspace(els: WorkspaceElements): void {
         if (all.some((h) => !h.canLeave(true))) { e.preventDefault(); e.returnValue = ''; }
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && drawerHost && !e.defaultPrevented && !document.querySelector('dialog[open], .ctx-menu, .editor.fullscreen')
+        if (e.key === 'Escape' && drawerHost && !e.defaultPrevented && !document.querySelector('dialog[open], .ctx-menu:not(.leaving), .editor.fullscreen')
             && !target(e).closest('textarea, select, [contenteditable]')) {
             closeDrawer();
             return;

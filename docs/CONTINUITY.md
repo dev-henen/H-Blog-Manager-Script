@@ -51,7 +51,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - **All templates live in themes.** A theme lists the features it covers in theme.json `features`; the Default theme
   covers all and is the fallback; Appearance warns about uncovered features.
 - **Dashboard design:** calm and plain; the **primary colour is the logo's red `#ff4545`** (asked 2026-12-08; replaced the earlier cyan) for main buttons and highlights (active sidebar item, the active tab's title (the tab itself is the page's white so it joins the page), selected items, toggles, checkboxes, focus, the designer's selection), with white text on it (`--accent`, `--accent-ink`); text and lines on light backgrounds use `--accent-text` (deeper red `#d42a2a`). The logo is a plain geometric P in that red with no background (`images/brand/penrook-mark.svg`, PNG icons rendered from it); no borders on cards,
-  no gradients; skeletons (`skeleton()` in ui.ts) instead of "Loading…"; icons on main actions; light/dark/system
+  no gradients; motion is short and eased (`--ease-*`, `--dur-*` tokens, the Motion section at the end of dashboard.css):
+  things grow or slide in from where they come from, exits go through `leave(el, done)` in ui.ts (plays `.leaving`,
+  then removes), all off under reduced motion; skeletons (`skeleton()` in ui.ts) instead of "Loading…"; icons on main actions; light/dark/system
   switch in the user menu (`localStorage penrook-theme`, `html[data-theme]`).
 - **README.md is app information only** (no code, commands or folder layouts). Developer material goes in docs/ and
   .github/CONTRIBUTING.md.

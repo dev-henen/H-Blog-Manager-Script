@@ -10,6 +10,9 @@
     --accent: #ff4545; --accent-hover: #f03535; --accent-ink: #ffffff; --accent-text: #d42a2a; --accent-soft: color-mix(in srgb, #ff4545 14%, transparent);
     --danger: #b42318; --danger-soft: #fbe9e7; --ok: #2f6f4f; --warn: #8a5a00; --blue: var(--ink-2);
     --radius: 12px; --float: 0 12px 40px -12px rgb(0 0 0 / .28), 0 2px 6px rgb(0 0 0 / .06);
+    /* Motion: short, eased, and off when the system asks for reduced motion (see the Motion section at the end). */
+    --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.4, 0, 1, 1); --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
+    --dur-1: .12s; --dur-2: .2s; --dur-3: .3s;
     --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --sidebar-w: 236px; --drawer: 640px; color-scheme: light;
 }
@@ -199,7 +202,7 @@ dialog.palette::backdrop { background: rgb(0 0 0 / .35); }
 
 @media (max-width: 900px) {
     .app, .sidebar-collapsed .app { grid-template-columns: 1fr; }
-    .sidebar { position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: 264px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--float); }
+    .sidebar { position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: 264px; transform: translateX(-100%); transition: transform var(--dur-3) var(--ease-out); box-shadow: var(--float); }
     .sidebar.open { transform: none; }
     .sidebar-handle, .icon-btn.collapse-btn { display: none; }
     .sidebar-collapsed .logo span, .sidebar-collapsed .nav a span, .sidebar-collapsed .sidebar-foot a span, .sidebar-collapsed .version { display: revert; }
@@ -597,3 +600,79 @@ html.resizing .dz-frame, html.moving .dz-frame { pointer-events: none; }
 .dz-pick .dz-card { background: var(--surface-2); }
 .page-settings { max-width: 760px; }
 @container (max-width: 760px) { .dz-body { grid-template-columns: 0 0 minmax(0, 1fr) 6px var(--dz-right); } .dz-left { visibility: hidden; } .dz-bps button span { display: none; } }
+
+/* ---- Motion -------------------------------------------------------------------------------------------------------
+ * Short, eased motion that explains what changed: controls ease between states, things that appear grow or slide in
+ * from where they come from, and things that go away play a quick exit (the `leaving` / `minimizing` classes, set by
+ * leave() in ui.ts, which removes the element when the animation ends). All of it is off under reduced motion.
+ */
+.btn, .icon-btn, .palette-btn, .nav a, .sidebar-foot a, .tab, .tab-close, .win-chip, .seg button, .seg label, .tabs a, .link,
+.user-menu .menu a, .user-menu .menu button, .user-menu summary, .ctx-item, input, select, textarea, .prefixed {
+    transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
+                box-shadow var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(.97); }
+.icon-btn:active, .tab-close:active, .win-chip:active { transform: scale(.92); }
+.palette-btn:active { transform: scale(.985); }
+.switch span:first-of-type, .switch span:first-of-type::before { transition: background-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring); }
+.media-tile, .dz-card, .theme-card { transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), outline-color var(--dur-1); }
+.media-tile:hover, .dz-card:hover { transform: translateY(-2px); }
+
+/* Sidebar: collapsing and expanding glide (not while the edge is dragged). */
+.app { transition: grid-template-columns var(--dur-3) var(--ease-out); }
+.app:has(.sidebar-handle.dragging) { transition: none; }
+
+/* Views fade in when their tab is shown; tabs open and close by growing and shrinking in the strip. */
+.tab-panels > .host:not([hidden]) { animation: fade-in var(--dur-2) var(--ease-out); }
+.tab { overflow: hidden; animation: tab-in var(--dur-3) var(--ease-out); }
+.tab.leaving { pointer-events: none; animation: tab-out var(--dur-2) var(--ease-in) forwards; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes tab-in { from { opacity: 0; max-width: 0; min-width: 0; padding-inline: 0; } }
+@keyframes tab-out { to { opacity: 0; max-width: 0; min-width: 0; padding-inline: 0; } }
+
+/* Side panel slides in from the right and back out. */
+.drawer:not([hidden]) { animation: drawer-in var(--dur-3) var(--ease-out); }
+.drawer.leaving { pointer-events: none; animation: drawer-out var(--dur-2) var(--ease-in) forwards; }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(32px); } }
+@keyframes drawer-out { to { opacity: 0; transform: translateX(32px); } }
+
+/* Windows: open with a small zoom, minimise towards the window bar, close with a quick fade; maximise and restore glide. */
+.win:not([hidden]) { animation: win-in var(--dur-3) var(--ease-out); }
+.win.leaving { pointer-events: none; animation: win-out var(--dur-2) var(--ease-in) forwards; }
+.win.minimizing { pointer-events: none; animation: win-min var(--dur-3) var(--ease-in) forwards; }
+.win.win-anim { transition: left var(--dur-3) var(--ease-out), top var(--dur-3) var(--ease-out), width var(--dur-3) var(--ease-out),
+                height var(--dur-3) var(--ease-out), border-radius var(--dur-3) var(--ease-out); }
+.win-chip { animation: fade-in var(--dur-2) var(--ease-out); }
+@keyframes win-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+@keyframes win-out { to { opacity: 0; transform: scale(.96); } }
+@keyframes win-min { to { opacity: 0; transform: translateY(40%) scale(.6); } }
+
+/* Menus pop out of the point they were opened from. */
+.ctx-menu { transform-origin: top left; animation: menu-in var(--dur-1) var(--ease-out); }
+.ctx-menu.leaving { pointer-events: none; animation: menu-out var(--dur-1) var(--ease-in) forwards; }
+.user-menu[open] .menu { transform-origin: top right; animation: menu-in var(--dur-2) var(--ease-out); }
+@keyframes menu-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+@keyframes menu-out { to { opacity: 0; transform: scale(.98); } }
+
+/* Dialogs and the command palette rise in over a fading backdrop and ease out when closed. */
+dialog.modal, dialog.palette {
+    opacity: 0; transform: translateY(12px) scale(.98);
+    transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out),
+                overlay var(--dur-2) allow-discrete, display var(--dur-2) allow-discrete;
+}
+dialog.modal[open], dialog.palette[open] { opacity: 1; transform: none; }
+dialog.modal::backdrop, dialog.palette::backdrop { opacity: 0; transition: opacity var(--dur-2) var(--ease-out), overlay var(--dur-2) allow-discrete, display var(--dur-2) allow-discrete; }
+dialog.modal[open]::backdrop, dialog.palette[open]::backdrop { opacity: 1; }
+@starting-style {
+    dialog.modal[open], dialog.palette[open] { opacity: 0; transform: translateY(12px) scale(.98); }
+    dialog.modal[open]::backdrop, dialog.palette[open]::backdrop { opacity: 0; }
+}
+
+/* Toasts spring up and slide away. */
+.toast { animation: pop var(--dur-3) var(--ease-spring); }
+.toast.out { transition: opacity var(--dur-2) var(--ease-in), transform var(--dur-2) var(--ease-in); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after, ::backdrop { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .btn:active:not(:disabled), .icon-btn:active, .tab-close:active, .palette-btn:active, .win-chip:active, .media-tile:hover, .dz-card:hover { transform: none; }
+}
