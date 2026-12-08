@@ -39,6 +39,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .muted { color: var(--muted); } .small { font-size: 13px; } .strong { font-weight: 600; } .nowrap { white-space: nowrap; } .grow { flex: 1; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+button:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, [role="button"]:focus-visible { outline: none; } /* no focus ring on buttons (asked) */
 [hidden] { display: none !important; }
 
 .boot-splash, .loading { padding: 40px; text-align: center; color: var(--muted); }
