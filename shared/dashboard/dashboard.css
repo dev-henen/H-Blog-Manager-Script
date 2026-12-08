@@ -241,9 +241,10 @@ dialog.palette::backdrop { background: rgb(0 0 0 / .35); }
 .btn.danger { background: var(--danger); color: #fff; } .btn.ghost.danger { background: var(--danger-soft); color: var(--danger); }
 .btn.small { padding: 5px 10px; font-size: 13px; }
 .btn.block { width: 100%; }
-/* Buttons show keyboard focus as a top-to-bottom gradient from the primary red to white, not a ring (asked). */
-button:focus-visible, .icon-btn:focus-visible, [role="button"]:focus-visible, .btn.ghost:focus-visible { outline: none; background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 30%, var(--surface)), var(--surface)); }
-.btn:focus-visible { outline: none; background: linear-gradient(to bottom, var(--accent), color-mix(in srgb, var(--accent) 72%, #fff)); }
+/* Buttons show keyboard focus as a background tint, not a ring (asked). */
+button:focus-visible, .icon-btn:focus-visible, [role="button"]:focus-visible { outline: none; background-color: var(--surface-2); }
+.btn:focus-visible { outline: none; background: var(--accent-hover); }
+.btn.ghost:focus-visible { background: var(--surface-3); }
 .btn.danger:focus-visible { background: color-mix(in srgb, var(--danger) 85%, #000); } .btn.ghost.danger:focus-visible { background: color-mix(in srgb, var(--danger) 22%, transparent); }
 .link { background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; font: inherit; text-decoration: underline; }
 .icon-btn { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 8px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; text-decoration: none; font-size: 15px; }
