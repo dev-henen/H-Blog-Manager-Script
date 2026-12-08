@@ -108,7 +108,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .tab { flex: 0 1 200px; display: flex; align-items: center; gap: 8px; height: 38px; min-width: 96px; max-width: 220px; padding: 0 6px 0 12px; border-radius: 10px 10px 0 0;
        color: var(--ink-2); font-size: 13.5px; font-weight: 500; cursor: default; user-select: none; }
 .tab:hover { background: var(--surface-2); }
-.tab.active { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-text); }
+.tab.active { background: var(--surface); color: var(--accent-text); }
 .tab:focus-visible { outline-offset: -2px; }
 .tab.dragging { opacity: .45; }
 .tab-icon { display: grid; flex: none; color: var(--muted); } .tab.active .tab-icon { color: var(--accent-text); }
