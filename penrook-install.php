@@ -284,7 +284,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta name="robots" content="noindex">
 <title>Install Penrook</title>
 <style>
-:root { color-scheme: light dark; --bg: #f6f6f6; --card: #fff; --text: #1a1a1a; --muted: #666; --accent: #16d8f5; --accent-ink: #0d1426; --bad: #b42318; --good: #1a7f37; }
+:root { color-scheme: light dark; --bg: #f6f6f6; --card: #fff; --text: #1a1a1a; --muted: #666; --accent: #ff4545; --accent-ink: #fff; --bad: #b42318; --good: #1a7f37; }
 @media (prefers-color-scheme: dark) { :root { --bg: #111; --card: #1b1b1b; --text: #eee; --muted: #999; --bad: #f97066; --good: #4ade80; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }

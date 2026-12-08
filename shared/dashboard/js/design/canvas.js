@@ -17,13 +17,13 @@ body{font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial
 [contenteditable]{outline:none;cursor:text;caret-color:currentColor}
 a{cursor:default}
 #ov{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483000;--inv:1}
-.ov-box{position:absolute;pointer-events:none;border:calc(1.5px*var(--inv)) solid #16d8f5;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35)}
+.ov-box{position:absolute;pointer-events:none;border:calc(1.5px*var(--inv)) solid #ff4545;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35)}
 .ov-hover{border-style:dashed;border-width:calc(1px*var(--inv))}
-.ov-target{border-style:dashed;background:rgb(22 216 245 / .07)}
-.ov-h{position:absolute;width:calc(10px*var(--inv));height:calc(10px*var(--inv));margin:calc(-5px*var(--inv)) 0 0 calc(-5px*var(--inv));background:#fff;border:calc(1.5px*var(--inv)) solid #16d8f5;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35);border-radius:calc(2px*var(--inv));pointer-events:auto}
-.ov-tag{position:absolute;transform:translateY(-100%);margin-top:calc(-4px*var(--inv));padding:calc(2px*var(--inv)) calc(6px*var(--inv));border-radius:calc(4px*var(--inv));background:#16d8f5;color:#0d1426;font:600 calc(11px*var(--inv))/1.4 ui-sans-serif,system-ui,sans-serif;white-space:nowrap}
-.ov-line{position:absolute;background:#16d8f5;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35)}
-.ov-guide{position:absolute;background:#16d8f5}`;
+.ov-target{border-style:dashed;background:rgb(255 69 69 / .07)}
+.ov-h{position:absolute;width:calc(10px*var(--inv));height:calc(10px*var(--inv));margin:calc(-5px*var(--inv)) 0 0 calc(-5px*var(--inv));background:#fff;border:calc(1.5px*var(--inv)) solid #ff4545;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35);border-radius:calc(2px*var(--inv));pointer-events:auto}
+.ov-tag{position:absolute;transform:translateY(-100%);margin-top:calc(-4px*var(--inv));padding:calc(2px*var(--inv)) calc(6px*var(--inv));border-radius:calc(4px*var(--inv));background:#ff4545;color:#fff;font:600 calc(11px*var(--inv))/1.4 ui-sans-serif,system-ui,sans-serif;white-space:nowrap}
+.ov-line{position:absolute;background:#ff4545;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35)}
+.ov-guide{position:absolute;background:#ff4545}`;
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const CURSORS = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
 export class Canvas {

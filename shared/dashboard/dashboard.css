@@ -1,5 +1,5 @@
 /*
- * Penrook dashboard: plain, calm design. The primary colour is the logo's cyan (#16d8f5, navy text on it): main buttons and highlights (active and selected items, toggles, focus). Cards and panels have no borders and no gradients;
+ * Penrook dashboard: plain, calm design. The primary colour is the logo's red (#ff4545, white text on it): main buttons and highlights (active and selected items, toggles, focus). Cards and panels have no borders and no gradients;
  * sections are set apart by background tone. Shadows only on floating layers (menus, dialogs, toasts).
  * Light and dark follow the system, or the choice in the user menu (html[data-theme]).
  * Loading states use skeletons (.sk) rather than "Loading…" text.
@@ -7,7 +7,7 @@
 :root {
     --bg: #f6f6f5; --surface: #ffffff; --surface-2: #efefed; --surface-3: #e4e4e1;
     --ink: #111111; --ink-2: #3d3d3b; --muted: #73736f; --line: #e6e6e3;
-    --accent: #16d8f5; --accent-hover: #0fc3df; --accent-ink: #0d1426; --accent-text: #0a7a94; --accent-soft: color-mix(in srgb, #16d8f5 16%, transparent);
+    --accent: #ff4545; --accent-hover: #f03535; --accent-ink: #ffffff; --accent-text: #d42a2a; --accent-soft: color-mix(in srgb, #ff4545 14%, transparent);
     --danger: #b42318; --danger-soft: #fbe9e7; --ok: #2f6f4f; --warn: #8a5a00; --blue: var(--ink-2);
     --radius: 12px; --float: 0 12px 40px -12px rgb(0 0 0 / .28), 0 2px 6px rgb(0 0 0 / .06);
     --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -17,14 +17,14 @@
     :root:not([data-theme="light"]) {
         --bg: #0e0e0f; --surface: #18181a; --surface-2: #222225; --surface-3: #2c2c30;
         --ink: #f2f2f0; --ink-2: #cfcfcb; --muted: #8e8e89; --line: #2a2a2d;
-        --accent: #16d8f5; --accent-hover: #4be3f8; --accent-ink: #0d1426; --accent-text: #16d8f5; --accent-soft: color-mix(in srgb, #16d8f5 18%, transparent); --danger: #ff8f84; --danger-soft: #3a1b18; --ok: #7fc9a2; --warn: #e3b25c;
+        --accent: #ff4545; --accent-hover: #ff6363; --accent-ink: #ffffff; --accent-text: #ff6b6b; --accent-soft: color-mix(in srgb, #ff4545 20%, transparent); --danger: #ff8f84; --danger-soft: #3a1b18; --ok: #7fc9a2; --warn: #e3b25c;
         color-scheme: dark;
     }
 }
 :root[data-theme="dark"] {
     --bg: #0e0e0f; --surface: #18181a; --surface-2: #222225; --surface-3: #2c2c30;
     --ink: #f2f2f0; --ink-2: #cfcfcb; --muted: #8e8e89; --line: #2a2a2d;
-    --accent: #16d8f5; --accent-hover: #4be3f8; --accent-ink: #0d1426; --accent-text: #16d8f5; --accent-soft: color-mix(in srgb, #16d8f5 18%, transparent); --danger: #ff8f84; --danger-soft: #3a1b18; --ok: #7fc9a2; --warn: #e3b25c;
+    --accent: #ff4545; --accent-hover: #ff6363; --accent-ink: #ffffff; --accent-text: #ff6b6b; --accent-soft: color-mix(in srgb, #ff4545 20%, transparent); --danger: #ff8f84; --danger-soft: #3a1b18; --ok: #7fc9a2; --warn: #e3b25c;
     color-scheme: dark;
 }
 
@@ -74,7 +74,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .sidebar-top { display: flex; align-items: center; gap: 4px; padding: 0 2px 10px 0; }
 .logo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 9px; font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; }
 .logo:hover { background: var(--surface-2); }
-.logo img { width: 28px; height: 28px; border-radius: 8px; flex: none; }
+.logo img { width: 28px; height: 28px; flex: none; }
 .logo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
 .nav a { position: relative; display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 9px; color: var(--ink-2); text-decoration: none; font-weight: 500; white-space: nowrap; }

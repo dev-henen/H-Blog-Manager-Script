@@ -5,21 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}{{ site.name }}{% endblock %}</title>
-    <meta name="theme-color" content="#0d1426">
+    <meta name="theme-color" content="#ff4545">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/images/brand/penrook-mark.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/images/brand/icon-180.png">
     <style>
-        /* Penrook brand: navy #0d1426, blue #3a6ff0, cyan #16d8f5 (the primary colour: buttons, navy text on it) */
+        /* Penrook brand: red #ff4545 (the primary colour: buttons and links, white text on it) */
         :root {
             --bg: #f4f6fb; --card: #fff; --ink: #0f172a; --muted: #6b7591; --line: #e2e7f1;
-            --accent: #16d8f5; --accent-ink: #0d1426; --link: #0a7a94; --danger: #c0262d; --ok: #12805c; --radius: 12px;
+            --accent: #ff4545; --accent-ink: #fff; --link: #d42a2a; --danger: #c0262d; --ok: #12805c; --radius: 12px;
             color-scheme: light dark;
         }
         @media (prefers-color-scheme: dark) {
-            :root { --bg: #0a0f1d; --card: #111a2e; --ink: #e8edf8; --muted: #8b95b1; --line: #223052; --accent: #16d8f5; --accent-ink: #0d1426; --link: #16d8f5; }
+            :root { --bg: #0a0f1d; --card: #111a2e; --ink: #e8edf8; --muted: #8b95b1; --line: #223052; --accent: #ff4545; --accent-ink: #fff; --link: #ff6b6b; }
         }
-        body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #3a6ff0, #16d8f5); }
+        body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; background: var(--accent); }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
                font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: grid; place-items: start center; }
@@ -51,7 +51,7 @@
 <body>
 <main>
     <div class="brand">
-        <img src="/images/brand/penrook-mark.svg" alt="" width="32" height="32" style="border-radius:8px">
+        <img src="/images/brand/penrook-mark.svg" alt="" width="32" height="32">
         <span>{% block brand %}{{ site.name }}{% endblock %}</span>
     </div>
     <div class="card">

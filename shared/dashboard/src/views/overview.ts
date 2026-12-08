@@ -79,7 +79,7 @@ function drawChart(canvas: HTMLCanvasElement, views: DayViews[], subs: DayCount[
     const Chart = window.Chart;
     if (!Chart) { setTimeout(() => drawChart(canvas, views, subs, days), 150); return; }
     const styles = getComputedStyle(document.documentElement);
-    const accent = styles.getPropertyValue('--accent-text').trim() || '#0a7a94'; // primary colour (the logo's cyan)
+    const accent = styles.getPropertyValue('--accent-text').trim() || '#d42a2a'; // primary colour (the logo's red)
     const muted = styles.getPropertyValue('--muted').trim() || '#888';
     const line = styles.getPropertyValue('--line').trim() || '#eee';
     const labels = views.map((v) => new Date(v.day + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }));
