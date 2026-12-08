@@ -108,7 +108,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .tab { flex: 0 1 200px; display: flex; align-items: center; gap: 8px; height: 38px; min-width: 96px; max-width: 220px; padding: 0 6px 0 12px; border-radius: 10px 10px 0 0;
        color: var(--ink-2); font-size: 13.5px; font-weight: 500; cursor: default; user-select: none; }
 .tab:hover { background: var(--surface-2); }
-.tab.active { background: var(--surface); color: var(--ink); box-shadow: inset 0 2px 0 var(--accent); }
+.tab.active { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-text); }
 .tab:focus-visible { outline-offset: -2px; }
 .tab.dragging { opacity: .45; }
 .tab-icon { display: grid; flex: none; color: var(--muted); } .tab.active .tab-icon { color: var(--accent-text); }
@@ -193,7 +193,7 @@ dialog.palette::backdrop { background: rgb(0 0 0 / .35); }
 .palette-list { max-height: min(52vh, 460px); overflow: auto; padding: 6px; }
 .palette-group { padding: 10px 10px 4px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .palette-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 14px var(--sans); text-align: left; cursor: pointer; }
-.palette-item:hover { background: var(--surface-2); } .palette-item.on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.palette-item:hover { background: var(--surface-2); } .palette-item.on { background: var(--accent-soft); }
 .palette-item small { margin-left: auto; color: var(--muted); }
 .palette-foot { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 16px; color: var(--muted); font-size: 12px; box-shadow: 0 -1px 0 var(--line); }
 
