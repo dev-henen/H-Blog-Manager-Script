@@ -407,6 +407,18 @@ function winTools(w) {
         + `<button type="button" class="icon-btn" data-win="close" title="Close" aria-label="Close window">${icon('close', 16)}</button>`;
 }
 const winAnim = new WeakMap();
+/** Where the window's chip is, relative to the window: the minimise and restore animations move between the two. */
+function aimAtChip(w) {
+    const from = w.el.getBoundingClientRect();
+    const to = w.chip.getBoundingClientRect();
+    if (!from.width || !to.width)
+        return;
+    const s = w.el.style;
+    s.setProperty('--chip-x', `${to.left + to.width / 2 - (from.left + from.width / 2)}px`);
+    s.setProperty('--chip-y', `${to.top + to.height / 2 - (from.top + from.height / 2)}px`);
+    s.setProperty('--chip-sx', String(Math.max(0.05, to.width / from.width)));
+    s.setProperty('--chip-sy', String(Math.max(0.03, to.height / from.height)));
+}
 function place(w) {
     const r = layer.getBoundingClientRect();
     w.w = Math.max(320, Math.min(w.w, r.width));
@@ -421,14 +433,26 @@ function place(w) {
         winAnim.set(w.el, window.setTimeout(() => w.el.classList.remove('win-anim'), 340));
     }
     w.el.classList.toggle('max', w.max);
+    // Minimising shrinks the window into its chip in the window bar; restoring grows it back out of the chip.
     if (w.min) {
-        if (!w.el.hidden && !w.el.classList.contains('minimizing'))
+        if (!w.el.hidden && !w.el.classList.contains('minimizing')) {
+            aimAtChip(w);
             leave(w.el, () => { if (w.min)
                 w.el.hidden = true; }, 'minimizing');
+        }
     }
     else {
+        const wasHidden = w.el.hidden;
         w.el.classList.remove('minimizing');
         w.el.hidden = false;
+        if (wasHidden && w.el.isConnected) {
+            aimAtChip(w);
+            w.el.classList.add('restoring');
+            const settle = () => { if (w.el.classList.contains('restoring'))
+                w.el.classList.replace('restoring', 'settled'); };
+            w.el.addEventListener('animationend', settle, { once: true });
+            setTimeout(settle, 400);
+        }
     }
     w.host.tools.innerHTML = winTools(w);
     drawWinbar();

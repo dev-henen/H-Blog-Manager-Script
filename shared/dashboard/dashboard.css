@@ -639,13 +639,17 @@ html.resizing .dz-frame, html.moving .dz-frame { pointer-events: none; }
 /* Windows: open with a small zoom, minimise towards the window bar, close with a quick fade; maximise and restore glide. */
 .win:not([hidden]) { animation: win-in var(--dur-3) var(--ease-out); }
 .win.leaving { pointer-events: none; animation: win-out var(--dur-2) var(--ease-in) forwards; }
-.win.minimizing { pointer-events: none; animation: win-min var(--dur-3) var(--ease-in) forwards; }
+.win.settled { animation: none; } /* after a restore, so the opening animation does not play again */
+.win.minimizing { pointer-events: none; animation: win-min .22s cubic-bezier(.4, 0, .7, .2) forwards; }
+.win.restoring { animation: win-unmin .24s var(--ease-out); }
 .win.win-anim { transition: left var(--dur-3) var(--ease-out), top var(--dur-3) var(--ease-out), width var(--dur-3) var(--ease-out),
                 height var(--dur-3) var(--ease-out), border-radius var(--dur-3) var(--ease-out); }
 .win-chip { animation: fade-in var(--dur-2) var(--ease-out); }
 @keyframes win-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
 @keyframes win-out { to { opacity: 0; transform: scale(.96); } }
-@keyframes win-min { to { opacity: 0; transform: translateY(40%) scale(.6); } }
+/* --chip-*: the chip's centre and size relative to the window (aimAtChip() in workspace.ts). */
+@keyframes win-min { 60% { opacity: 1; } to { opacity: 0; transform: translate(var(--chip-x, 0), var(--chip-y, 40%)) scale(var(--chip-sx, .6), var(--chip-sy, .6)); } }
+@keyframes win-unmin { from { opacity: 0; transform: translate(var(--chip-x, 0), var(--chip-y, 40%)) scale(var(--chip-sx, .6), var(--chip-sy, .6)); } 40% { opacity: 1; } }
 
 /* Menus pop out of the point they were opened from. */
 .ctx-menu { transform-origin: top left; animation: menu-in var(--dur-1) var(--ease-out); }
