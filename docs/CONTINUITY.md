@@ -89,7 +89,7 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   `ctx.host` (setHeader / navigate / setLeaveGuard / done / actions), never globals; lists refresh via `emit` / `on`
   (`changed:pages`, `changed:posts`, `changed:items:<collection>`). Right-click menus: `src/contextmenu.ts`
   (`contextMenu(root, selector, fn)`; general items in workspace.ts/app.ts). Splitters: `src/resize.ts`. Palette:
-  `src/palette.ts` (Ctrl+K). Views adapt to their host with container queries (`.host-body` is the container); no
+  `src/palette.ts` (Ctrl+K). Full screen: `toggleFullscreen()` in app.ts (tab-bar button, Alt+Enter, palette). Views adapt to their host with container queries (`.host-body` is the container); no
   max-widths. Use `uid()` for element ids (the same view can be open twice).
 - **Plugins:** `Services/Plugins` (list, plugin.json `settings` stored as `plugin.<slug>.<key>`, secrets masked and kept
   out of backups), Appearance → Plugins (settings modal in `views/appearance.ts`). Example `plugins/webhook-notify/`.

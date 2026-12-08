@@ -132,7 +132,8 @@ import and export, a mail queue with retries, and test sends. Email goes through
   leaving the list you are on, pop anything out into a floating window you can move, resize, minimise and maximise,
   and right-click anything for more actions. The sidebar, side panel and editor columns can be resized, the sidebar
   folds down to icons, and a command palette (Ctrl+K) finds any section, action or post. It fills any screen, from a
-  phone to a wide monitor, in light or dark mode, with keyboard shortcuts and unsaved-changes protection.
+  phone to a wide monitor, in light or dark mode, can run full screen (Alt+Enter), with keyboard shortcuts and
+  unsaved-changes protection.
 - **System tools:** health checks, activity log, background jobs, cache panel, full content backup and restore, media
   download as a zip.
 - **One-click updates** with automatic backups and rollback.

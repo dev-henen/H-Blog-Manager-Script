@@ -42,6 +42,7 @@ function layout(): void {
                 <button type="button" class="icon-btn" id="new-tab" title="New tab (Alt+T)" aria-label="New tab">${icon('plus', 16)}</button>
                 <div class="grow"></div>
                 <button type="button" class="palette-btn" id="palette-btn" title="Command palette">${icon('search', 15)}<span>Search or run a command</span><kbd>Ctrl K</kbd></button>
+                <button type="button" class="icon-btn" id="fullscreen-btn" title="Full screen (Alt+Enter)" aria-label="Full screen" aria-pressed="false">${icon('fullscreen', 18)}</button>
                 <details class="user-menu">
                     <summary aria-label="Account menu"><span class="avatar">${esc(initials)}</span></summary>
                     <div class="menu">
@@ -68,6 +69,16 @@ function layout(): void {
     sidebar.addEventListener('click', (e) => { if (target(e).closest('.nav a')) sidebar.classList.remove('open'); });
     $(document, '#logout').addEventListener('click', logout);
     $(document, '#palette-btn').addEventListener('click', openPalette);
+    const fsBtn = $<HTMLButtonElement>(document, '#fullscreen-btn');
+    if (!document.fullscreenEnabled) fsBtn.hidden = true;
+    fsBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+        const on = !!document.fullscreenElement;
+        fsBtn.innerHTML = icon(on ? 'fullscreen-exit' : 'fullscreen', 18);
+        fsBtn.title = (on ? 'Exit full screen' : 'Full screen') + ' (Alt+Enter)';
+        fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+        fsBtn.setAttribute('aria-pressed', String(on));
+    });
     $(document, '.theme-switch').addEventListener('click', (e) => {
         const b = target(e).closest<HTMLElement>('[data-theme-mode]');
         if (b) setThemeMode(b.dataset.themeMode as ThemeMode);
@@ -117,6 +128,19 @@ function layout(): void {
 
 let toggleSidebar: () => void = () => {};
 
+/** Full screen for the whole dashboard (the button in the tab bar, Alt+Enter, the palette). */
+function toggleFullscreen(): void {
+    if (!document.fullscreenEnabled) return;
+    const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    done.catch(() => toast('Full screen is not available here.', 'error'));
+}
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toggleFullscreen();
+}, true);
+
 type ThemeMode = 'light' | 'dark' | 'system';
 
 /** Light, dark, or follow the system (saved in this browser; applied early by dashboard.twig). */
@@ -156,10 +180,12 @@ setGeneralItems(() => [
     { label: 'New tab', icon: 'tab', hint: 'Alt+T', action: () => { openTab('/dashboard'); } },
     { label: 'Command palette', icon: 'search', hint: 'Ctrl+K', action: openPalette },
     { label: 'Toggle sidebar', icon: 'sidebar', action: () => toggleSidebar() },
+    { label: 'Full screen', icon: 'fullscreen', hint: 'Alt+Enter', action: toggleFullscreen },
 ]);
 
 setExtraCommands(() => [
     { label: 'Toggle sidebar', icon: 'sidebar', group: 'View', run: () => toggleSidebar() },
+    { label: 'Full screen', icon: 'fullscreen', group: 'View', hint: 'Alt+Enter', keywords: 'fullscreen maximize focus', run: toggleFullscreen },
     { label: 'Light theme', icon: 'appearance', group: 'View', keywords: 'theme mode', run: () => setThemeMode('light') },
     { label: 'Dark theme', icon: 'appearance', group: 'View', keywords: 'theme mode night', run: () => setThemeMode('dark') },
     { label: 'Follow the system theme', icon: 'appearance', group: 'View', keywords: 'theme mode auto', run: () => setThemeMode('system') },
