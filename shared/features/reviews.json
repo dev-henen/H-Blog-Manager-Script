@@ -1,0 +1,85 @@
+{
+    "name": "Reviews",
+    "description": "Product or service reviews with ratings, pros, cons and buy links.",
+    "icon": "star",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nHow you test and rate products. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Disclosure",
+            "slug": "disclosure",
+            "content": "## Affiliate disclosure\n\nExplain any affiliate links or sponsorships."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "reviews",
+            "labels": {
+                "item": "Review",
+                "items": "Reviews"
+            },
+            "route": "/reviews",
+            "nav": "Reviews",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "product",
+                    "label": "Product",
+                    "type": "text"
+                },
+                {
+                    "key": "rating",
+                    "label": "Rating (1–5)",
+                    "type": "number",
+                    "min": 1,
+                    "max": 5
+                },
+                {
+                    "key": "price",
+                    "label": "Price",
+                    "type": "text"
+                },
+                {
+                    "key": "pros",
+                    "label": "Pros",
+                    "type": "list"
+                },
+                {
+                    "key": "cons",
+                    "label": "Cons",
+                    "type": "list"
+                },
+                {
+                    "key": "buy_url",
+                    "label": "Where to buy",
+                    "type": "url"
+                }
+            ],
+            "display": {
+                "card": [
+                    "product",
+                    "rating"
+                ],
+                "facts": [
+                    "product",
+                    "rating",
+                    "price"
+                ],
+                "buttons": [
+                    "buy_url"
+                ]
+            }
+        }
+    ]
+}

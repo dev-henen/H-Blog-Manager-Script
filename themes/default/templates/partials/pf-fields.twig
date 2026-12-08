@@ -1,0 +1,32 @@
+{#
+  Field formatting for feature pages. Usage:
+    {% import 'partials/pf-fields.twig' as fields %}
+    {{ fields.value(definition, value) }}       a value formatted by its field type
+    {{ fields.card(collection, item) }}         the collection's display.card values, joined with " · "
+#}
+{% macro value(f, v) %}
+    {%- if f.type == 'bool' -%}{{ v ? 'Yes' : 'No' }}
+    {%- elseif f.type == 'url' -%}<a href="{{ v }}" rel="noopener" target="_blank">{{ v|replace({'https://': '', 'http://': '', 'www.': ''})|split('/')|first }}</a>
+    {%- elseif f.type == 'list' -%}{{ v|join(', ') }}
+    {%- elseif f.type == 'date' -%}{{ v|date('M j, Y') }}
+    {%- elseif f.type == 'datetime' -%}{{ v|date('D, M j, Y · g:i a') }}
+    {%- else -%}{{ v }}{%- endif -%}
+{% endmacro %}
+
+{% macro card(collection, item) %}
+    {%- set parts = [] -%}
+    {%- for key in collection.display.card|default([]) -%}
+        {%- for f in collection.fields -%}
+            {%- if f.key == key and key in item.fields|keys -%}
+                {%- set v = item.fields[key] -%}
+                {%- if f.type == 'datetime' -%}{%- set parts = parts|merge([v|date('M j · g:i a')]) -%}
+                {%- elseif f.type == 'date' -%}{%- set parts = parts|merge([v|date('M j, Y')]) -%}
+                {%- elseif f.type == 'bool' -%}{%- if v -%}{%- set parts = parts|merge([f.label]) -%}{%- endif -%}
+                {%- elseif f.type == 'list' -%}{%- set parts = parts|merge([v|join(', ')]) -%}
+                {%- elseif f.type == 'number' and 'minutes' in f.label|lower -%}{%- set parts = parts|merge([v ~ ' min']) -%}
+                {%- else -%}{%- set parts = parts|merge([v]) -%}{%- endif -%}
+            {%- endif -%}
+        {%- endfor -%}
+    {%- endfor -%}
+    {{- parts|join(' · ') -}}
+{% endmacro %}

@@ -9,7 +9,6 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\StatsRepository;
 use App\Services\Scheduler;
-use App\Services\SiteTypes;
 use App\Services\Updater;
 
 final class DashboardController extends AdminController
@@ -26,6 +25,8 @@ final class DashboardController extends AdminController
         }
         return $this->app->view()->renderCore('dashboard.twig', [
             'csrf' => $this->app->session()->csrfToken(),
+            // Files of this build live under one path, so a browser never mixes two builds.
+            'assets' => '/dashboard/assets/b' . AssetController::buildId($this->app->path('shared/dashboard')),
             'boot' => [
                 'user' => $user,
                 'abilities' => $auth->abilities(),
@@ -34,12 +35,12 @@ final class DashboardController extends AdminController
                     'url' => rtrim($this->app->url('/'), '/'),
                     'timezone' => $this->app->setting('site.timezone'),
                 ],
-                'site_type' => array_diff_key($this->app->get(SiteTypes::class)->current(), ['pages' => true]),
                 // Enabled features: each gets a dashboard section with its collections.
                 'features' => array_values(array_map(fn ($f) => [
                     'id' => $f['id'],
                     'name' => $f['name'],
                     'icon' => $f['icon'],
+                    'kind' => $f['kind'],
                     'collections' => $f['collections'],
                 ], $this->app->get(\App\Services\Features\FeatureManager::class)->enabled())),
                 'version' => Application::VERSION,

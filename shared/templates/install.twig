@@ -5,7 +5,7 @@
 {% if step == 'done' %}
     <h1>You're all set</h1>
     {% if upgraded %}
-        <div class="alert ok">Your H-Blog-Manager 1.x content was imported. The old tables were kept as <code>legacy_*</code> backups.</div>
+        <div class="alert ok">Your Penrook 1.x content was imported. The old tables were kept as <code>legacy_*</code> backups.</div>
     {% else %}
         <p class="muted">Penrook is installed and ready to use.</p>
     {% endif %}
@@ -61,7 +61,7 @@
                 <input id="db_pass" name="db_pass" type="password">
             </div>
         </div>
-        <small>Upgrading from H-Blog-Manager 1.x? Use the same database: your posts, pages, media and subscribers are imported automatically.</small>
+        <small>Upgrading from Penrook 1.x? Use the same database: your posts, pages, media and subscribers are imported automatically.</small>
 
         <h2>3 · Your site</h2>
         <label for="site_name">Site name</label>
@@ -70,15 +70,6 @@
         <label for="site_description">Tagline</label>
         <input id="site_description" name="site_description" value="{{ values.site_description }}">
         <div class="row">
-            <div>
-                <label for="site_type">What kind of site?</label>
-                <select id="site_type" name="site_type">
-                    {% for t in site_types %}
-                        <option value="{{ t.slug }}" {{ values.site_type == t.slug ? 'selected' }} data-themes="{{ t.recommended_themes|join(',') }}" title="{{ t.description }}">{{ t.name }}</option>
-                    {% endfor %}
-                </select>
-                {% if errors.site_type is defined %}<div class="err">{{ errors.site_type }}</div>{% endif %}
-            </div>
             <div>
                 <label for="theme">Starting theme</label>
                 <select id="theme" name="theme">
@@ -89,7 +80,17 @@
                 {% if errors.theme is defined %}<div class="err">{{ errors.theme }}</div>{% endif %}
             </div>
         </div>
-        <small id="site_type_help">Adds fields that suit your content (for example prep time for recipes, dates for events) and starter pages. You can change both later.</small>
+        <label>What will the site do?</label>
+        <div class="features" id="features">
+            {% for f in features %}
+                <label class="check feature">
+                    <input type="checkbox" name="features[]" value="{{ f.id }}" {{ f.id in chosen_features ? 'checked' }}>
+                    <span><strong>{{ f.name }}</strong><br><small>{{ f.description }}</small></span>
+                </label>
+            {% endfor %}
+        </div>
+        {% if errors.features is defined %}<div class="err">{{ errors.features }}</div>{% endif %}
+        <small>Choose one or more. Each adds a section to the dashboard and pages to the site, plus starter pages such as About and Contact. You can change this any time on the Features page.</small>
 
         <h2>4 · Settings</h2>
         <label for="render_mode">How visitors see the site</label>

@@ -1,0 +1,27 @@
+{#
+  Music feature: albums (/music). Context: collection, feature, items (albums), pagination.
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    <div class="pf">
+        <header class="pf-header">
+            <h1>{{ collection.labels.items }}</h1>
+            {% if collection.description %}<p class="pf-muted">{{ collection.description }}</p>{% endif %}
+            <p class="pf-meta"><a href="/artists">All artists</a></p>
+        </header>
+        {% if items is empty %}<p class="pf-empty">No music yet.</p>{% endif %}
+        <div class="pf-grid pf-albums">
+            {% for item in items %}
+                <a class="pf-card" href="{{ item.url }}">
+                    <img class="pf-card-media pf-card-media--square" src="{{ item.image }}" alt="" loading="lazy" decoding="async">
+                    <span class="pf-card-body">
+                        <span class="pf-card-title">{{ item.title }}</span>
+                        <span class="pf-muted">{{ item.fields.release_type|default('Album') }}{% if item.fields.year is defined %} · {{ item.fields.year }}{% endif %}</span>
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+        {% include 'partials/pagination.twig' %}
+    </div>
+{% endblock %}

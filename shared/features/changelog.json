@@ -1,0 +1,69 @@
+{
+    "name": "Changelog",
+    "description": "Publish release notes: version, type of release, highlights and a download link.",
+    "icon": "history",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nThe product these release notes cover. Edit this page in **Dashboard → Pages**."
+        }
+    ],
+    "collections": [
+        {
+            "id": "releases",
+            "labels": {
+                "item": "Release",
+                "items": "Releases"
+            },
+            "route": "/changelog",
+            "nav": "Changelog",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "version",
+                    "label": "Version",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "key": "release_type",
+                    "label": "Release type",
+                    "type": "select",
+                    "options": [
+                        "Major",
+                        "Minor",
+                        "Patch",
+                        "Security"
+                    ]
+                },
+                {
+                    "key": "highlights",
+                    "label": "Highlights",
+                    "type": "list"
+                },
+                {
+                    "key": "download_url",
+                    "label": "Download link",
+                    "type": "url"
+                }
+            ],
+            "display": {
+                "card": [
+                    "version",
+                    "release_type"
+                ],
+                "facts": [
+                    "version",
+                    "release_type"
+                ],
+                "buttons": [
+                    "download_url"
+                ]
+            }
+        }
+    ]
+}

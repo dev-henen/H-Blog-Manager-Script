@@ -7,11 +7,11 @@ namespace App\Repositories;
 use App\Core\Application;
 use App\Support\Str;
 
-final class PageRepository
+class PageRepository
 {
     private ?array $menu = null;
 
-    public function __construct(private readonly Application $app)
+    public function __construct(protected readonly Application $app)
     {
     }
 
@@ -29,7 +29,8 @@ final class PageRepository
     /** @return list<array<string, mixed>> */
     public function all(string $q = ''): array
     {
-        $sql = 'SELECT id, title, slug, status, show_in_menu, menu_order, is_system, updated_at, created_at FROM pages';
+        $sql = 'SELECT id, title, slug, status, show_in_menu, menu_order, is_system, updated_at, created_at, layout,'
+            . ' CASE WHEN design IS NULL THEN 0 ELSE 1 END AS designed FROM pages';
         $params = [];
         if ($q !== '') {
             $sql .= ' WHERE title LIKE ? OR slug LIKE ?';

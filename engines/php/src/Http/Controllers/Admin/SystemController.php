@@ -101,6 +101,7 @@ final class SystemController extends AdminController
     {
         $this->authorize('use_tools');
         $ran = $this->app->get(Migrator::class)->migrate();
+        $this->app->get(\App\Services\ThemeManager::class)->refreshRuntimes();
         return $this->ok(['ran' => $ran, 'message' => $ran ? count($ran) . ' migration(s) applied' : 'Database is up to date']);
     }
 

@@ -5,21 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}{{ site.name }}{% endblock %}</title>
-    <meta name="theme-color" content="#0d1426">
+    <meta name="theme-color" content="#ff4545">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/images/brand/penrook-mark.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/images/brand/icon-180.png">
     <style>
-        /* Penrook brand: navy #0d1426, blue #3a6ff0, cyan #16d8f5 */
+        /* Penrook brand: red #ff4545 (the primary colour: buttons and links, white text on it) */
         :root {
             --bg: #f4f6fb; --card: #fff; --ink: #0f172a; --muted: #6b7591; --line: #e2e7f1;
-            --accent: #3a6ff0; --accent-ink: #fff; --danger: #c0262d; --ok: #12805c; --radius: 12px;
+            --accent: #ff4545; --accent-ink: #fff; --link: #d42a2a; --danger: #c0262d; --ok: #12805c; --radius: 12px;
             color-scheme: light dark;
         }
         @media (prefers-color-scheme: dark) {
-            :root { --bg: #0a0f1d; --card: #111a2e; --ink: #e8edf8; --muted: #8b95b1; --line: #223052; --accent: #4a8dff; --accent-ink: #fff; }
+            :root { --bg: #0a0f1d; --card: #111a2e; --ink: #e8edf8; --muted: #8b95b1; --line: #223052; --accent: #ff4545; --accent-ink: #fff; --link: #ff6b6b; }
         }
-        body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #3a6ff0, #16d8f5); }
+        body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; background: var(--accent); }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
                font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: grid; place-items: start center; }
@@ -31,8 +31,9 @@
         p { margin: 0 0 12px; } .muted { color: var(--muted); } small { color: var(--muted); }
         label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 6px; }
         input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; }
-        input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+        input:focus { outline: 2px solid var(--link); outline-offset: 1px; border-color: transparent; }
         label.check { display: flex; gap: 10px; align-items: center; font-weight: 400; font-size: 14px; } label.check input { width: auto; margin: 0; }
+        .features { display: grid; gap: 8px 16px; grid-template-columns: 1fr 1fr; } @media (max-width: 520px) { .features { grid-template-columns: 1fr; } } label.check.feature { align-items: flex-start; margin: 0; } label.check.feature input { margin-top: 4px; }
         .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
         .err { color: var(--danger); font-size: 13px; margin-top: 4px; }
         .alert { padding: 12px 14px; border-radius: 8px; margin: 0 0 16px; border: 1px solid; }
@@ -44,13 +45,13 @@
         ul.checks { list-style: none; padding: 0; margin: 0; } ul.checks li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
         ul.checks li:last-child { border: 0; } .yes { color: var(--ok); font-weight: 700; } .no { color: var(--danger); font-weight: 700; }
         footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; }
-        a { color: var(--accent); }
+        a { color: var(--link); }
     </style>
 </head>
 <body>
 <main>
     <div class="brand">
-        <img src="/images/brand/penrook-mark.svg" alt="" width="32" height="32" style="border-radius:8px">
+        <img src="/images/brand/penrook-mark.svg" alt="" width="32" height="32">
         <span>{% block brand %}{{ site.name }}{% endblock %}</span>
     </div>
     <div class="card">

@@ -1,67 +1,146 @@
-/* Penrook dashboard: layout, client-side router and section loader. */
+/* Penrook dashboard: the shell (sidebar, tab bar, user menu) around the workspace (workspace.ts). */
 import { boot, can, esc, toast, api, confirmDialog, $, target } from './ui.js';
 import { icon } from './icons.js';
-// The icon set lives in icons.ts; re-exported here for views that import it from app.js.
-export { icon };
-/** Sections: path prefix, label, icon, module, required ability. */
-const SECTIONS = [
-    { path: '', label: 'Overview', icon: 'home', module: 'overview', ability: 'access_dashboard' },
-    { path: 'posts', label: boot.site_type?.labels?.posts || 'Posts', icon: 'posts', module: 'posts', ability: 'publish_posts' },
-    { path: 'pages', label: 'Pages', icon: 'pages', module: 'pages', ability: 'manage_pages' },
-    // One section per enabled feature (Downloads, Video…): views/items.ts.
-    ...(boot.features || []).map((f) => ({ path: `f/${f.id}`, label: f.name, icon: f.icon, module: 'items', ability: 'edit_feature_items' })),
-    { path: 'media', label: 'Media', icon: 'media', module: 'media', ability: 'upload_media' },
-    { path: 'subscribers', label: 'Subscribers', icon: 'subscribers', module: 'subscribers', ability: 'manage_subscribers' },
-    { path: 'features', label: 'Features', icon: 'layers', module: 'features', ability: 'manage_features' },
-    { path: 'appearance', label: 'Appearance', icon: 'appearance', module: 'appearance', ability: 'manage_themes' },
-    { path: 'users', label: 'Users', icon: 'users', module: 'users', ability: 'manage_users' },
-    { path: 'settings', label: 'Settings', icon: 'settings', module: 'settings', ability: 'manage_settings' },
-    { path: 'system', label: 'System', icon: 'system', module: 'system', ability: 'use_tools' },
-    { path: 'account', label: 'My account', icon: 'account', module: 'account', ability: 'access_dashboard', hidden: true },
-];
+import { splitter } from './resize.js';
+import { SECTIONS, startWorkspace, openUrl, openTab, navigate, setGeneralItems } from './workspace.js';
+import { contextMenu } from './contextmenu.js';
+import { openPalette, setExtraCommands } from './palette.js';
+// Re-exported for views that import them from app.js.
+export { icon, navigate };
 const app = $(document, '#app');
-let current = { cleanup: null };
-let leaveGuard = null;
-/** Views can block navigation (e.g. unsaved editor changes). */
-export function setLeaveGuard(fn) { leaveGuard = fn; }
 function layout() {
     const u = boot.user;
     const initials = (u.name || u.email).split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
     app.innerHTML = `
         <aside class="sidebar" id="sidebar">
-            <a class="logo" href="/dashboard" data-nav>
-                <img src="/images/brand/penrook-mark.svg" alt="" width="30" height="30">
-                <span>${esc(boot.site.name)}</span>
-            </a>
+            <div class="sidebar-top">
+                <a class="logo" href="/dashboard" title="${esc(boot.site.name)}">
+                    <img src="/images/brand/penrook-mark.svg" alt="" width="30" height="30">
+                    <span>${esc(boot.site.name)}</span>
+                </a>
+                <button type="button" class="icon-btn collapse-btn" id="collapse-btn" title="Collapse sidebar" aria-label="Collapse sidebar">${icon('sidebar', 18)}</button>
+            </div>
             <nav class="nav" aria-label="Dashboard">
                 ${SECTIONS.filter((s) => !s.hidden && can(s.ability)).map((s) => `
-                    <a href="/dashboard${s.path ? '/' + s.path : ''}" data-nav data-section="${s.path}">${icon(s.icon)}<span>${esc(s.label)}</span>
+                    <a href="/dashboard${s.path ? '/' + s.path : ''}" data-section="${s.path}" title="${esc(s.label)}">${icon(s.icon)}<span>${esc(s.label)}</span>
                     ${s.path === 'system' && boot.update_available ? '<span class="dot" title="Update available"></span>' : ''}</a>`).join('')}
             </nav>
             <div class="sidebar-foot">
-                <a href="${esc(boot.site.url)}/" target="_blank" rel="noopener">${icon('external')}<span>View site</span></a>
+                <a href="${esc(boot.site.url)}/" target="_blank" rel="noopener" title="View site">${icon('external')}<span>View site</span></a>
                 <span class="version">Penrook ${esc(boot.version)}</span>
             </div>
+            <div class="sidebar-handle" id="sidebar-handle" aria-label="Resize sidebar"></div>
         </aside>
         <div class="main">
-            <header class="topbar">
+            <header class="tabbar">
                 <button class="icon-btn menu-btn" id="menu-btn" aria-label="Menu">${icon('menu', 20)}</button>
-                <div class="topbar-title" id="page-title"></div>
-                <div class="topbar-actions" id="page-actions"></div>
+                <div class="tabs-strip" id="tabs" role="tablist" aria-label="Open views"></div>
+                <button type="button" class="icon-btn" id="new-tab" title="New tab (Alt+T)" aria-label="New tab">${icon('plus', 16)}</button>
+                <div class="grow"></div>
+                <button type="button" class="palette-btn" id="palette-btn" title="Command palette">${icon('search', 15)}<span>Search or run a command</span><kbd>Ctrl K</kbd></button>
                 <details class="user-menu">
                     <summary aria-label="Account menu"><span class="avatar">${esc(initials)}</span></summary>
                     <div class="menu">
                         <div class="menu-head"><strong>${esc(u.name)}</strong><small>${esc(u.email)} · ${esc(u.role)}</small></div>
-                        <a href="/dashboard/account" data-nav>${icon('account')} My account</a>
+                        <div class="theme-switch" role="group" aria-label="Appearance">
+                            ${['light', 'dark', 'system'].map((m) => `<button type="button" data-theme-mode="${m}" class="${themeMode() === m ? 'on' : ''}">${m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}</button>`).join('')}
+                        </div>
+                        <a href="/dashboard/account">${icon('account')} My account</a>
                         <button type="button" id="logout">${icon('logout')} Log out</button>
                     </div>
                 </details>
             </header>
-            <main class="content" id="view" tabindex="-1"></main>
+            <div class="workspace" id="workspace">
+                <div class="tab-panels" id="panels"></div>
+                <aside class="drawer" id="drawer" hidden aria-label="Side panel"></aside>
+                <div class="windows-layer" id="windows"></div>
+            </div>
+            <div class="winbar" id="winbar" hidden aria-label="Windows"></div>
         </div>`;
     app.removeAttribute('aria-busy');
-    $(document, '#menu-btn').addEventListener('click', () => $(document, '#sidebar').classList.toggle('open'));
+    const sidebar = $(document, '#sidebar');
+    $(document, '#menu-btn').addEventListener('click', () => sidebar.classList.toggle('open'));
+    sidebar.addEventListener('click', (e) => { if (target(e).closest('.nav a'))
+        sidebar.classList.remove('open'); });
     $(document, '#logout').addEventListener('click', logout);
+    $(document, '#palette-btn').addEventListener('click', openPalette);
+    $(document, '.theme-switch').addEventListener('click', (e) => {
+        const b = target(e).closest('[data-theme-mode]');
+        if (b)
+            setThemeMode(b.dataset.themeMode);
+    });
+    document.addEventListener('click', (e) => {
+        const menu = document.querySelector('.user-menu');
+        if (menu?.hasAttribute('open') && (!menu.contains(target(e)) || target(e).closest('.menu a, .menu button:not([data-theme-mode])')))
+            menu.removeAttribute('open');
+    });
+    // Sidebar: drag the edge to resize; narrower than 150px snaps to icons only.
+    const root = document.documentElement;
+    let collapsed = false;
+    try {
+        collapsed = localStorage.getItem('penrook-sidebar-collapsed') === '1';
+    }
+    catch { /* ignore */ }
+    const setCollapsed = (on) => {
+        collapsed = on;
+        root.classList.toggle('sidebar-collapsed', on);
+        $(document, '#collapse-btn').title = on ? 'Expand sidebar' : 'Collapse sidebar';
+        try {
+            localStorage.setItem('penrook-sidebar-collapsed', on ? '1' : '0');
+        }
+        catch { /* ignore */ }
+    };
+    setCollapsed(collapsed);
+    $(document, '#collapse-btn').addEventListener('click', () => setCollapsed(!collapsed));
+    splitter($(document, '#sidebar-handle'), {
+        target: root, cssVar: '--sidebar-w', min: 150, max: 420, initial: 236, key: 'penrook-sidebar-width',
+        onResize: (size, done) => { if (collapsed && !done)
+            setCollapsed(false); if (done && size <= 150)
+            setCollapsed(true); },
+    });
+    toggleSidebar = () => setCollapsed(!collapsed);
+    // Sidebar entries: open here, in a new tab, in the side panel or in a window.
+    contextMenu(sidebar, '.nav a', (a) => {
+        const href = a.getAttribute('href') || '/dashboard';
+        return [
+            { label: 'Open', icon: 'arrow-right', action: () => openUrl(href, 'here') },
+            { label: 'Open in new tab', icon: 'tab', hint: 'Ctrl+click', action: () => openUrl(href, 'tab') },
+            { label: 'Open in side panel', icon: 'panel-right', action: () => openUrl(href, 'drawer') },
+            { label: 'Open in window', icon: 'window', hint: 'Shift+click', action: () => openUrl(href, 'window') },
+        ];
+    });
+    contextMenu(sidebar, '.sidebar-top, .sidebar-foot, .nav', () => [
+        { label: collapsed ? 'Expand sidebar' : 'Collapse sidebar', icon: 'sidebar', action: () => setCollapsed(!collapsed) },
+    ]);
+    startWorkspace({
+        strip: $(document, '#tabs'), panels: $(document, '#panels'), drawer: $(document, '#drawer'),
+        layer: $(document, '#windows'), winbar: $(document, '#winbar'), newTab: $(document, '#new-tab'),
+    });
+}
+let toggleSidebar = () => { };
+/** Light, dark, or follow the system (saved in this browser; applied early by dashboard.twig). */
+function themeMode() {
+    try {
+        const t = localStorage.getItem('penrook-theme');
+        return t === 'light' || t === 'dark' ? t : 'system';
+    }
+    catch {
+        return 'system';
+    }
+}
+function setThemeMode(mode) {
+    try {
+        if (mode === 'system')
+            localStorage.removeItem('penrook-theme');
+        else
+            localStorage.setItem('penrook-theme', mode);
+    }
+    catch { /* private mode */ }
+    if (mode === 'system')
+        document.documentElement.removeAttribute('data-theme');
+    else
+        document.documentElement.setAttribute('data-theme', mode);
+    document.querySelectorAll('[data-theme-mode]').forEach((x) => x.classList.toggle('on', x.dataset.themeMode === mode));
 }
 async function logout() {
     const form = document.createElement('form');
@@ -71,78 +150,35 @@ async function logout() {
     document.body.appendChild(form);
     form.submit();
 }
-/** Set the title and the action buttons in the top bar. */
-export function setHeader(title, actionsHtml = '') {
-    $(document, '#page-title').textContent = title;
-    document.title = `${title} · ${boot.site.name}`;
-    $(document, '#page-actions').innerHTML = actionsHtml;
+/** "New …" entries shared by the background right-click menu and the palette. */
+function createItems() {
+    const out = [];
+    if (can('publish_posts') && SECTIONS.some((s) => s.path === 'posts'))
+        out.push({ label: 'New post', icon: 'plus', action: () => openUrl('/dashboard/posts/new', 'drawer') });
+    if (can('manage_pages'))
+        out.push({ label: 'New page', icon: 'plus', action: () => openUrl('/dashboard/pages/new', 'drawer') });
+    return out;
 }
-export function navigate(url, { replace = false } = {}) {
-    if (leaveGuard && !leaveGuard())
-        return;
-    leaveGuard = null;
-    history[replace ? 'replaceState' : 'pushState']({}, '', url);
-    route();
-}
-async function route() {
-    const path = location.pathname.replace(/^\/dashboard\/?/, '').replace(/\/$/, '');
-    const parts = path === '' ? [] : path.split('/');
-    // Feature sections have two-part paths (f/<id>).
-    const section = SECTIONS.find((s) => s.path === parts.slice(0, 2).join('/') && s.path.includes('/'))
-        || SECTIONS.find((s) => s.path === (parts[0] || '')) || SECTIONS[0];
-    const depth = section.path === '' ? 0 : section.path.split('/').length;
-    document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.section === section.path));
-    $(document, '#sidebar').classList.remove('open');
-    document.querySelector('.user-menu')?.removeAttribute('open');
-    if (typeof current.cleanup === 'function')
-        current.cleanup();
-    current = { cleanup: null };
-    const view = $(document, '#view');
-    view.innerHTML = '<div class="loading">Loading…</div>';
-    setHeader(section.label);
-    if (!can(section.ability)) {
-        view.innerHTML = '<div class="empty">You do not have access to this section.</div>';
-        return;
-    }
-    try {
-        const mod = await import(`./views/${section.module}.js?v=${boot.version}`);
-        const cleanup = await mod.render(view, { params: parts.slice(Math.max(depth, 1)), query: new URLSearchParams(location.search), section: section.path });
-        current.cleanup = cleanup || null;
-        view.focus({ preventScroll: true });
-    }
-    catch (err) {
-        console.error(err);
-        view.innerHTML = `<div class="empty error">Could not load this section: ${esc(err instanceof Error ? err.message : err)}</div>`;
-    }
-}
-/* Intercept in-app links. */
-document.addEventListener('click', (e) => {
-    const a = target(e).closest('a[data-nav], a[href^="/dashboard"]');
-    if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
-        return;
-    const href = a.getAttribute('href') || '';
-    if (!href.startsWith('/dashboard') || href.startsWith('/dashboard/api') || href.startsWith('/dashboard/assets'))
-        return;
-    e.preventDefault();
-    navigate(href);
-});
-window.addEventListener('popstate', () => {
-    if (leaveGuard && !leaveGuard()) {
-        history.forward();
-        return;
-    }
-    route();
-});
-window.addEventListener('beforeunload', (e) => {
-    if (leaveGuard && !leaveGuard(true)) {
-        e.preventDefault();
-        e.returnValue = '';
-    }
-});
+setGeneralItems(() => [
+    ...createItems(),
+    'sep',
+    { label: 'New tab', icon: 'tab', hint: 'Alt+T', action: () => { openTab('/dashboard'); } },
+    { label: 'Command palette', icon: 'search', hint: 'Ctrl+K', action: openPalette },
+    { label: 'Toggle sidebar', icon: 'sidebar', action: () => toggleSidebar() },
+]);
+setExtraCommands(() => [
+    { label: 'Toggle sidebar', icon: 'sidebar', group: 'View', run: () => toggleSidebar() },
+    { label: 'Light theme', icon: 'appearance', group: 'View', keywords: 'theme mode', run: () => setThemeMode('light') },
+    { label: 'Dark theme', icon: 'appearance', group: 'View', keywords: 'theme mode night', run: () => setThemeMode('dark') },
+    { label: 'Follow the system theme', icon: 'appearance', group: 'View', keywords: 'theme mode auto', run: () => setThemeMode('system') },
+    { label: 'New tab', icon: 'tab', group: 'View', hint: 'Alt+T', run: () => { openTab('/dashboard'); } },
+    { label: 'View site', icon: 'external', group: 'Site', run: () => { window.open(boot.site.url + '/', '_blank', 'noopener'); } },
+    { label: 'Log out', icon: 'logout', group: 'Account', run: () => { void logout(); } },
+]);
 /* Keyboard shortcut: "g" then a letter jumps between sections. */
 let gPressed = 0;
 document.addEventListener('keydown', (e) => {
-    if (target(e).closest('input, textarea, select, [contenteditable]'))
+    if (target(e).closest('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey)
         return;
     if (e.key === 'g') {
         gPressed = Date.now();
@@ -156,5 +192,4 @@ document.addEventListener('keydown', (e) => {
     }
 });
 layout();
-route();
 export { toast, confirmDialog, api };

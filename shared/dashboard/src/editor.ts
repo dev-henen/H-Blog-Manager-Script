@@ -12,6 +12,7 @@ import { api, upload, toast, showError, debounce, esc, $, target } from './ui.js
 import { icon } from './icons.js';
 import type { MediaItem } from './ui.js';
 import { pickMedia } from './views/media.js';
+import { splitter } from './resize.js';
 
 const TOOLS: ('|' | [string, string, string])[] = [
     ['h2', 'Heading', 'H2'], ['h3', 'Subheading', 'H3'], '|',
@@ -49,6 +50,7 @@ export function createEditor(root: HTMLElement, { value = '', onChange = () => {
         </div>
         <div class="editor-panes">
             <textarea class="editor-input" spellcheck="true" placeholder="${esc(placeholder)}"></textarea>
+            <div class="pane-handle" aria-label="Resize writing and preview panes"></div>
             <div class="editor-preview"><iframe title="Preview" sandbox="allow-same-origin"></iframe></div>
         </div>
         <div class="editor-status"><span data-count>0 words</span><span data-hint>Tip: paste or drop images to upload them.</span></div>`;
@@ -125,7 +127,7 @@ export function createEditor(root: HTMLElement, { value = '', onChange = () => {
         table: () => block('| Column | Column |\n| ------ | ------ |\n| Cell   | Cell   |'),
         codeblock: () => { const { text } = sel(); block('```\n' + (text || 'code') + '\n```'); },
         hr: () => block('---'),
-        full: () => root.classList.toggle('fullscreen'),
+        full: () => setFull(!root.classList.contains('fullscreen')),
     };
 
     $(root, '.editor-toolbar').addEventListener('click', (e) => {
@@ -134,6 +136,13 @@ export function createEditor(root: HTMLElement, { value = '', onChange = () => {
         const mode = target(e).closest<HTMLElement>('[data-mode]');
         if (mode) setMode(mode.dataset.mode || 'split');
     });
+
+    /** Focus mode covers the screen; the view's container stops containing it meanwhile. */
+    function setFull(on: boolean): void {
+        root.classList.toggle('fullscreen', on);
+        root.closest('.host-body')?.classList.toggle('no-contain', on);
+        if (on) ta.focus();
+    }
 
     function setMode(mode: string): void {
         root.classList.remove('mode-write', 'mode-split', 'mode-preview');
@@ -149,7 +158,7 @@ export function createEditor(root: HTMLElement, { value = '', onChange = () => {
         else if (mod && e.key.toLowerCase() === 'i') { e.preventDefault(); actions.italic(); }
         else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); actions.link(); }
         else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); onSave && onSave(); }
-        else if (e.key === 'Escape' && root.classList.contains('fullscreen')) root.classList.remove('fullscreen');
+        else if (e.key === 'Escape' && root.classList.contains('fullscreen')) { e.preventDefault(); setFull(false); }
         else if (e.key === 'Tab' && !e.shiftKey && !mod) { e.preventDefault(); insert('    '); }
         else if (e.key === 'Enter' && !e.shiftKey && !mod) {
             // Continue lists automatically.
@@ -235,6 +244,9 @@ export function createEditor(root: HTMLElement, { value = '', onChange = () => {
     try { savedMode = localStorage.getItem('penrook-editor-mode') || (window.innerWidth < 900 ? 'write' : 'split'); } catch { /* ignore */ }
     setMode(savedMode);
     changed();
+    const offPanes = splitter($(root, '.pane-handle'), {
+        target: $(root, '.editor-panes'), cssVar: '--split', unit: '%', min: 20, max: 80, initial: 50, key: 'penrook-editor-split',
+    });
 
     return {
         get value() { return ta.value; },
@@ -242,8 +254,18 @@ export function createEditor(root: HTMLElement, { value = '', onChange = () => {
         insert,
         insertMedia,
         focus() { ta.focus(); },
-        destroy() { previewToken++; },
+        destroy() { previewToken++; offPanes(); setFull(false); },
     };
+}
+
+/**
+ * The settings column of an editor form (.post-editor with a [data-split] handle) is resizable;
+ * the width is shared by every editor. Returns a function that removes the listeners.
+ */
+export function sideSplitter(form: HTMLElement): () => void {
+    const handle = form.querySelector<HTMLElement>('[data-split]');
+    if (!handle) return () => {};
+    return splitter(handle, { target: form, cssVar: '--side', min: 260, max: 640, initial: 320, key: 'penrook-editor-side', invert: true });
 }
 
 /** Escape-free toast helper re-export for views that only import the editor. */

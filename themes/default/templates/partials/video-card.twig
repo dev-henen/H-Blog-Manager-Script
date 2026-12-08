@@ -1,0 +1,11 @@
+{# A video in a grid. Expects `item` (a video). #}
+<a class="pf-card" href="{{ item.url }}">
+    <span class="pf-thumb">
+        <img class="pf-card-media" src="{{ item.image }}" alt="" loading="lazy" decoding="async">
+        {% if item.fields.duration is defined %}<span class="pf-duration">{{ item.fields.duration }}</span>{% endif %}
+    </span>
+    <span class="pf-card-body">
+        <span class="pf-card-title">{{ item.title }}</span>
+        <span class="pf-muted">{% if item.fields.episode is defined %}Episode {{ item.fields.episode }} · {% endif %}{{ item.date }}</span>
+    </span>
+</a>

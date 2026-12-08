@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\Repositories\PageRepository;
-use App\Services\SiteTypes;
 use App\Support\Str;
 use Twig\Environment;
 use Twig\Extension\CoreExtension;
@@ -227,6 +226,20 @@ final class View
         return Response::html($this->coreEnv()->render($template, $context + $this->coreShared()), $status);
     }
 
+    /**
+     * A full-canvas designed page (shared/templates/page-canvas.twig): the design is the whole
+     * page. Gets the site's custom head/footer code like theme pages, but not the App-style script.
+     *
+     * @param array<string, mixed> $context
+     */
+    public function renderCanvas(array $context): string
+    {
+        $html = $this->coreEnv()->render('page-canvas.twig', $context + [
+            'language' => (string) $this->app->setting('site.language', 'en'),
+        ] + $this->coreShared());
+        return $this->finalize($html, false);
+    }
+
     /** @param array<string, mixed> $context */
     public function renderCoreString(string $template, array $context = []): string
     {
@@ -361,7 +374,7 @@ final class View
             (array) $s->get('social.links', []),
             fn ($l) => is_array($l) && !empty($l['url'])
         ));
-        $siteType = $this->app->get(SiteTypes::class)->current();
+        $features = $this->app->get(\App\Services\Features\FeatureManager::class);
         return $this->shared = [
             'site' => [
                 'name' => (string) $s->get('site.name'),
@@ -373,13 +386,17 @@ final class View
                 'cookie_notice' => (bool) $s->get('site.cookie_notice', true),
                 'newsletter' => (bool) $s->get('newsletter.enabled', true),
                 'noindex' => (bool) $s->get('seo.noindex', false),
-                'type' => $siteType['slug'],
+                // What the site is used for: ids of the enabled features ("blog", "recipes"…).
+                'features' => $features->enabledIds(),
+                'blog' => $features->blogEnabled(),
             ],
-            // Active site type: labels and field definitions (key, label, type, options…).
-            'site_type' => array_diff_key($siteType, ['pages' => true]),
             'menu_pages' => $this->app->get(PageRepository::class)->menu(),
             // Enabled features' sections for the main menu, e.g. [{title: 'Downloads', url: '/downloads'}].
-            'feature_links' => $this->app->get(\App\Services\Features\FeatureManager::class)->navLinks(),
+            'feature_links' => $features->navLinks(),
+            // The owner's menus (Appearance → Menus): lists of {title, url}. The header shows a few and
+            // puts the rest under "More" (all of them in the phone menu); the footer shows all.
+            'header_links' => $this->app->get(\App\Services\Menus::class)->resolve()['header'],
+            'footer_links' => $this->app->get(\App\Services\Menus::class)->resolve()['footer'],
             'social_links' => $social,
             'theme' => ['name' => $this->activeTheme(), 'url' => '/themes/' . $this->activeTheme()],
             'current_path' => $this->app->request()->path,
@@ -392,7 +409,7 @@ final class View
         $installed = $this->app->installed();
         return [
             'site' => [
-                'name' => $installed ? (string) $this->app->setting('site.name') : 'H-Blog-Manager',
+                'name' => $installed ? (string) $this->app->setting('site.name') : 'Penrook',
                 'url' => $installed ? rtrim($this->app->url('/'), '/') : '',
             ],
             'app_version' => Application::VERSION,
@@ -408,14 +425,14 @@ final class View
     }
 
     /** Inject the custom head/footer code from Settings and run plugin filters. */
-    private function finalize(string $html): string
+    private function finalize(string $html, bool $client = true): string
     {
         $head = (string) $this->app->setting('seo.head_code', '');
         $foot = (string) $this->app->setting('seo.footer_code', '');
         if ($this->app->setting('seo.noindex')) {
             $head = '<meta name="robots" content="noindex, nofollow">' . $head;
         }
-        if ($this->clientMode()) {
+        if ($client && $this->clientMode()) {
             $foot .= $this->clientScripts();
         }
         if ($head !== '' && ($pos = stripos($html, '</head>')) !== false) {

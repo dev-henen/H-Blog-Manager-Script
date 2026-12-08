@@ -15,7 +15,7 @@ use App\Repositories\SettingsRepository;
  */
 final class Backup
 {
-    private const TABLES = ['users', 'tags', 'posts', 'post_tags', 'pages', 'media', 'subscribers', 'settings', 'post_views_daily'];
+    private const TABLES = ['users', 'tags', 'posts', 'post_tags', 'pages', 'media', 'subscribers', 'settings', 'post_views_daily', 'designs'];
 
     public function __construct(private readonly Application $app)
     {
@@ -28,7 +28,8 @@ final class Backup
         foreach (self::TABLES as $table) {
             $rows = $db->all('SELECT * FROM ' . $db->dialect()->quote($table));
             if ($table === 'settings') {
-                $rows = array_values(array_filter($rows, fn ($r) => !in_array($r['name'], SettingsRepository::SECRET, true)));
+                $secret = [...SettingsRepository::SECRET, ...$this->app->get(Plugins::class)->secretSettings()];
+                $rows = array_values(array_filter($rows, fn ($r) => !in_array($r['name'], $secret, true)));
             }
             $data['tables'][$table] = $rows;
         }

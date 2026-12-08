@@ -26,6 +26,9 @@ final class Application
     /** @var array<class-string, object> */
     private array $instances = [];
 
+    /** @var array<string, string>|null class => replacement class (config "bindings" + bind()) */
+    private ?array $bindings = null;
+
     private ?Request $request = null;
 
     private bool $pluginsLoaded = false;
@@ -96,13 +99,50 @@ final class Application
      */
     public function get(string $class): object
     {
-        return $this->instances[$class] ??= new $class($this);
+        if (isset($this->instances[$class])) {
+            return $this->instances[$class];
+        }
+        $concrete = $this->bindings()[$class] ?? $class;
+        if ($concrete !== $class && (!class_exists($concrete) || !is_a($concrete, $class, true))) {
+            throw new \RuntimeException("Binding for $class must name a class that extends it; got $concrete.");
+        }
+        return $this->instances[$class] = new $concrete($this);
     }
 
     /** Register a pre-built instance (tests, plugins replacing a service). */
     public function set(string $class, object $instance): void
     {
         $this->instances[$class] = $instance;
+    }
+
+    /**
+     * Use another class wherever $class is asked for, e.g. a MongoDB version of
+     * PostRepository. The replacement must extend $class (so every type hint
+     * still holds) and take the Application in its constructor. Bind before the
+     * service is first used; config.json "bindings" does the same from config.
+     *
+     * @param class-string $class
+     * @param class-string $concrete
+     */
+    public function bind(string $class, string $concrete): void
+    {
+        $this->bindings(); // load config bindings first so they are not skipped later
+        $this->bindings[ltrim($class, '\\')] = ltrim($concrete, '\\');
+        unset($this->instances[$class]);
+    }
+
+    /** @return array<string, string> */
+    private function bindings(): array
+    {
+        if ($this->bindings === null) {
+            $this->bindings = [];
+            foreach ((array) ($this->config['bindings'] ?? []) as $from => $to) {
+                if (is_string($from) && is_string($to) && $to !== '') {
+                    $this->bindings[ltrim($from, '\\')] = ltrim($to, '\\');
+                }
+            }
+        }
+        return $this->bindings;
     }
 
     public function db(): Database
@@ -208,6 +248,8 @@ final class Application
             @unlink($pending);
             $this->get(Migrator::class)->migrate();
             $this->settings()->rebuild();
+            // Themes carry their own copy of the shared runtime: bring every copy up to date.
+            $this->get(\App\Services\ThemeManager::class)->refreshRuntimes();
         }
         $this->loadPlugins();
         $this->get(\App\Services\Features\FeatureManager::class)->boot();

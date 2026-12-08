@@ -1,0 +1,100 @@
+{
+    "name": "Job board",
+    "description": "Job listings with company, location, salary and an apply link.",
+    "icon": "briefcase",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nWho runs this job board. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Post a job",
+            "slug": "post-a-job",
+            "content": "## Post a job\n\nExplain how employers can list a role."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "jobs",
+            "labels": {
+                "item": "Job",
+                "items": "Jobs"
+            },
+            "route": "/jobs",
+            "nav": "Jobs",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "company",
+                    "label": "Company",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "key": "location",
+                    "label": "Location",
+                    "type": "text"
+                },
+                {
+                    "key": "remote",
+                    "label": "Remote friendly",
+                    "type": "bool"
+                },
+                {
+                    "key": "employment_type",
+                    "label": "Type",
+                    "type": "select",
+                    "options": [
+                        "Full-time",
+                        "Part-time",
+                        "Contract",
+                        "Internship"
+                    ]
+                },
+                {
+                    "key": "salary",
+                    "label": "Salary range",
+                    "type": "text"
+                },
+                {
+                    "key": "apply_url",
+                    "label": "Apply link",
+                    "type": "url",
+                    "required": true
+                },
+                {
+                    "key": "closes_on",
+                    "label": "Applications close",
+                    "type": "date"
+                }
+            ],
+            "display": {
+                "card": [
+                    "company",
+                    "location",
+                    "employment_type"
+                ],
+                "facts": [
+                    "company",
+                    "location",
+                    "remote",
+                    "employment_type",
+                    "salary",
+                    "closes_on"
+                ],
+                "buttons": [
+                    "apply_url"
+                ]
+            }
+        }
+    ]
+}

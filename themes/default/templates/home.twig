@@ -13,6 +13,7 @@
 {% endblock %}
 
 {% block content %}
+    {% if site.blog is not defined or site.blog %}
     {% if pagination.page == 1 and featured_posts is not empty %}
         <section class="featured" aria-labelledby="featured-title">
             <h2 id="featured-title" class="section-title">Featured</h2>
@@ -57,4 +58,27 @@
         {% endif %}
         {% include 'partials/pagination.twig' %}
     </section>
+    {% endif %}
+
+    {# Newest items of each feature the site uses (recipes, events, downloads…). #}
+    {% for section in feature_sections|default([]) %}
+        <section class="home-feature" aria-labelledby="sec-{{ section.collection.id }}">
+            <div class="section-head">
+                <h2 id="sec-{{ section.collection.id }}" class="section-title">{{ section.collection.labels.items }}</h2>
+                <a class="more" href="{{ section.collection.route }}">See all</a>
+            </div>
+            <div class="grid">
+                {% for item in section.items %}
+                    {% include 'partials/item-card.twig' %}
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+
+    {% if site.blog is defined and not site.blog and feature_sections|default([]) is empty %}
+        <div class="empty">
+            <p>Nothing published yet.</p>
+            <a class="btn" href="/dashboard">Open the dashboard</a>
+        </div>
+    {% endif %}
 {% endblock %}

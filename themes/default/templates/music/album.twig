@@ -1,0 +1,55 @@
+{#
+  Music feature: one album (/music/{slug}) with its tracks and a player (js/audio-player.js).
+  Context: collection, feature, item (album), parent (artist), children.tracks (in track order).
+#}
+{% extends 'base.twig' %}
+{% import 'partials/pf-icons.twig' as pf %}
+
+{% block content %}
+    {% set tracks = children.tracks|default([]) %}
+    <article class="pf">
+        <header class="pf-item-head pf-album-head">
+            <img class="pf-cover" src="{{ item.image }}" alt="" width="240" height="240">
+            <div>
+                <p class="pf-eyebrow">{{ item.fields.release_type|default('Album') }}</p>
+                <h1>{{ item.title }}</h1>
+                {% if parent %}<p class="pf-lead"><a href="{{ parent.url }}">{{ parent.title }}</a></p>{% endif %}
+                <p class="pf-meta">
+                    {% if item.fields.year is defined %}{{ item.fields.year }} · {% endif %}{{ tracks|length }} track{{ tracks|length == 1 ? '' : 's' }}
+                    {% if item.fields.genre is defined %} · {{ item.fields.genre }}{% endif %}{% if item.fields.label is defined %} · {{ item.fields.label }}{% endif %}
+                </p>
+                <div class="pf-actions">
+                    {% if tracks is not empty %}<button type="button" class="pf-btn" data-play-all>{{ pf.icon('play') }} Play</button>{% endif %}
+                    {% if item.fields.stream_url is defined %}<a class="pf-btn pf-btn--ghost" href="{{ item.fields.stream_url }}" target="_blank" rel="noopener">{{ pf.icon('external') }} Listen elsewhere</a>{% endif %}
+                    {% if item.fields.buy_url is defined %}<a class="pf-btn pf-btn--ghost" href="{{ item.fields.buy_url }}" target="_blank" rel="noopener">Buy</a>{% endif %}
+                </div>
+            </div>
+        </header>
+
+        {% if tracks is not empty %}
+            <section class="pf-section" data-tracklist>
+                <div class="pf-nowplaying"><span class="pf-muted">Now playing:</span> <strong data-now>—</strong></div>
+                <audio data-player controls preload="none"></audio>
+                <ol class="pf-tracks">
+                    {% for t in tracks %}
+                        <li>
+                            <button type="button" class="pf-track" data-track="{{ t.fields.audio|default('') }}" data-title="{{ t.title }}" aria-label="Play {{ t.title }}">
+                                <span class="pf-track-no">{{ loop.index }}</span>
+                                <span class="pf-track-play">{{ pf.icon('play', 16) }}</span>
+                                <span class="pf-track-title">{{ t.title }}{% if t.fields.featuring is defined %} <span class="pf-muted">feat. {{ t.fields.featuring }}</span>{% endif %}</span>
+                                <span class="pf-num pf-muted">{{ t.fields.duration|default('') }}</span>
+                            </button>
+                            {% if t.content %}<details><summary>Lyrics and notes</summary><div class="prose pf-prose">{{ t.content|raw }}</div></details>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+        {% endif %}
+
+        {% if item.content %}<section class="pf-section prose pf-prose">{{ item.content|raw }}</section>{% endif %}
+    </article>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ asset('js/audio-player.js') }}?v={{ app_version }}" defer></script>
+{% endblock %}

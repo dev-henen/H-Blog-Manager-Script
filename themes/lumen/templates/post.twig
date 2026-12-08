@@ -1,3 +1,4 @@
+{% import 'partials/icons.twig' as icons %}
 {% include 'post_header.twig' %}
 
 
@@ -15,7 +16,6 @@
                 <h1 class="title" style="font-size:2em;">{{ item.title }}</h1>
                 <h2 class="date" style="font-size: 1.1em;"><time>Posted on {{ item.date }}</time></h2>
                 <hr/>
-                {% include 'partials/post-fields.twig' with {post: item} %}
                 <p class="text"style="line-height:30px;">{{ item.content|raw }}</p>
                 <br/>
                 <br/>
@@ -23,7 +23,7 @@
                     {% for tag in item.tags %}<li><a href="{{ tag.url }}" style="color:inherit;text-decoration:none">{{ tag.name }}</a></li>{% endfor %}
                 </ul><br/><br/>
                 <div class="footer-content">
-                    <button class="button" Share><i class="fa fa-share"></i></button>
+                    <button class="button" Share>{{ icons.icon('share') }}</button>
                         <script>
                             /* Share: the device share sheet when available, otherwise copy the link. */
                             document.querySelectorAll("[share]").forEach(function (b) {
@@ -73,7 +73,7 @@
                 <div class="main">
                     <h3>{{ item.title }}</h3>
                     <p>{{ item.excerpt }}</p>
-                    <b>Read post <i class="fa fa-arrow-right"></i> </b>
+                    <b>Read post {{ icons.icon('arrow-right') }} </b>
                 </div>
             </a>
         </article>

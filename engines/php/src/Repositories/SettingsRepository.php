@@ -11,7 +11,7 @@ use App\Core\Application;
  * The merged result is compiled to storage/cache/settings.php so normal
  * requests read settings through OPcache without a database round-trip.
  */
-final class SettingsRepository
+class SettingsRepository
 {
     public const DEFAULTS = [
         'site.name' => 'My Blog',
@@ -21,7 +21,8 @@ final class SettingsRepository
         'site.timezone' => 'UTC',
         'site.date_format' => 'M d, Y',
         'site.logo' => '',
-        'site.type' => 'blog',
+        'features.enabled' => ['blog'],
+        'menu.items' => [],
         'site.posts_per_page' => 20,
         'site.cookie_notice' => true,
         'site.maintenance' => false,
@@ -91,7 +92,7 @@ final class SettingsRepository
 
     private ?array $values = null;
 
-    public function __construct(private readonly Application $app)
+    public function __construct(protected readonly Application $app)
     {
     }
 

@@ -3,8 +3,8 @@
  * Images, Streaming). Turn each on or off; turning one off keeps its content. Content of a
  * feature that is off can be downloaded (JSON) and then deleted.
  */
-import { api, html, raw, toast, showError, confirmDialog, download, $, target } from '../ui.js';
-import { setHeader } from '../app.js';
+import { api, html, raw, toast, showError, confirmDialog, download, $, target, skeleton } from '../ui.js';
+import type { ViewContext } from '../ui.js';
 import { icon } from '../icons.js';
 
 interface FeatureRow {
@@ -18,12 +18,12 @@ interface FeatureRow {
     collections: { id: string; labels: { item: string; items: string }; route: string | null }[];
 }
 
-export async function render(root: HTMLElement): Promise<void> {
-    setHeader('Features');
+export async function render(root: HTMLElement, { host }: ViewContext): Promise<void> {
+    host.setHeader('Features');
     root.innerHTML = `
         <p class="muted lead">Choose what this site is for. Each feature adds its own section to the dashboard and its pages to the site.
             Turning a feature off hides it and keeps everything you added.</p>
-        <div class="feature-list" data-list><div class="loading">Loading…</div></div>`;
+        <div class="feature-list" data-list>${skeleton('rows', 4)}</div>`;
     const box = $(root, '[data-list]');
 
     async function load(): Promise<void> {

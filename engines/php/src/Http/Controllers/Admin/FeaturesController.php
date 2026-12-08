@@ -10,7 +10,6 @@ use App\Core\Response;
 use App\Repositories\ActivityRepository;
 use App\Services\Features\FeatureItems;
 use App\Services\Features\FeatureManager;
-use App\Services\SiteTypes;
 
 /**
  * Dashboard API for features: the Features page (list, turn on/off, export, delete
@@ -23,7 +22,6 @@ final class FeaturesController extends AdminController
         $this->authorize('manage_features');
         $manager = $this->manager();
         $counts = $manager->itemCounts();
-        $siteType = (string) ($this->app->get(SiteTypes::class)->current()['slug'] ?? '');
         $items = [];
         foreach ($manager->all() as $f) {
             $items[] = [
@@ -32,7 +30,7 @@ final class FeaturesController extends AdminController
                 'description' => $f['description'],
                 'icon' => $f['icon'],
                 'enabled' => $manager->isEnabled($f['id']),
-                'suggested' => in_array($siteType, $f['site_types'], true),
+                'kind' => $f['kind'],
                 'items' => $counts[$f['id']] ?? 0,
                 'collections' => array_map(fn ($c) => ['id' => $c['id'], 'labels' => $c['labels'], 'route' => $c['route']], $f['collections']),
             ];
@@ -44,8 +42,12 @@ final class FeaturesController extends AdminController
     {
         $this->authorize('manage_features');
         $on = $request->bool('enabled');
-        $this->manager()->setEnabled($request->param('id'), $on);
-        return $this->ok(['message' => $on ? 'Feature enabled' : 'Feature disabled']);
+        $created = $this->manager()->setEnabled($request->param('id'), $on);
+        $message = $on ? 'Feature turned on' : 'Feature turned off';
+        if ($created !== []) {
+            $message .= '. Pages added: ' . implode(', ', $created);
+        }
+        return $this->ok(['message' => $message, 'pages_created' => $created]);
     }
 
     public function export(Request $request): Response

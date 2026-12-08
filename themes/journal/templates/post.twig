@@ -1,3 +1,4 @@
+{% import 'partials/icons.twig' as icons %}
 {% include 'post_header.twig' %}
 
 <main class="page-view">
@@ -11,7 +12,6 @@
             <h2 class="date" style="font-size: 1.1em;"><time>Posted on {{ item.date }}</time></h2>
             <br/>
             
-            {% include 'partials/post-fields.twig' with {post: item} %}
             <div class="text-content">{{ item.content|raw }}</div>
             <br/>
             <br/>
@@ -27,12 +27,12 @@
                 <img src="{{ item.image }}" width="100" alt="{{ item.title }}"/>
             </div>
             <div class="content">
-                <time> <i class="bi bi-clock"></i> {{ item.date }} </time>
+                <time> {{ icons.icon('clock') }} {{ item.date }} </time>
                 <h5 class="title">{{ item.title }}</h5>
                 <div class="snipit"> {{ item.excerpt }} </div>
             </div>
             <div class="foot">
-                <a href="/read/{{ item.slug }}" class="read">Read More <i class="bi bi-arrow-right"></i> </a>
+                <a href="/read/{{ item.slug }}" class="read">Read More {{ icons.icon('arrow-right') }} </a>
             </div>
         </article>
         {% endfor %}

@@ -11,9 +11,9 @@ use App\Core\HttpException;
  * Fixed-window rate limiting backed by the `throttle` table.
  * Used for logins, password resets, OTP checks and newsletter sign-ups.
  */
-final class ThrottleRepository
+class ThrottleRepository
 {
-    public function __construct(private readonly Application $app)
+    public function __construct(protected readonly Application $app)
     {
     }
 

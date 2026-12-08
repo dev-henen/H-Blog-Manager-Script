@@ -1,0 +1,64 @@
+{
+    "name": "Magazine",
+    "description": "An online magazine with sections, standfirsts and featured stories.",
+    "icon": "newspaper",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nDescribe your publication and its editorial team. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        },
+        {
+            "title": "Write for us",
+            "slug": "write-for-us",
+            "content": "## Write for us\n\nExplain how writers can pitch stories."
+        }
+    ],
+    "collections": [
+        {
+            "id": "stories",
+            "labels": {
+                "item": "Story",
+                "items": "Stories"
+            },
+            "route": "/stories",
+            "nav": "Stories",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "subtitle",
+                    "label": "Standfirst",
+                    "type": "textarea",
+                    "help": "One or two sentences under the headline."
+                },
+                {
+                    "key": "section",
+                    "label": "Section",
+                    "type": "text",
+                    "help": "For example Culture, Tech, Opinion."
+                },
+                {
+                    "key": "sponsored",
+                    "label": "Sponsored content",
+                    "type": "bool"
+                }
+            ],
+            "display": {
+                "card": [
+                    "section"
+                ],
+                "facts": [
+                    "section"
+                ]
+            }
+        }
+    ]
+}

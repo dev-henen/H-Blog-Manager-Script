@@ -1,11 +1,12 @@
 {#
   A feature item's details as a definition list, from the collection's field definitions.
-  Expects `item` and `collection`. Relation, media and gallery fields are skipped (templates show them).
+  Expects `item` and `collection`; optional `skip` (field keys already shown elsewhere on the page).
+  Relation, media, gallery, list and textarea fields are skipped (templates show them).
 #}
 {% set rows = [] %}
 {% for f in collection.fields %}
     {% set v = item.fields[f.key]|default(null) %}
-    {% if v is not null and v != '' and f.type not in ['relation', 'media', 'gallery', 'textarea'] %}
+    {% if v is not null and f.key not in skip|default([]) and f.type not in ['relation', 'media', 'gallery', 'textarea', 'list'] %}
         {% set rows = rows|merge([{label: f.label, type: f.type, value: v}]) %}
     {% endif %}
 {% endfor %}

@@ -1,0 +1,89 @@
+{
+    "name": "Events",
+    "description": "Announce events with dates, venues, prices and ticket links.",
+    "icon": "calendar",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nWho organises these events. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "events",
+            "labels": {
+                "item": "Event",
+                "items": "Events"
+            },
+            "route": "/events",
+            "nav": "Events",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "date",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "starts_at",
+                    "label": "Starts",
+                    "type": "datetime",
+                    "required": true
+                },
+                {
+                    "key": "ends_at",
+                    "label": "Ends",
+                    "type": "datetime"
+                },
+                {
+                    "key": "venue",
+                    "label": "Venue",
+                    "type": "text"
+                },
+                {
+                    "key": "address",
+                    "label": "Address",
+                    "type": "textarea"
+                },
+                {
+                    "key": "price",
+                    "label": "Price",
+                    "type": "text",
+                    "help": "For example \"Free\" or \"$20\"."
+                },
+                {
+                    "key": "ticket_url",
+                    "label": "Tickets link",
+                    "type": "url"
+                },
+                {
+                    "key": "online",
+                    "label": "Online event",
+                    "type": "bool"
+                }
+            ],
+            "display": {
+                "card": [
+                    "starts_at",
+                    "venue"
+                ],
+                "facts": [
+                    "starts_at",
+                    "ends_at",
+                    "venue",
+                    "address",
+                    "price",
+                    "online"
+                ],
+                "buttons": [
+                    "ticket_url"
+                ]
+            },
+            "date_field": "starts_at"
+        }
+    ]
+}

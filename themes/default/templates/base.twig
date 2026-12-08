@@ -25,7 +25,7 @@
     {% endblock %}
     <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ app_version }}">
     {% if collection is defined %}<link rel="stylesheet" href="{{ asset('css/features.css') }}?v={{ app_version }}">{% endif %}
-    <link rel="alternate" type="application/rss+xml" title="{{ site.name }}" href="/rss.xml">
+    {% if site.blog is not defined or site.blog %}<link rel="alternate" type="application/rss+xml" title="{{ site.name }}" href="/rss.xml">{% endif %}
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/images/brand/penrook-mark.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/images/brand/icon-180.png">
@@ -43,15 +43,25 @@
             {{ icons.icon('menu', 22) }}<span class="sr">Menu</span>
         </button>
         <nav id="site-nav" class="site-nav" aria-label="Main">
+            {# Header menu, chosen in the dashboard (Appearance, Menus): six links, the rest under "More". #}
+            {% set links = [] %}
+            {% for l in header_links|default([]) %}
+                {% set links = links|merge([{title: l.title, url: l.url, current: current_path == l.url or (l.url != '/' and current_path starts with l.url ~ '/')}]) %}
+            {% endfor %}
             <ul>
-                <li><a href="/" {% if current_path == '/' %}aria-current="page"{% endif %}>Home</a></li>
-                <li><a href="/trends" {% if current_path == '/trends' %}aria-current="page"{% endif %}>Featured</a></li>
-                {% for f in feature_links|default([]) %}
-                    <li><a href="{{ f.url }}" {% if current_path == f.url or current_path starts with f.url ~ '/' %}aria-current="page"{% endif %}>{{ f.title }}</a></li>
+                {% for l in links|slice(0, links|length > 7 ? 6 : 7) %}
+                    <li><a href="{{ l.url }}" {% if l.current %}aria-current="page"{% endif %}>{{ l.title }}</a></li>
                 {% endfor %}
-                {% for p in menu_pages %}
-                    <li><a href="{{ p.url }}" {% if current_path == p.url %}aria-current="page"{% endif %}>{{ p.title }}</a></li>
-                {% endfor %}
+                {% if links|length > 7 %}
+                    <li class="more">
+                        <button type="button" class="more-toggle" aria-expanded="false" data-more-toggle>More {{ icons.icon('chevron-down', 16) }}</button>
+                        <ul class="more-menu">
+                            {% for l in links|slice(6) %}
+                                <li><a href="{{ l.url }}" {% if l.current %}aria-current="page"{% endif %}>{{ l.title }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                {% endif %}
             </ul>
             <form class="search" action="/search" method="get" role="search">
                 <label class="sr" for="q">Search</label>
@@ -77,7 +87,7 @@
                 {% for link in social_links %}
                     <li><a href="{{ link.url }}" rel="me noopener" target="_blank" title="{{ link.name|capitalize }}">{{ icons.icon(link.name) }}<span class="sr">{{ link.name }}</span></a></li>
                 {% endfor %}
-                <li><a href="/rss.xml" title="RSS feed">{{ icons.icon('rss') }}<span class="sr">RSS</span></a></li>
+                {% if site.blog is not defined or site.blog %}<li><a href="/rss.xml" title="RSS feed">{{ icons.icon('rss') }}<span class="sr">RSS</span></a></li>{% endif %}
             </ul>
         </div>
         {% if site.newsletter %}
@@ -89,8 +99,7 @@
     <div class="wrap footer-bottom">
         <span>© {{ site.year }} {{ site.name }}</span>
         <nav aria-label="Footer">
-            {% for p in menu_pages %}<a href="{{ p.url }}">{{ p.title }}</a>{% endfor %}
-            <a href="/p/privacy-policy">Privacy</a>
+            {% for l in footer_links|default([]) %}<a href="{{ l.url }}">{{ l.title }}</a>{% endfor %}
             <a href="/login">Log in</a>
         </nav>
     </div>

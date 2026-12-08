@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 /**
- * Converts an H-Blog-Manager-Script 1.x theme (tmpl/*.tpl with
+ * Converts a Penrook 1.x theme (tmpl/*.tpl with
  * <!--[var]-->, <!--forEach[x]-->, <!--include[x]--> markers) into a
  * Penrook Twig theme (templates/*.twig + theme.json).
  *
@@ -59,7 +59,6 @@ final class LegacyThemeConverter
         '/application_js/player.js' => 'runtime/player.js',
         '/application_js/cookies.js' => 'runtime/cookies.js',
         '/application_js/application-home-post-loader.js' => 'runtime/load-more.js',
-        '/lib/font-awesome-4.7.0/' => 'runtime/font-awesome/',
     ];
 
     public static function runtimeDir(): string
@@ -123,7 +122,7 @@ final class LegacyThemeConverter
         $meta = [
             'name' => $title,
             'version' => '1.0.0',
-            'description' => 'Converted automatically from an H-Blog-Manager 1.x theme.',
+            'description' => 'Converted automatically from a Penrook 1.x theme.',
             'converted_from_legacy' => true,
         ];
         foreach (glob($source . '/*preview*.{png,jpg,jpeg,webp}', GLOB_BRACE) ?: [] as $shot) {
@@ -163,6 +162,16 @@ final class LegacyThemeConverter
 
         // The 1.x engine removed every HTML comment when rendering; do the same.
         $tpl = preg_replace('/<!--(?!\[if).*?-->/s', '', $tpl) ?? $tpl;
+
+        // Icon fonts become inline SVG icons from the Default theme's partials/icons.twig.
+        $tpl = preg_replace('#\s*<link[^>]*(font-awesome|bootstrap-icons)[^>]*>#i', '', $tpl) ?? $tpl;
+        $tpl = preg_replace_callback('#<i class="(?:fa fa|bi bi)-([a-z0-9-]+)"[^>]*>\s*</i>#i', function (array $m): string {
+            $name = ['navicon' => 'menu', 'bars' => 'menu', 'list' => 'menu', 'times' => 'close', 'x-lg' => 'close'][$m[1]] ?? $m[1];
+            return "{{ icons.icon('" . $name . "') }}";
+        }, $tpl) ?? $tpl;
+        if (str_contains($tpl, 'icons.icon(')) {
+            $tpl = "{% import 'partials/icons.twig' as icons %}\n" . $tpl;
+        }
 
         // Use the site's language, and make 1.x relative links ("read/slug") absolute so they
         // work on nested pages and in client rendering mode.

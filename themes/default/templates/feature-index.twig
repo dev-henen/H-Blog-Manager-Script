@@ -1,8 +1,9 @@
 {#
-  Generic list page for a feature collection (used when the feature ships no template of its own).
-  Context: collection, feature, items, pagination.
+  List page of a feature collection (Recipes, Events, Jobs…) when the feature has no template of its own.
+  Context: collection (labels, display.card, order), feature, items, past_items (date-ordered collections), pagination.
 #}
 {% extends 'base.twig' %}
+{% import 'partials/pf-fields.twig' as fields %}
 
 {% block content %}
     <div class="pf">
@@ -10,18 +11,35 @@
             <h1>{{ collection.labels.items }}</h1>
             {% if collection.description %}<p class="pf-muted">{{ collection.description }}</p>{% endif %}
         </header>
-        {% if items is empty %}<p class="pf-empty">Nothing here yet.</p>{% endif %}
+        {% if collection.order == 'date' %}<h2 class="pf-subhead">Coming up</h2>{% endif %}
+        {% if items is empty %}<p class="pf-empty">{{ collection.order == 'date' ? 'Nothing coming up right now.' : 'Nothing here yet.' }}</p>{% endif %}
         <div class="pf-grid">
             {% for item in items %}
                 <a class="pf-card" href="{{ item.url }}">
-                    <img class="pf-card-media" src="{{ item.image }}" alt="" loading="lazy" decoding="async">
+                    {% if item.has_image %}<img class="pf-card-media" src="{{ item.image }}" alt="" loading="lazy" decoding="async">{% endif %}
                     <span class="pf-card-body">
+                        {% set line = fields.card(collection, item)|trim %}
+                        {% if line %}<span class="pf-card-facts">{{ line }}</span>{% endif %}
                         <span class="pf-card-title">{{ item.title }}</span>
-                        <span class="pf-muted">{{ item.excerpt|excerpt(110) }}</span>
+                        {% if item.excerpt %}<span class="pf-muted">{{ item.excerpt|excerpt(110) }}</span>{% endif %}
                     </span>
                 </a>
             {% endfor %}
         </div>
         {% include 'partials/pagination.twig' %}
+        {% if past_items|default([]) is not empty %}
+            <h2 class="pf-subhead pf-section">Past</h2>
+            <div class="pf-grid pf-grid--past">
+                {% for item in past_items %}
+                    <a class="pf-card" href="{{ item.url }}">
+                        <span class="pf-card-body">
+                            {% set line = fields.card(collection, item)|trim %}
+                            {% if line %}<span class="pf-card-facts">{{ line }}</span>{% endif %}
+                            <span class="pf-card-title">{{ item.title }}</span>
+                        </span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

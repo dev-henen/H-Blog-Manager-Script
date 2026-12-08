@@ -290,3 +290,7 @@
         display: initial;
     }
 }
+/* SVG icons (the player no longer uses an icon font) */
+.video .player-icon { vertical-align: -0.15em; }
+.video > .screen .play-overlay > .inner button svg { font-size: 3em; color: var(--main-color); filter: drop-shadow(0 0 8px rgba(0,0,0,0.5)); }
+.video > .screen .error-overlay > .inner div svg { font-size: 3em; color: rgb(216, 29, 29); }

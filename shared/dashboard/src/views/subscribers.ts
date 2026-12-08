@@ -1,8 +1,8 @@
 /* Subscribers: list, add/import, export CSV, compose newsletter, mail queue. */
-import { api, html, raw, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can, $, target } from '../ui.js';
-import type { PageMeta } from '../ui.js';
-import { setHeader } from '../app.js';
+import { api, html, raw, esc, toast, showError, confirmDialog, modal, fmtDate, num, debounce, pager, download, statusBadge, can, $, target, skeleton, copyText } from '../ui.js';
+import type { PageMeta, ViewContext } from '../ui.js';
 import { icon } from '../icons.js';
+import { contextMenu } from '../contextmenu.js';
 import { createEditor } from '../editor.js';
 import type { Editor } from '../editor.js';
 
@@ -14,8 +14,8 @@ interface SubscribersResponse extends PageMeta {
 }
 type Msg = { message: string };
 
-export async function render(root: HTMLElement): Promise<void> {
-    setHeader('Subscribers', `${can('send_newsletter') ? '<button class="btn" data-compose>Send newsletter</button>' : ''}`);
+export async function render(root: HTMLElement, { host }: ViewContext): Promise<void> {
+    host.setHeader('Subscribers', `${can('send_newsletter') ? `<button class="btn" data-compose>${icon('mail', 16)} Send newsletter</button>` : ''}`);
     const state = { q: '', status: 'active', page: 1 };
     root.innerHTML = `
         <div class="stats small" data-counts></div>
@@ -23,8 +23,8 @@ export async function render(root: HTMLElement): Promise<void> {
             <div class="toolbar">
                 <div class="seg" role="group" aria-label="Status"><button data-status="active" class="on">Active</button><button data-status="unsubscribed">Unsubscribed</button><button data-status="">All</button></div>
                 <input type="search" class="search" placeholder="Search emails…" aria-label="Search">
-                <button class="btn ghost" data-add>Add / import</button>
-                <button class="btn ghost" data-export>Export CSV</button>
+                <button class="btn ghost" data-add>${icon('plus', 16)} Add / import</button>
+                <button class="btn ghost" data-export>${icon('download', 16)} Export CSV</button>
             </div>
             <table class="table"><thead><tr><th>Email</th><th>Status</th><th>Subscribed</th><th></th></tr></thead><tbody data-rows></tbody></table>
             <div data-pager></div>
@@ -32,7 +32,7 @@ export async function render(root: HTMLElement): Promise<void> {
 
     const rows = $(root, '[data-rows]');
     async function load(): Promise<void> {
-        rows.innerHTML = '<tr><td colspan="4" class="loading">Loading…</td></tr>';
+        rows.innerHTML = `<tr><td colspan="4">${skeleton('rows', 5)}</td></tr>`;
         try {
             const res = await api<SubscribersResponse>('/subscribers', { query: state });
             const q = res.queue;
@@ -41,7 +41,7 @@ export async function render(root: HTMLElement): Promise<void> {
                 <div class="stat"><span class="stat-label">Unsubscribed</span><strong class="stat-value">${num(res.counts.unsubscribed)}</strong></div>
                 <div class="stat"><span class="stat-label">Emails waiting</span><strong class="stat-value">${num(q.pending)}</strong>
                     <span class="stat-sub">${num(q.sent)} sent · ${num(q.failed)} failed ${q.pending ? html`· <button class="link" data-process>send now</button>` : ''} ${q.failed ? html`· <button class="link" data-retry>retry failed</button>` : ''}</span></div>`.value;
-            rows.innerHTML = res.items.length ? res.items.map((s) => html`<tr>
+            rows.innerHTML = res.items.length ? res.items.map((s) => html`<tr data-email="${s.email}" data-sid="${s.id}">
                 <td>${s.email}</td><td>${statusBadge(s.status)}</td><td>${fmtDate(s.created_at)}</td>
                 <td class="actions"><button class="icon-btn" data-del="${s.id}" data-email="${s.email}" title="Remove" aria-label="Remove">${raw(icon('trash', 16))}</button></td></tr>`.value).join('')
                 : '<tr><td colspan="4"><div class="empty">No subscribers here yet. Visitors sign up through the newsletter form in your theme.</div></td></tr>';
@@ -56,6 +56,11 @@ export async function render(root: HTMLElement): Promise<void> {
         root.querySelectorAll('[data-status]').forEach((x) => x.classList.toggle('on', x === b));
         load();
     });
+    contextMenu(rows, 'tr[data-sid]', (tr) => [
+        { label: 'Copy email', icon: 'copy', action: () => copyText(tr.dataset.email || '', 'Email') },
+        'sep',
+        { label: 'Remove subscriber', icon: 'trash', danger: true, action: () => { tr.querySelector<HTMLElement>('[data-del]')?.click(); } },
+    ]);
     const search = $<HTMLInputElement>(root, '.search');
     search.addEventListener('input', debounce(() => { state.q = search.value; state.page = 1; load(); }));
     $(root, '[data-export]').addEventListener('click', () => download(`/subscribers/export?status=${state.status || 'all'}`, 'subscribers.csv').catch(showError));
@@ -85,7 +90,7 @@ export async function render(root: HTMLElement): Promise<void> {
             try { const r = await api<Msg>('/newsletter/queue/retry', { method: 'POST' }); toast(r.message); load(); } catch (err) { showError(err); }
         }
     });
-    document.querySelector('[data-compose]')?.addEventListener('click', compose);
+    host.actions.querySelector('[data-compose]')?.addEventListener('click', compose);
     load();
 
     async function compose(): Promise<void> {

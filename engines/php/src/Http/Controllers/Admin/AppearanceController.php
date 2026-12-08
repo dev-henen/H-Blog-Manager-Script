@@ -8,6 +8,7 @@ use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\ActivityRepository;
+use App\Services\Plugins;
 use App\Services\ThemeBundle;
 use App\Services\ThemeManager;
 
@@ -77,24 +78,44 @@ final class AppearanceController extends AdminController
         }
         // runtime/ is added to every theme on install, so the example leaves it out.
         $example = $this->app->get(ThemeBundle::class)->pack($this->app->path('themes/default'), ['runtime/']);
-        $types = $this->app->get(\App\Services\SiteTypes::class);
-        $current = $types->current();
         $kit = strtr($guide, [
             '{{SITE_NAME}}' => (string) $this->app->setting('site.name'),
             '{{VERSION}}' => \App\Core\Application::VERSION,
-            '{{SITE_TYPE}}' => $current['name'] . ' (`' . $current['slug'] . '`)',
-            '{{SITE_TYPE_FIELDS}}' => $this->fieldTable($current),
-            '{{SITE_TYPES}}' => implode(', ', array_map(fn ($t) => '`' . $t['slug'] . '`', $types->all())),
+            '{{FEATURES}}' => $this->featureList(),
             '{{DEFAULT_THEME_BUNDLE}}' => $example,
         ]);
         return Response::download($kit, 'penrook-theme-kit.md', 'text/markdown; charset=UTF-8');
     }
 
-    /** Markdown table of a site type's post fields, for the AI theme kit. */
+    /** Enabled features with their collections and fields, for the AI theme kit. */
+    private function featureList(): string
+    {
+        $enabled = $this->app->get(\App\Services\Features\FeatureManager::class)->enabled();
+        if ($enabled === []) {
+            return '_None yet. The theme may still include feature pages; they are used when a feature is turned on._';
+        }
+        $out = [];
+        foreach ($enabled as $f) {
+            $out[] = '### ' . $f['name'] . ' (`' . $f['id'] . '`)';
+            foreach ($f['collections'] as $c) {
+                $where = $c['route'] !== null
+                    ? 'pages `' . $c['route'] . '` (`' . $c['templates']['index'] . '`) and `' . $c['route'] . '/{slug}` (`' . $c['templates']['item'] . '`)'
+                    : 'no pages of its own' . ($c['parent'] ? '; shown on its parent\'s page as `children.' . $c['id'] . '`' : '');
+                $out[] = '';
+                $out[] = '**' . $c['labels']['items'] . '** (`' . $c['id'] . '`): ' . $where . '.';
+                $out[] = '';
+                $out[] = $this->fieldTable(['fields' => $c['fields']]);
+            }
+            $out[] = '';
+        }
+        return implode("\n", $out);
+    }
+
+    /** Markdown table of a collection's fields, for the AI theme kit. */
     private function fieldTable(array $type): string
     {
         if ($type['fields'] === []) {
-            return '_This site type has no extra fields: `post.fields` is empty._';
+            return '_No extra fields._';
         }
         $rows = ["| Key | Label | Type | Notes |", "|---|---|---|---|"];
         foreach ($type['fields'] as $f) {
@@ -105,6 +126,9 @@ final class AppearanceController extends AdminController
             if (in_array($f['type'], ['media', 'gallery'], true)) {
                 $notes[] = 'accepts ' . $f['accept'];
             }
+            if ($f['type'] === 'relation') {
+                $notes[] = 'id of an item in ' . $f['collection'] . ($f['parent'] ? ' (its parent)' : '');
+            }
             if ($f['required']) {
                 $notes[] = 'required when published';
             }
@@ -113,26 +137,35 @@ final class AppearanceController extends AdminController
         return implode("\n", $rows);
     }
 
+    /** Header and footer menus: every link, in order, with its places. */
+    public function menus(): Response
+    {
+        $this->authorize('manage_themes');
+        return $this->ok(['items' => $this->app->get(\App\Services\Menus::class)->items()]);
+    }
+
+    public function saveMenus(Request $request): Response
+    {
+        $this->authorize('manage_themes');
+        $menus = $this->app->get(\App\Services\Menus::class);
+        $menus->save((array) $request->input('items', []));
+        return $this->ok(['message' => 'Menus saved', 'items' => $menus->items()]);
+    }
+
     public function plugins(): Response
     {
         $this->authorize('manage_plugins');
-        $enabled = (array) $this->app->setting('plugins.enabled', []);
-        $items = [];
-        foreach (glob($this->app->path('plugins/*/plugin.php')) ?: [] as $file) {
-            $slug = basename(dirname($file));
-            $meta = json_decode((string) @file_get_contents(dirname($file) . '/plugin.json'), true);
-            $meta = is_array($meta) ? $meta : [];
-            $items[] = [
-                'slug' => $slug,
-                'name' => (string) ($meta['name'] ?? $slug),
-                'description' => (string) ($meta['description'] ?? ''),
-                'version' => (string) ($meta['version'] ?? ''),
-                'author' => (string) ($meta['author'] ?? ''),
-                'settings' => $meta['settings'] ?? [],
-                'enabled' => in_array($slug, $enabled, true),
-            ];
-        }
-        return $this->ok(['items' => $items]);
+        return $this->ok(['items' => $this->app->get(Plugins::class)->all()]);
+    }
+
+    public function savePluginSettings(Request $request): Response
+    {
+        $this->authorize('manage_plugins');
+        $slug = (string) preg_replace('/[^a-z0-9_-]/i', '', $request->param('slug'));
+        $this->app->get(Plugins::class)->save($slug, $request->all());
+        $this->app->cache()->flush();
+        $this->app->get(ActivityRepository::class)->log('plugin.settings', $slug);
+        return $this->ok(['message' => 'Plugin settings saved']);
     }
 
     public function togglePlugin(Request $request): Response

@@ -1,16 +1,16 @@
 /* Appearance: themes (preview, activate, install .penrook/.zip, export, AI builder) and plugins. */
-import { api, upload, html, esc, toast, showError, confirmDialog, modal, download, boot, can, $, target, ApiError } from '../ui.js';
-import { setHeader } from '../app.js';
+import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, download, boot, can, $, target, ApiError, skeleton } from '../ui.js';
 import { icon } from '../icons.js';
-export async function render(root) {
-    setHeader('Appearance', '<label class="btn ghost">Install theme<input type="file" accept=".penrook,.zip" hidden data-upload></label>');
+import { mountMenus } from './menus-panel.js';
+export async function render(root, { host }) {
+    host.setHeader('Appearance', `<label class="btn ghost">${icon('upload', 16)} Install theme<input type="file" accept=".penrook,.zip" hidden data-upload></label>`);
     root.innerHTML = `
         <section class="panel ai-box">
             <div>
                 <h2>${icon('sparkles', 20)} Build a theme with AI</h2>
                 <p>Describe the look you want to any AI assistant. It returns one <code>.penrook</code> file that you import here.</p>
                 <ol class="steps">
-                    <li><button class="btn small" data-kit>Download the theme kit</button> (a single file with everything the AI needs)</li>
+                    <li><button class="btn small" data-kit>${icon('download', 16)} Download the theme kit</button> (a single file with everything the AI needs)</li>
                     <li>Give it to your AI with a request such as <em>“Make a minimalist dark theme for a photography blog, with big images and a serif font.”</em></li>
                     <li>Import the <code>.penrook</code> file it returns, or paste its text below. Penrook checks every template before installing.</li>
                 </ol>
@@ -22,22 +22,26 @@ export async function render(root) {
             </details>
         </section>
         <h2 class="section-title">Themes</h2>
-        <div class="theme-grid" data-themes><div class="loading">Loading…</div></div>
+        <div class="theme-grid" data-themes>${skeleton('cards', 4)}</div>
+        <h2 class="section-title">Menus</h2>
+        <div class="panel" data-menus></div>
         ${can('manage_plugins') ? '<h2 class="section-title">Plugins</h2><div class="panel" data-plugins></div>' : ''}
         <p class="muted small">Building a theme by hand? Read docs/themes.md in the Penrook folder, and pack it with <code>php engines/php/bin/penrook theme:pack themes/your-theme</code>.</p>`;
+    mountMenus($(root, '[data-menus]'));
     const grid = $(root, '[data-themes]');
     async function loadThemes() {
         try {
             const { items } = await api('/themes');
             // Themes made for the current site type first (declared by the theme or recommended by the type).
-            const type = boot.site_type || { slug: 'blog', name: 'Blog', recommended_themes: [] };
-            const suits = (t) => (t.site_types || []).includes(type.slug) || (type.recommended_themes || []).includes(t.slug);
+            // Themes with pages for every feature the site uses first.
+            const suits = (t) => (boot.features || []).length > 0 && !(t.missing_features || []).length;
             items.sort((x, y) => (Number(y.active) - Number(x.active)) || (Number(suits(y)) - Number(suits(x))));
             grid.innerHTML = items.map((t) => html `<article class="theme-card ${t.active ? 'active' : ''}">
                 <div class="theme-shot">${t.screenshot ? html `<img src="${t.screenshot}" alt="" loading="lazy">` : html `<span>${t.name}</span>`}</div>
                 <div class="theme-body">
-                    <h3>${t.name} ${t.active ? html `<span class="badge green">active</span>` : ''} ${t.legacy ? html `<span class="badge">converted</span>` : ''} ${suits(t) ? html `<span class="badge blue" title="Suits your site type">${type.name}</span>` : ''}</h3>
+                    <h3>${t.name} ${t.active ? html `<span class="badge green">active</span>` : ''} ${t.legacy ? html `<span class="badge">converted</span>` : ''} ${suits(t) && !t.active ? html `<span class="badge blue" title="Has pages for every feature this site uses">fits your site</span>` : ''}</h3>
                     <p class="muted small">${t.description || ''} ${t.version ? html `· v${t.version}` : ''}</p>
+                    ${(t.missing_features || []).length ? html `<p class="small warn-note">${raw(icon('layers', 14))} No pages for ${(t.missing_features || []).join(', ')}: the Default theme's pages are used.</p>` : ''}
                     <div class="row-actions">
                         ${t.active ? '' : html `<button class="btn small" data-activate="${t.slug}">Activate</button>`}
                         <a class="btn ghost small" href="${boot.site.url}/?preview_theme=${t.slug}" target="_blank" rel="noopener">Preview</a>
@@ -68,7 +72,7 @@ export async function render(root) {
         }).then((v) => { if (v === 'copy')
             navigator.clipboard.writeText(list).then(() => toast('Copied. Paste them back to your AI to fix.')); });
     }
-    const uploadInput = $(document, '[data-upload]');
+    const uploadInput = $(host.actions, '[data-upload]');
     uploadInput.addEventListener('change', async () => {
         const file = uploadInput.files?.[0];
         uploadInput.value = '';
@@ -124,11 +128,14 @@ export async function render(root) {
     loadThemes();
     const pluginsBox = root.querySelector('[data-plugins]');
     if (pluginsBox) {
+        let plugins = [];
         const loadPlugins = async () => {
             try {
                 const { items } = await api('/plugins');
+                plugins = items;
                 pluginsBox.innerHTML = items.length ? items.map((p) => html `<div class="plugin-row">
                     <div><strong>${p.name}</strong> <small class="muted">${p.version ? 'v' + p.version : ''} ${p.author ? '· ' + p.author : ''}</small><p class="muted small">${p.description}</p></div>
+                    ${p.settings.length ? html `<button type="button" class="btn ghost small" data-plugin-settings="${p.slug}">${raw(icon('settings', 16))} Settings</button>` : ''}
                     <label class="switch"><input type="checkbox" data-plugin="${p.slug}" ${p.enabled ? 'checked' : ''}><span></span><span class="sr">Enable ${p.name}</span></label></div>`.value).join('')
                     : '<p class="muted">No plugins installed. Put plugins in the <code>plugins/</code> folder (see docs/plugins.md).</p>';
             }
@@ -149,7 +156,53 @@ export async function render(root) {
                 showError(err);
             }
         });
+        pluginsBox.addEventListener('click', (e) => {
+            const b = target(e).closest('[data-plugin-settings]');
+            const p = b && plugins.find((x) => x.slug === b.dataset.pluginSettings);
+            if (p)
+                editPluginSettings(p, loadPlugins);
+        });
         loadPlugins();
+    }
+}
+/** The settings form a plugin declares in plugin.json "settings". */
+async function editPluginSettings(p, reload) {
+    const values = { ...p.values };
+    const input = (f) => {
+        const v = values[f.key];
+        const attrs = html `name="${f.key}" id="pf-${f.key}" maxlength="${f.max}"`;
+        switch (f.type) {
+            case 'bool': return html `<label class="check-row"><input type="checkbox" name="${f.key}" ${v ? 'checked' : ''}> ${f.label}</label>`;
+            case 'textarea': return html `<textarea ${attrs} rows="4">${String(v ?? '')}</textarea>`;
+            case 'select': return html `<select name="${f.key}" id="pf-${f.key}">${f.options.map((o) => html `<option value="${o}" ${o === v ? 'selected' : ''}>${o}</option>`)}</select>`;
+            default: return html `<input ${attrs} type="${f.type === 'secret' ? 'password' : f.type}" value="${String(v ?? '')}" autocomplete="off">`;
+        }
+    };
+    const v = await modal({
+        title: `${p.name} settings`,
+        body: html `<div class="form" data-f>${p.settings.map((f) => html `<div class="field">
+            ${f.type === 'bool' ? '' : html `<label for="pf-${f.key}">${f.label}</label>`}${input(f)}
+            ${f.help ? html `<p class="muted small">${f.help}</p>` : ''}</div>`)}</div>`,
+        actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: 'Save', value: 'save' }],
+        onOpen: (dlg) => {
+            const track = (e) => {
+                const el = e.target;
+                if (el.name)
+                    values[el.name] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el.value;
+            };
+            $(dlg, '[data-f]').addEventListener('input', track);
+            $(dlg, '[data-f]').addEventListener('change', track);
+        },
+    });
+    if (v !== 'save')
+        return;
+    try {
+        const r = await api(`/plugins/${p.slug}/settings`, { method: 'POST', body: values });
+        toast(r.message);
+        reload();
+    }
+    catch (err) {
+        showError(err);
     }
 }
 export { esc };

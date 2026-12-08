@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AppearanceController;
 use App\Http\Controllers\Admin\AssetController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DesignController;
 use App\Http\Controllers\Admin\FeaturesController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\PagesController;
@@ -66,10 +67,14 @@ return function (Router $r, Application $app): void {
 
     // ---- Public site (rendered by the active theme) ----------------------
     $r->get('/', [BlogController::class, 'home']);
-    $r->get('/read/{slug}', [BlogController::class, 'post']);
-    $r->get('/view-more-posts', [BlogController::class, 'feed']);
-    $r->get('/trends', [BlogController::class, 'featured']);
-    $r->get('/tag/{slug}', [BlogController::class, 'tag']);
+    // Posts exist only while the Blog feature is on.
+    $blog = $app->installed() && $app->get(FeatureManager::class)->blogEnabled();
+    if ($blog) {
+        $r->get('/read/{slug}', [BlogController::class, 'post']);
+        $r->get('/view-more-posts', [BlogController::class, 'feed']);
+        $r->get('/trends', [BlogController::class, 'featured']);
+        $r->get('/tag/{slug}', [BlogController::class, 'tag']);
+    }
     $r->get('/search', [BlogController::class, 'search']);
     $r->get('/p/{slug}', [BlogController::class, 'page']);
     $r->get('/404', [BlogController::class, 'notFound']);
@@ -79,6 +84,7 @@ return function (Router $r, Application $app): void {
     $r->get('/error', [BlogController::class, 'error']);
 
     $r->post('/subscribe', [NewsletterController::class, 'subscribe']);
+    $r->add(['OPTIONS'], '/subscribe', [NewsletterController::class, 'preflight']);
     $r->get('/subscribe', [NewsletterController::class, 'manage']);
 
     $r->get('/login', [AuthController::class, 'login']);
@@ -89,8 +95,10 @@ return function (Router $r, Application $app): void {
     $r->get('/reset-password/new', [AuthController::class, 'newPassword']);
     $r->post('/reset-password/new', [AuthController::class, 'newPassword']);
 
-    $r->get('/rss.xml', [FeedController::class, 'rss']);
-    $r->get('/feed', [FeedController::class, 'rss']);
+    if ($blog) {
+        $r->get('/rss.xml', [FeedController::class, 'rss']);
+        $r->get('/feed', [FeedController::class, 'rss']);
+    }
     $r->get('/sitemap.xml', [FeedController::class, 'sitemap']);
     $r->get('/sitemap.posts.txt', [FeedController::class, 'legacySitemap']);
     $r->get('/sitemap.pages.txt', [FeedController::class, 'legacySitemap']);
@@ -120,6 +128,7 @@ return function (Router $r, Application $app): void {
 
     $r->group('', [$auth], function (Router $r) {
         $r->get('/preview/{id:\d+}', [BlogController::class, 'preview']);
+        $r->get('/preview/page/{id:\d+}', [BlogController::class, 'previewPage']);
     });
 
     $r->group('/dashboard/api', [$auth, $csrf], function (Router $r) {
@@ -143,6 +152,12 @@ return function (Router $r, Application $app): void {
         $r->get('/pages', [PagesController::class, 'index']);
         $r->post('/pages', [PagesController::class, 'store']);
         $r->post('/pages/reorder', [PagesController::class, 'reorder']);
+        $r->post('/pages/design/render', [PagesController::class, 'renderDesign']);
+        $r->get('/design/library', [DesignController::class, 'index']);
+        $r->post('/design/library', [DesignController::class, 'store']);
+        $r->get('/design/library/{id:\d+}', [DesignController::class, 'show']);
+        $r->put('/design/library/{id:\d+}', [DesignController::class, 'update']);
+        $r->delete('/design/library/{id:\d+}', [DesignController::class, 'destroy']);
         $r->get('/pages/{id:\d+}', [PagesController::class, 'show']);
         $r->put('/pages/{id:\d+}', [PagesController::class, 'update']);
         $r->delete('/pages/{id:\d+}', [PagesController::class, 'destroy']);
@@ -169,8 +184,6 @@ return function (Router $r, Application $app): void {
         $r->put('/settings', [SettingsController::class, 'update']);
         $r->post('/settings/test-email', [SettingsController::class, 'testEmail']);
         $r->post('/settings/storage/test', [SettingsController::class, 'testStorage']);
-        $r->get('/site-types', [SettingsController::class, 'siteTypes']);
-        $r->post('/site-types/apply', [SettingsController::class, 'applySiteType']);
 
         $r->get('/themes', [AppearanceController::class, 'themes']);
         $r->post('/themes', [AppearanceController::class, 'install']);
@@ -189,8 +202,11 @@ return function (Router $r, Application $app): void {
         $r->put('/items/{collection}/{id:\d+}', [FeaturesController::class, 'update']);
         $r->delete('/items/{collection}/{id:\d+}', [FeaturesController::class, 'destroy']);
 
+        $r->get('/menus', [AppearanceController::class, 'menus']);
+        $r->put('/menus', [AppearanceController::class, 'saveMenus']);
         $r->get('/plugins', [AppearanceController::class, 'plugins']);
         $r->post('/plugins/{slug}', [AppearanceController::class, 'togglePlugin']);
+        $r->post('/plugins/{slug}/settings', [AppearanceController::class, 'savePluginSettings']);
 
         $r->put('/account/profile', [AccountController::class, 'profile']);
         $r->post('/account/password', [AccountController::class, 'password']);

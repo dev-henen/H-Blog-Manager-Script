@@ -1,0 +1,54 @@
+name: Release
+
+# Push a tag such as v2.0.1 (matching Application::VERSION) to build the package
+# penrook-<version>.zip (code + engines/php/vendor) and attach it, with the
+# one-file installer, to the GitHub release. The dashboard updater and
+# penrook-install.php both download that zip.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: composer:v2
+
+      - name: Check the tag matches the code version
+        id: version
+        run: |
+          code=$(grep -oP "const VERSION = '\K[^']+" engines/php/src/Core/Application.php)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$code" != "$tag" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match Application::VERSION $code" >&2
+            exit 1
+          fi
+          echo "version=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Build the package
+        run: |
+          mkdir -p build
+          git archive --format=tar --prefix=penrook/ HEAD | tar -x -C build
+          composer install --working-dir=build/penrook/engines/php --no-dev --optimize-autoloader --no-interaction --no-progress
+          cd build
+          zip -qr9 "penrook-${{ steps.version.outputs.version }}.zip" penrook
+          sha256sum "penrook-${{ steps.version.outputs.version }}.zip"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="build/penrook-${{ steps.version.outputs.version }}.zip"
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "Penrook ${{ steps.version.outputs.version }}" --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" "$zip" penrook-install.php --clobber

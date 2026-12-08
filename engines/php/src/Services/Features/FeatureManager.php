@@ -12,9 +12,11 @@ use App\Repositories\ActivityRepository;
 use App\Support\Fields;
 
 /**
- * Features: what the site can be used for, besides posts and pages (Downloads,
- * Video, Music, Images, Streaming). Part of Penrook itself: the owner picks them
- * in the installer or on the Features page; setting `features.enabled` lists them.
+ * Features: what the site is used for (Blog, Recipes, Events, Jobs, Downloads,
+ * Images…). Part of Penrook itself: the owner picks them in the installer or on
+ * the Features page, several at once; setting `features.enabled` lists them.
+ * The Blog feature ("kind": "posts") is the classic posts system; every other
+ * feature has collections of items with their own fields and pages.
  *
  *   shared/features/<id>.json    definition (collections of items, their fields,
  *                                public routes, template names); shared by every engine
@@ -30,6 +32,9 @@ final class FeatureManager
     /** Extra PHP behaviour of built-in features. */
     private const BUILTIN = [
         'downloads' => Builtin\Downloads::class,
+        'images' => Builtin\Images::class,
+        'video' => Builtin\Video::class,
+        'streaming' => Builtin\Streaming::class,
     ];
 
     /** @var array<string, array<string, mixed>>|null */
@@ -160,17 +165,31 @@ final class FeatureManager
         }
     }
 
-    /** Turn a feature on or off. */
-    public function setEnabled(string $id, bool $on): void
+    /** Whether posts (the Blog feature) are in use: Posts section, /read pages, tags, RSS. */
+    public function blogEnabled(): bool
+    {
+        return $this->isEnabled('blog');
+    }
+
+    /**
+     * Turn a feature on or off. Turning one on creates its starter pages (About, Contact…)
+     * that don't exist yet. Returns the titles of the pages created.
+     *
+     * @return list<string>
+     */
+    public function setEnabled(string $id, bool $on): array
     {
         $feature = $this->get($id) ?? throw HttpException::notFound('Feature not found');
         $list = array_values(array_filter($this->enabledIds(), fn ($x) => $x !== $id));
+        $created = [];
         if ($on) {
             $this->assertRoutesFree($feature);
             $list[] = $id;
+            $created = $this->createPages($feature);
         }
         $this->setEnabledList($list);
         $this->app->get(ActivityRepository::class)->log($on ? 'feature.enable' : 'feature.disable', $feature['name']);
+        return $created;
     }
 
     /** Save the whole list (installer). @param list<string> $ids */
@@ -178,7 +197,33 @@ final class FeatureManager
     {
         $ids = array_values(array_unique(array_filter($ids, fn ($id) => isset($this->all()[$id]))));
         $this->app->settings()->set('features.enabled', $ids);
+        $this->all = null;
         $this->app->cache()->flush();
+    }
+
+    /**
+     * A feature's starter pages that don't exist yet (matched by slug).
+     *
+     * @return list<string> titles created
+     */
+    public function createPages(array $feature): array
+    {
+        $pages = $this->app->get(\App\Repositories\PageRepository::class);
+        $md = $this->app->get(\App\Services\Markdown::class);
+        $created = [];
+        foreach ($feature['pages'] as $page) {
+            if ($pages->findBySlug($page['slug'], false) !== null) {
+                continue;
+            }
+            $pages->create([
+                'title' => $page['title'],
+                'slug' => $page['slug'],
+                'content_md' => $page['content'],
+                'content' => $md->toHtml($page['content']),
+            ]);
+            $created[] = $page['title'];
+        }
+        return $created;
     }
 
     /** Number of items each feature holds. @return array<string, int> */
@@ -268,6 +313,22 @@ final class FeatureManager
             }
             unset($f);
             $templates = (array) ($c['templates'] ?? []);
+            $keys = array_column($fields, 'type', 'key');
+            // A date or datetime field copied into sort_date (listing by date, upcoming/past).
+            $dateField = isset($c['date_field']) && in_array($keys[$c['date_field']] ?? null, ['date', 'datetime'], true) ? (string) $c['date_field'] : null;
+            // How themes should present fields: card (on list cards), facts (strip on the item page),
+            // buttons (url fields as buttons), player (a media field shown as a player). Unknown keys dropped.
+            $display = [];
+            foreach (['card', 'facts', 'buttons', 'player'] as $part) {
+                $want = array_values(array_filter(array_map('strval', (array) (($c['display'] ?? [])[$part] ?? [])), fn ($k) => isset($keys[$k])));
+                if ($part === 'buttons') {
+                    $want = array_values(array_filter($want, fn ($k) => $keys[$k] === 'url'));
+                }
+                if ($part === 'player') {
+                    $want = array_values(array_filter($want, fn ($k) => $keys[$k] === 'media'));
+                }
+                $display[$part] = $want;
+            }
             $collections[] = [
                 'id' => $cid,
                 'full_id' => $id . '.' . $cid,
@@ -291,21 +352,32 @@ final class FeatureManager
                 'body' => array_key_exists('body', $c) ? (is_string($c['body']) ? $c['body'] : ($c['body'] ? 'Description' : null)) : 'Description',
                 'image' => array_key_exists('image', $c) ? (is_string($c['image']) ? $c['image'] : ($c['image'] ? 'Image' : null)) : 'Image',
                 'counter' => is_string($c['counter'] ?? null) ? $c['counter'] : null,
-                'order' => in_array($c['order'] ?? '', ['newest', 'sort', 'title'], true) ? $c['order'] : 'newest',
+                // newest (publish date), sort (Position), title, or date (date_field: upcoming first, past below).
+                'order' => in_array($c['order'] ?? '', ['newest', 'sort', 'title', 'date'], true) && ($c['order'] !== 'date' || $dateField !== null) ? $c['order'] : 'newest',
+                'date_field' => $dateField,
+                'display' => $display,
                 'per_page' => max(1, min(100, (int) ($c['per_page'] ?? 24))),
                 'parent' => $parent,
                 'fields' => $fields,
             ];
         }
-        if ($collections === []) {
+        $kind = ($raw['kind'] ?? '') === 'posts' ? 'posts' : 'items';
+        if ($collections === [] && $kind === 'items') {
             throw HttpException::badRequest("Feature \"$id\" defines no collections.");
+        }
+        $pages = [];
+        foreach ((array) ($raw['pages'] ?? []) as $p) {
+            if (is_array($p) && !empty($p['title']) && preg_match('/^[a-z0-9-]{1,120}$/', (string) ($p['slug'] ?? ''))) {
+                $pages[] = ['title' => (string) $p['title'], 'slug' => (string) $p['slug'], 'content' => (string) ($p['content'] ?? '')];
+            }
         }
         return [
             'id' => $id,
             'name' => (string) ($raw['name'] ?? ucfirst($id)),
             'description' => (string) ($raw['description'] ?? ''),
             'icon' => (string) ($raw['icon'] ?? 'layers'),
-            'site_types' => array_values(array_map('strval', (array) ($raw['site_types'] ?? []))),
+            'kind' => $kind,
+            'pages' => $pages,
             'collections' => $collections,
         ];
     }

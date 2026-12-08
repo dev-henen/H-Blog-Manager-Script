@@ -33,7 +33,7 @@ Test service addresses and credentials are listed in [docs/development.md](../do
 
 - `engines/php/` is the PHP engine (`App\` namespace in `src/`, CLI in `bin/penrook`).
 - `shared/` is engine-neutral and used by every engine: SQL migrations for MySQL and PostgreSQL, core templates, the
-  dashboard, the theme runtime, the client renderer, site types and features. A future Node.js engine will use the same files.
+  dashboard, the theme runtime, the client renderer and the feature definitions. A future Node.js engine will use the same files.
 - `themes/` holds the bundled themes. The Default theme has every template and is the reference for theme authors.
 - Full layout: [docs/development.md](../docs/development.md#project-layout).
 
@@ -47,6 +47,9 @@ Test service addresses and credentials are listed in [docs/development.md](../do
 - **Themes stay Twig.js-compatible** (the subset in the theme kit), so they also work with App-style rendering.
 - Keep the theme contract in [docs/penrook-theme-kit.md](../docs/penrook-theme-kit.md) in sync when you change what
   templates receive.
+- Keep the engine contract in [shared/contract/](../shared/contract/README.md) in sync (JSON shapes, Markdown rules,
+  shared state). After changing routes, run `php engines/php/bin/penrook contract:routes`; `--check` fails when the
+  route list is stale.
 - Match the style of the surrounding code; PHP files use `declare(strict_types=1)`.
 
 ## Tests
@@ -59,6 +62,8 @@ Run the tests that cover your change:
 | `node tests/ui-test.ts` | Every dashboard screen in headless Chrome, failing on console, page or network errors |
 | `node tests/client-render-test.ts` | App-style rendering produces the same HTML as the server, for every theme |
 | `node tests/client-nav-test.ts` | Navigating a site in App-style mode in headless Chrome |
+| `node tests/workspace-test.ts` | Dashboard tabs, side panel, windows, right-click menus, palette and resizing in headless Chrome |
+| `php tests/storage-mock-test.php` | Cloudinary and Bunny Storage drivers against a local mock of their APIs |
 | `php engines/php/bin/penrook theme:lint themes/<name>` | A theme's templates compile |
 
 The browser tests need `puppeteer-core` (point the `PUPPETEER` env var at its folder) and Chrome (`CHROME`).
@@ -70,7 +75,17 @@ Changes to the database layer should be tried on both MySQL/MariaDB and PostgreS
 2. Keep each pull request focused on one change.
 3. Run `npm run check:ts` and the relevant tests.
 4. Describe what changed, why, and how you tested it. Add screenshots for visible changes.
-5. Update the docs when behaviour, settings or the theme contract change.
+5. Update the docs when behaviour, settings or the theme contract change, and note user-visible changes in
+   [CHANGELOG.md](../CHANGELOG.md).
+
+## Releasing (maintainers)
+
+1. Set `Application::VERSION` in `engines/php/src/Core/Application.php` and add the version to `CHANGELOG.md`.
+2. Commit, then push a tag with the same version: `git tag v2.0.1 && git push origin v2.0.1`.
+3. The [release workflow](workflows/release.yml) checks that the tag matches the code version, builds
+   `penrook-<version>.zip` (tracked files minus the `export-ignore` paths in `.gitattributes`, plus
+   `engines/php/vendor`), and attaches it and `penrook-install.php` to the GitHub release. Sites' updaters and the
+   one-file installer download that zip; GitHub publishes its SHA-256, which both verify.
 
 ## License
 

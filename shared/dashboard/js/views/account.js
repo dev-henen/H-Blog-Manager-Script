@@ -1,8 +1,8 @@
 /* My account: profile, password, email change (with code), signed-in devices. */
-import { api, html, esc, toast, showError, timeAgo, fmtDate, formData, boot, $, field, target } from '../ui.js';
-import { setHeader } from '../app.js';
-export async function render(root) {
-    setHeader('My account');
+import { api, html, esc, toast, showError, timeAgo, fmtDate, formData, boot, $, field, target, skeleton } from '../ui.js';
+import { icon } from '../icons.js';
+export async function render(root, { host }) {
+    host.setHeader('My account');
     const u = boot.user;
     root.innerHTML = `
         <div class="cols-2">
@@ -11,13 +11,13 @@ export async function render(root) {
                 <div class="field"><label>Name</label><input name="name" value="${esc(u.name)}"></div>
                 <div class="field"><label>Short bio <small>(themes may show it under your posts)</small></label><textarea name="bio" rows="3">${esc(u.bio || '')}</textarea></div>
                 <div class="field"><label>Avatar URL</label><input name="avatar" value="${esc(u.avatar || '')}"></div>
-                <button class="btn">Save profile</button>
+                <button class="btn">${icon('check', 16)} Save profile</button>
             </form>
             <form class="panel form" data-password>
                 <h3>Password</h3>
                 <div class="field"><label>Current password</label><input name="current_password" type="password" autocomplete="current-password"></div>
                 <div class="field"><label>New password</label><input name="new_password" type="password" autocomplete="new-password"><small class="help">At least 8 characters, mixing letters with numbers or symbols. Other devices are signed out.</small></div>
-                <button class="btn">Change password</button>
+                <button class="btn">${icon('check', 16)} Change password</button>
             </form>
             <form class="panel form" data-email>
                 <h3>Email address</h3>
@@ -34,7 +34,7 @@ export async function render(root) {
             </form>
             <section class="panel">
                 <header class="panel-head"><h3>Signed-in devices</h3><button class="btn ghost small" data-others>Sign out other devices</button></header>
-                <ul class="list" data-sessions><li class="loading">Loading…</li></ul>
+                <ul class="list" data-sessions><li>${skeleton('rows', 2)}</li></ul>
             </section>
         </div>`;
     const profileForm = $(root, '[data-profile]');

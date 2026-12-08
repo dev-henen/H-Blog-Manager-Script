@@ -19,26 +19,26 @@
 
 ---
 
-Penrook is the 2.0 rewrite of **H-Blog-Manager-Script**. It runs on ordinary PHP hosting with MySQL, MariaDB or PostgreSQL,
+Penrook 2.0 is a complete rewrite of Penrook 1.x. It runs on ordinary PHP hosting with MySQL, MariaDB or PostgreSQL,
 installs from the browser, and upgrades a 1.x site in place, posts, pages, media and subscribers included. At setup you
 choose what the site is for, and the theme presents everything.
 
-> **Status:** Penrook 2.0 is in active development. There is no release package yet.
+> **Status:** Penrook 2.0 is in active development. The first release has not been published yet.
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![Public site, Default theme](docs/images/site-home.png) | ![A recipe with its structured details](docs/images/site-recipe.png) |
-| **Default theme:** card grid, featured posts, dark mode | **Site types:** recipe details (times, servings, ingredients) |
+| ![Public site, Default theme](docs/images/site-home.png) | ![A recipe with its details](docs/images/site-recipe.png) |
+| **Default theme:** card grid, featured posts, dark mode | **Recipes:** times, servings and ingredients |
 | ![Dashboard overview](docs/images/dashboard-overview.png) | ![Markdown editor with live preview](docs/images/dashboard-editor.png) |
-| **Dashboard:** key numbers, views chart, drafts | **Editor:** Markdown, live preview, recipe details panel |
-| ![Site type picker](docs/images/dashboard-site-types.png) | ![Storage and CDN settings](docs/images/dashboard-storage.png) |
-| **20 site types** with their own fields and labels | **Storage and CDN:** S3, R2, Cloudinary, Bunny, Azure and more |
-| ![Themes and the AI theme builder](docs/images/dashboard-appearance.png) | ![Editor in dark mode](docs/images/dashboard-editor-dark.png) |
-| **Appearance:** themes, previews, AI theme kit | **Dark mode** follows the system setting |
+| **Dashboard:** key numbers, views chart, drafts | **Editor:** Markdown with live preview |
+| ![Storage and CDN settings](docs/images/dashboard-storage.png) | ![Themes and the AI theme builder](docs/images/dashboard-appearance.png) |
+| **Storage and CDN:** S3, R2, Cloudinary, Bunny, Azure and more | **Appearance:** themes, previews, AI theme kit |
+| ![Editor in dark mode](docs/images/dashboard-editor-dark.png) | ![Features page](docs/images/dashboard-features.png) |
+| **Dark mode:** follows the system, or choose it in the user menu | **Features:** choose what the site is for |
 
-<sub>Screenshots show a demo "Recipes" site. The Metro theme: [docs/images/theme-metro.png](docs/images/theme-metro.png).</sub>
+<sub>Screenshots show a demo site with several features turned on. The Metro theme: [docs/images/theme-metro.png](docs/images/theme-metro.png).</sub>
 
 ## Features
 
@@ -54,34 +54,27 @@ choose what the site is for, and the theme presents everything.
 - **Pages** with drag-to-reorder menus.
 - **Roles:** admin, editor and author, each with sensible permissions. Authors manage only their own posts and files.
 
-### Site types
+### Features: what the site is for
 
-Pick what kind of site you are building and Penrook adds the right **structured fields** to every post, renames "posts" in the
-dashboard (for example *Recipes* or *Listings*), suggests suitable themes and creates starter pages. Switching types never
-deletes data.
+Choose what the site does, at setup or later from the *Features* page, and combine as many as you like: a food blog
+with recipes, a band site with events and downloads, an agency with a portfolio and job board. Each feature adds its
+own dashboard section, its own pages on the site with the right details for that kind of content, starter pages such
+as About and Contact, and a place in the site menu. Turning one off keeps everything you added.
 
-| Site type | Example fields | Site type | Example fields |
+| Feature | Details it keeps | Feature | Details it keeps |
 |---|---|---|---|
-| Blog | none (classic blog) | Personal site | none |
-| Business | Industry, client, key result | Photography | Location, camera, lens, gallery |
-| Changelog | Version, release type, download link | Podcast | Episode audio, number, season, guests |
-| Courses | Course, lesson number, level, video | Portfolio | Client, year, role, live link, gallery |
-| Documentation | Section, order, applies to version | Real estate | Price, status, bedrooms, floor area |
-| Events | Starts, ends, venue, address, price | Recipes and food | Prep and cook time, servings, ingredients |
-| Job board | Company, location, remote, salary | Restaurant and café | Price, course, dietary, available now |
-| Magazine | Standfirst, section, sponsored | Reviews | Product, rating, price, pros, cons |
-| News site | Dateline, source link, breaking news | Travel | Destination, best time, budget, map |
-| Newsletter archive | Issue number, sent on | Non-profit | Campaign goal, raised so far, donate link |
-
-Fields are validated (numbers, dates, links, choices, lists, media and galleries), shown in themes, and available in the API.
-
-### Features: what the site can do
-
-Turn on what you need, at setup or later from the *Features* page. Each feature adds its own dashboard section and its own
-pages on the site. Turning one off keeps everything you added.
-
-- **Downloads:** apps, games or files with releases for each platform, changelogs, file sizes, checksums and download counts.
-- **Coming next:** video libraries and series, music (artists, albums, tracks, player), image galleries, and live streaming.
+| Blog | Posts, tags, featured posts, RSS | Podcast | Episode audio, number, season, guests |
+| Recipes | Prep and cook time, servings, ingredients | Portfolio | Client, year, role, live link, gallery |
+| Events | Starts, ends, venue, address, price, tickets | Real estate | Price, status, bedrooms, floor area |
+| Jobs | Company, location, remote, salary, apply link | Restaurant menu | Price, course, dietary, available now |
+| Downloads | Apps and files, releases per platform, checksums, download counts | Reviews | Product, rating, price, pros, cons |
+| Images | Photo albums and galleries, camera, lens, location | Travel | Destination, best time, budget, map |
+| Courses | Lessons, level, duration, video, resources | Documentation | Sections, order, version |
+| Changelog | Version, release type, highlights | Case studies | Industry, client, result |
+| Campaigns | Goal, money raised, donate and volunteer links | Magazine | Subtitle, section, sponsored |
+| News | Dateline, source, breaking news | Newsletter archive | Issue number, sent on |
+| Video | Uploads or YouTube, Vimeo and Twitch links, series, episodes | Music | Artists, albums, tracks, an album player |
+| Live streaming | HLS, YouTube, Twitch or Vimeo streams, schedule, live badge, replays | | |
 
 ### Themes
 
@@ -93,6 +86,8 @@ pages on the site. Turning one off keeps everything you added.
   look you want, and import the theme it returns. Every template is checked before installing.
 - **1.x themes** are converted automatically.
 - Live **preview** of any installed theme before activating it.
+- **Menus:** choose which links go in the header and which in the footer, add your own links, and drag to reorder.
+  The header shows the first few and puts the rest under "More".
 
 ### Newsletter
 
@@ -133,7 +128,11 @@ import and export, a mail queue with retries, and test sends. Email goes through
 
 ### Administration
 
-- A fast **single-page dashboard** with light and dark mode, keyboard shortcuts and unsaved-changes protection.
+- A **dashboard that works like a desktop app**: open several things at once in tabs, edit in a side panel without
+  leaving the list you are on, pop anything out into a floating window you can move, resize, minimise and maximise,
+  and right-click anything for more actions. The sidebar, side panel and editor columns can be resized, the sidebar
+  folds down to icons, and a command palette (Ctrl+K) finds any section, action or post. It fills any screen, from a
+  phone to a wide monitor, in light or dark mode, with keyboard shortcuts and unsaved-changes protection.
 - **System tools:** health checks, activity log, background jobs, cache panel, full content backup and restore, media
   download as a zip.
 - **One-click updates** with automatic backups and rollback.
@@ -148,13 +147,13 @@ serve the same themes and database. See the [documentation](#documentation).
 
 ## Getting started
 
-Penrook needs **PHP 8.1 or newer** and **MySQL, MariaDB or PostgreSQL**; shared hosting is fine. Put the files on your
-server, open the site in a browser, and the installer walks you through the rest: database, what the site is for, a theme,
+Penrook needs **PHP 8.1 or newer** and **MySQL, MariaDB or PostgreSQL**; shared hosting is fine. Upload the one-file
+installer (or the release package) to your server, open it in a browser, and the installer walks you through the rest: database, what the site is for, a theme,
 a few settings and your admin account.
 
 Step-by-step instructions, web server examples and optional extras are in the [installation guide](docs/installation.md).
 
-**Coming from H-Blog-Manager-Script 1.x?** Install Penrook on the same database: your posts, pages, media, tags and
+**Coming from Penrook 1.x?** Install Penrook on the same database: your posts, pages, media, tags and
 subscribers are imported automatically, the old data is kept as a backup, and your 1.x themes can be converted.
 
 ## Documentation
@@ -163,7 +162,7 @@ subscribers are imported automatically, the old data is kept as a backup, and yo
 |---|---|
 | [Installation](docs/installation.md) | Requirements, web server setup, installer, upgrading from 1.x |
 | [Configuration](docs/configuration.md) | The config file, settings, rendering modes |
-| [Features](docs/features.md) | Downloads and the other features, and how they work |
+| [Features](docs/features.md) | Everything a site can be used for, and how features work |
 | [Themes](docs/themes.md) | Theme structure, checking and packing themes |
 | [Theme kit](docs/penrook-theme-kit.md) | Every template, variable, form and route (also used by the AI theme builder) |
 | [Public API](docs/api.md) | Endpoints for posts, pages, tags and feature items |
@@ -173,8 +172,7 @@ subscribers are imported automatically, the old data is kept as a backup, and yo
 
 ## Roadmap
 
-- **More features:** video, music, image galleries and live streaming, then a refreshed, plainer dashboard design.
-- **Release packages** and a one-file web installer.
+- **A refreshed, plainer dashboard design**, and dedicated page designs for every feature in the Default theme.
 - **Node.js engine** serving the same themes and database; **MongoDB** support.
 - **One-click server installer** for Windows, macOS and Linux.
 
@@ -189,4 +187,5 @@ Made by **Moses Henen** · [github.com/dev-henen](https://github.com/dev-henen)
 
 ## License
 
-Penrook is distributed under its own license. See [LICENSE](LICENSE).
+Penrook is distributed under its own license, see [LICENSE](LICENSE). Bundled themes have their own theme license
+(`LICENSE` in each theme folder), and third-party components keep theirs, listed in [LICENSES](LICENSES).

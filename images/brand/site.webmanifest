@@ -6,8 +6,8 @@
         { "src": "/images/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
         { "src": "/images/brand/penrook-mark.svg", "sizes": "any", "type": "image/svg+xml" }
     ],
-    "theme_color": "#0d1426",
-    "background_color": "#0d1426",
+    "theme_color": "#ff4545",
+    "background_color": "#ffffff",
     "display": "standalone",
     "start_url": "/dashboard"
 }

@@ -1,0 +1,87 @@
+{
+    "name": "Courses",
+    "description": "Teach online: lessons with course, level, duration, video and resources.",
+    "icon": "graduation",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nWho teaches and what students will learn. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "lessons",
+            "labels": {
+                "item": "Lesson",
+                "items": "Lessons"
+            },
+            "route": "/courses",
+            "nav": "Courses",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "sort",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "course",
+                    "label": "Course",
+                    "type": "text"
+                },
+                {
+                    "key": "lesson",
+                    "label": "Lesson number",
+                    "type": "number"
+                },
+                {
+                    "key": "level",
+                    "label": "Level",
+                    "type": "select",
+                    "options": [
+                        "Beginner",
+                        "Intermediate",
+                        "Advanced"
+                    ]
+                },
+                {
+                    "key": "duration",
+                    "label": "Duration (minutes)",
+                    "type": "number"
+                },
+                {
+                    "key": "video",
+                    "label": "Lesson video",
+                    "type": "media",
+                    "accept": "video"
+                },
+                {
+                    "key": "resources",
+                    "label": "Resources",
+                    "type": "list",
+                    "help": "One link per line."
+                }
+            ],
+            "display": {
+                "card": [
+                    "course",
+                    "level",
+                    "duration"
+                ],
+                "facts": [
+                    "course",
+                    "lesson",
+                    "level",
+                    "duration"
+                ],
+                "player": [
+                    "video"
+                ]
+            }
+        }
+    ]
+}

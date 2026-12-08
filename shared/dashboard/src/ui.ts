@@ -18,16 +18,6 @@ export interface SiteTypeField {
     default?: unknown;
 }
 
-export interface SiteType {
-    slug: string;
-    name: string;
-    icon: string;
-    description: string;
-    labels: { post: string; posts: string };
-    fields: SiteTypeField[];
-    recommended_themes: string[];
-}
-
 /** A collection of a feature (FeatureManager::normalize). */
 export interface FeatureCollection {
     id: string;
@@ -49,14 +39,13 @@ export interface FeatureCollection {
 }
 
 /** An enabled feature as boot.features lists it. */
-export interface Feature { id: string; name: string; icon: string; collections: FeatureCollection[] }
+export interface Feature { id: string; name: string; icon: string; kind: 'posts' | 'items'; collections: FeatureCollection[] }
 
 /** The JSON the dashboard shell embeds in <script id="boot"> (DashboardController::shell). */
 export interface Boot {
     user: { id: number; name: string; email: string; role: string; [key: string]: unknown };
     abilities: string[];
     site: { name: string; url: string; timezone: string };
-    site_type?: SiteType;
     /** Enabled features; each gets a section at /dashboard/f/<id>. */
     features?: Feature[];
     version: string;
@@ -95,12 +84,38 @@ export interface PageMeta {
     per_page?: number;
 }
 
-/** What the router passes to a view module's render(). */
+/** Returns false to block leaving a view; `silent` is true for beforeunload (no confirm() allowed). */
+export type LeaveGuard = (silent?: boolean) => boolean;
+
+/**
+ * Where a view runs: a tab, the side drawer or a floating window (workspace.ts).
+ * Views talk to their host instead of the page, so several can be open at once.
+ */
+export interface ViewHost {
+    readonly kind: 'tab' | 'drawer' | 'window';
+    /** The current dashboard URL shown in this host. */
+    readonly url: string;
+    /** The element holding the header buttons passed to setHeader(). */
+    readonly actions: HTMLElement;
+    /** Title and header buttons of this view. */
+    setHeader(title: string, actionsHtml?: string): void;
+    /** Show another dashboard URL in this host (asks first when the view has unsaved changes). */
+    navigate(url: string, opts?: { replace?: boolean }): void;
+    /** Views with unsaved changes block leaving (navigating or closing). */
+    setLeaveGuard(fn: LeaveGuard | null): void;
+    /** Change the URL this host shows without reloading the view (e.g. after creating what it edits). */
+    replaceUrl(url: string): void;
+    /** After deleting what the view showed: a tab goes to `fallback`, a drawer or window closes. */
+    done(fallback: string): void;
+}
+
+/** What the workspace passes to a view module's render(). */
 export interface ViewContext {
     /** The section path, e.g. "posts" or "f/downloads". */
     section?: string;
     params: string[];
     query: URLSearchParams;
+    host: ViewHost;
 }
 /** Returned by render() to clean up when the user leaves the view. */
 export type Cleanup = () => void;
@@ -326,6 +341,26 @@ export function bytes(n: unknown): string {
     return (v / 1024 ** i).toFixed(i ? 1 : 0) + ' ' + u[i];
 }
 
+/** A prefix for element ids that stays unique when the same view is open in several places. */
+let uidCounter = 0;
+export function uid(prefix = 'v'): string { return `${prefix}${++uidCounter}-`; }
+
+/* ---- Event bus: an editor tells open lists that something changed ---------- */
+const bus = new EventTarget();
+/** Announce a change, e.g. emit('changed:pages') after saving a page. */
+export function emit(type: string, detail?: unknown): void { bus.dispatchEvent(new CustomEvent(type, { detail })); }
+/** Listen for emit(type); returns a function that stops listening (call it in the view's cleanup). */
+export function on(type: string, fn: (detail: unknown) => void): () => void {
+    const handler = (e: Event): void => fn((e as CustomEvent).detail);
+    bus.addEventListener(type, handler);
+    return () => bus.removeEventListener(type, handler);
+}
+
+/** Copy text to the clipboard and say so. */
+export async function copyText(text: string, what = 'Link'): Promise<void> {
+    try { await navigator.clipboard.writeText(text); toast(`${what} copied`); } catch { toast('Could not copy', 'error'); }
+}
+
 export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms = 300): (...args: A) => void {
     let t: ReturnType<typeof setTimeout> | undefined;
     return (...args: A) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
@@ -385,4 +420,20 @@ export async function download(path: string, fallbackName: string): Promise<void
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/**
+ * Placeholder shapes shown while data loads (no "Loading…" text):
+ * rows (list/table rows), cards (a grid), form (label + input pairs), page (a title and rows).
+ */
+export function skeleton(kind: 'rows' | 'cards' | 'form' | 'page' = 'rows', count = 5): string {
+    const n = Array.from({ length: count });
+    const row = '<div class="sk-row"><span class="sk sk-thumb"></span><div class="grow"><span class="sk sk-line w60"></span>'
+        + '<span class="sk sk-line w40"></span></div><span class="sk sk-pill"></span></div>';
+    switch (kind) {
+        case 'cards': return `<div class="sk-grid" aria-busy="true" aria-label="Loading">${n.map(() => '<span class="sk sk-card"></span>').join('')}</div>`;
+        case 'form': return `<div aria-busy="true" aria-label="Loading">${n.map(() => '<span class="sk sk-label"></span><span class="sk sk-input"></span>').join('')}</div>`;
+        case 'page': return `<div aria-busy="true" aria-label="Loading"><span class="sk sk-title"></span><div class="panel">${n.map(() => row).join('')}</div></div>`;
+        default: return `<div aria-busy="true" aria-label="Loading">${n.map(() => row).join('')}</div>`;
+    }
 }

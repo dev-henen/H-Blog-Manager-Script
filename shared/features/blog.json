@@ -1,0 +1,18 @@
+{
+    "name": "Blog",
+    "description": "Posts with tags, featured posts, an RSS feed, search and newsletter announcements.",
+    "icon": "pen",
+    "kind": "posts",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nIntroduce yourself and what you write about. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ]
+}

@@ -87,24 +87,6 @@ final class PostService
             $errors['tags'] = 'Use at most 20 tags.';
         }
 
-        // Site-type fields: validated for the active type, merged over the stored
-        // values so fields from a previously used type are kept.
-        $fields = self::decodeFields($existing['fields'] ?? null);
-        if (array_key_exists('fields', $input) && is_array($input['fields'])) {
-            $siteTypes = $this->app->get(SiteTypes::class);
-            $siteType = $siteTypes->current();
-            [$cleanFields, $fieldErrors] = $siteTypes->validate($input['fields'], $siteType);
-            if ($status === 'draft') {
-                // Drafts may be incomplete.
-                $fieldErrors = array_filter($fieldErrors, fn ($e) => !str_ends_with($e, ' is required.'));
-            }
-            $errors += $fieldErrors;
-            foreach ($siteType['fields'] as $f) {
-                unset($fields[$f['key']]);
-            }
-            $fields = $cleanFields + $fields;
-        }
-
         if ($errors !== []) {
             throw HttpException::badRequest('Please fix the highlighted fields.', $errors);
         }
@@ -134,7 +116,6 @@ final class PostService
             'status' => $status,
             'meta_description' => $meta !== '' ? $meta : null,
             'published_at' => $status === 'draft' ? ($existing['published_at'] ?? null) : $publishedAt,
-            'fields' => $fields !== [] ? json_encode($fields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
             'notify_subscribers' => !empty($input['notify_subscribers']) ? 1 : (int) ($existing['notify_subscribers'] ?? 0),
         ];
 
@@ -260,16 +241,6 @@ final class PostService
         return in_array($post['status'] ?? '', ['published', 'scheduled'], true)
             && !empty($post['published_at'])
             && strtotime($post['published_at'] . ' UTC') <= time();
-    }
-
-    /** Decode the posts.fields JSON column. @return array<string, mixed> */
-    public static function decodeFields(mixed $json): array
-    {
-        if (is_array($json)) {
-            return $json;
-        }
-        $data = is_string($json) && $json !== '' ? json_decode($json, true) : null;
-        return is_array($data) ? $data : [];
     }
 
     private function afterChange(): void

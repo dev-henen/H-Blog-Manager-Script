@@ -1,0 +1,36 @@
+Third-party components bundled with Penrook
+
+Penrook itself is covered by the LICENSE file. It includes the components below, each under its own license. Their
+full license texts ship with them: in engines/php/vendor/<package>/ (release packages) and next to each vendored
+browser file.
+
+PHP libraries (engines/php/vendor, installed by Composer)
+
+  league/commonmark              BSD-3-Clause
+  league/config                  BSD-3-Clause
+  league/uri                     MIT
+  league/uri-interfaces          MIT
+  dflydev/dot-access-data        MIT
+  nette/schema                   BSD-3-Clause (also GPL-2.0-only or GPL-3.0-only, at your choice)
+  nette/utils                    BSD-3-Clause (also GPL-2.0-only or GPL-3.0-only, at your choice)
+  masterminds/html5              MIT
+  phpmailer/phpmailer            LGPL-2.1-only
+  predis/predis                  MIT
+  psr/event-dispatcher           MIT
+  psr/http-factory               MIT
+  psr/http-message               MIT
+  symfony/html-sanitizer         MIT
+  symfony/deprecation-contracts  MIT
+  symfony/polyfill-ctype         MIT
+  symfony/polyfill-mbstring      MIT
+  symfony/polyfill-php80         MIT
+  twig/twig                      BSD-3-Clause
+
+Browser libraries (vendored)
+
+  Twig.js 3.0.0      BSD-2-Clause   shared/client/vendor/twig.min.js           (license: twig.LICENSE.txt)
+  Chart.js 4.6.2     MIT            shared/dashboard/vendor/chartjs/           (license: LICENSE.md)
+  hls.js 1.7.4       Apache-2.0     themes/default/js/vendor/hls.light.min.js  (license: hls.LICENSE.txt)
+
+The exact versions of the PHP libraries are recorded in engines/php/composer.lock. To list them with their licenses:
+composer licenses --no-dev (run in engines/php).

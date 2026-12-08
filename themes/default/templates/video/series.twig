@@ -1,0 +1,18 @@
+{#
+  Video feature: one series (/series/{slug}) and its videos. Context: collection, feature, item, children.videos.
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    <article class="pf">
+        <header class="pf-header">
+            <p class="pf-eyebrow"><a href="{{ collection.route }}">{{ collection.labels.items }}</a></p>
+            <h1>{{ item.title }}</h1>
+            <p class="pf-meta">{{ children.videos|default([])|length }} video{{ children.videos|default([])|length == 1 ? '' : 's' }}</p>
+        </header>
+        {% if item.content %}<div class="prose pf-prose pf-section">{{ item.content|raw }}</div>{% endif %}
+        <div class="pf-grid">
+            {% for item in children.videos|default([])|reverse %}{% include 'partials/video-card.twig' %}{% endfor %}
+        </div>
+    </article>
+{% endblock %}

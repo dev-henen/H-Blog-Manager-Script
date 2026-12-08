@@ -2,6 +2,10 @@
 {% block body_class %}page{% endblock %}
 
 {% block content %}
+    {% if page.design %}
+    {# Made with the page designer: shown as designed (no title, no text styles). #}
+    {{ page.content|raw }}
+    {% else %}
     <article class="article">
         <header class="article-header">
             <h1>{{ page.title }}</h1>
@@ -10,6 +14,7 @@
             {{ page.content|raw }}
         </div>
     </article>
+    {% endif %}
 {% endblock %}
 
 {% block scripts %}

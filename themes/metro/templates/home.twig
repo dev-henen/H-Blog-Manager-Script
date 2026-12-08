@@ -1,3 +1,4 @@
+{% import 'partials/icons.twig' as icons %}
 {% include 'header.twig' %}
 
 
@@ -80,7 +81,7 @@
     <br/>
     
     <div class="load-more-section" style="text-align: center;">
-        <a href="/view-more-posts" class="button"> Load more <i class="fa fa-search"></i> </a>
+        <a href="/view-more-posts" class="button"> Load more {{ icons.icon('search') }} </a>
     </div>
 
 </main>

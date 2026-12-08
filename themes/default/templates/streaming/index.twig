@@ -1,0 +1,43 @@
+{#
+  Live streaming feature: streams (/live). Context: collection, feature, items (live and upcoming, soonest first), past_items, pagination.
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    <div class="pf">
+        <header class="pf-header">
+            <h1>{{ collection.labels.items }}</h1>
+            {% if collection.description %}<p class="pf-muted">{{ collection.description }}</p>{% endif %}
+        </header>
+        {% if items is empty %}<p class="pf-empty">No streams yet.</p>{% endif %}
+        <div class="pf-grid">
+            {% for item in items %}
+                <a class="pf-card" href="{{ item.url }}">
+                    <span class="pf-thumb">
+                        <img class="pf-card-media" src="{{ item.image }}" alt="" loading="lazy" decoding="async">
+                        <span class="pf-thumb-badge">{% include 'partials/stream-status.twig' %}</span>
+                    </span>
+                    <span class="pf-card-body">
+                        <span class="pf-card-title">{{ item.title }}</span>
+                        {% if item.fields.starts_at is defined %}<span class="pf-muted">{{ item.fields.starts_at|date('D, M j · g:i a') }}</span>{% endif %}
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+        {% include 'partials/pagination.twig' %}
+        {% if past_items|default([]) is not empty %}
+            <h2 class="pf-subhead pf-section">Past streams</h2>
+            <div class="pf-grid">
+                {% for item in past_items %}
+                    <a class="pf-card" href="{{ item.url }}">
+                        <img class="pf-card-media" src="{{ item.image }}" alt="" loading="lazy" decoding="async">
+                        <span class="pf-card-body">
+                            <span class="pf-card-title">{{ item.title }}</span>
+                            {% if item.fields.starts_at is defined %}<span class="pf-muted">{{ item.fields.starts_at|date('M j, Y') }}{% if item.fields.recording_url is defined %} · Replay available{% endif %}</span>{% endif %}
+                        </span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

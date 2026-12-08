@@ -35,18 +35,43 @@ final class AssetController
     {
     }
 
+    /**
+     * Dashboard files. The shell links them under /dashboard/assets/b<build>/…, where the build id
+     * changes whenever any file changes (see buildId()); modules import each other with relative
+     * paths, so they all inherit it. Those URLs are cached for good; plain URLs are revalidated.
+     */
     public function dashboard(Request $request): Response
     {
-        return $this->serve($request, 'shared/dashboard', null);
+        $path = $request->param('path');
+        $versioned = (bool) preg_match('#^b[0-9a-f]{6,40}/#', $path);
+        if ($versioned) {
+            $request->params['path'] = (string) preg_replace('#^b[0-9a-f]{6,40}/#', '', $path);
+        }
+        return $this->serve($request, 'shared/dashboard', null, $versioned);
+    }
+
+    /** Changes whenever a dashboard file changes (built JS, CSS, vendor files). */
+    public static function buildId(string $dir): string
+    {
+        $parts = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $f) {
+            $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($dir) + 1));
+            if ($f->isFile() && !str_starts_with($rel, 'src/')) {
+                $parts[] = $rel . ':' . $f->getMTime() . ':' . $f->getSize();
+            }
+        }
+        sort($parts);
+        return substr(md5(implode('|', $parts)), 0, 12);
     }
 
     public function client(Request $request): Response
     {
-        return $this->serve($request, 'shared/client', ['js/', 'vendor/']);
+        return $this->serve($request, 'shared/client', ['js/', 'vendor/'], isset($request->query['v']));
     }
 
     /** @param list<string>|null $only allowed folder prefixes (null = any built file) */
-    private function serve(Request $request, string $folder, ?array $only): Response
+    private function serve(Request $request, string $folder, ?array $only, bool $versioned): Response
     {
         $base = realpath($this->app->path($folder));
         $file = realpath($this->app->path($folder . '/' . $request->param('path')));
@@ -60,12 +85,14 @@ final class AssetController
             throw HttpException::notFound();
         }
         $etag = '"' . dechex((int) filemtime($file)) . '-' . dechex((int) filesize($file)) . '"';
-        $maxAge = isset($request->query['v']) ? 31536000 : 300;
+        // Versioned URLs never change; others are checked with the server every time (cheap 304s),
+        // so a browser never mixes files from two builds.
+        $cache = $versioned ? 'public, max-age=31536000, immutable' : 'no-cache';
         if (trim((string) $request->header('If-None-Match')) === $etag) {
-            return (new Response('', 304))->header('ETag', $etag)->header('Cache-Control', "public, max-age=$maxAge");
+            return (new Response('', 304))->header('ETag', $etag)->header('Cache-Control', $cache);
         }
-        return Response::file($file, self::TYPES[$ext], $maxAge)
+        return Response::file($file, self::TYPES[$ext], $versioned ? 31536000 : 0)
             ->header('ETag', $etag)
-            ->header('Cache-Control', "public, max-age=$maxAge" . ($maxAge > 300 ? ', immutable' : ''));
+            ->header('Cache-Control', $cache);
     }
 }

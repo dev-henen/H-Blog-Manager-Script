@@ -10,7 +10,8 @@ namespace App\Services\Media;
  * Config: zone (storage zone name), key (the zone's password, from
  * Storage → FTP & API Access), region ("" = Falkenstein, or ny, la, sg,
  * syd, uk, se, br, jh), public_url (the connected pull zone, e.g.
- * https://my-site.b-cdn.net), prefix (optional folder).
+ * https://my-site.b-cdn.net), prefix (optional folder), endpoint (optional,
+ * replaces https://<region>.storage.bunnycdn.com; for tests and proxies, not in the dashboard).
  */
 final class BunnyStorage implements Storage
 {
@@ -60,7 +61,8 @@ final class BunnyStorage implements Storage
         }
         $region = strtolower(trim((string) ($this->c['region'] ?? '')));
         $host = $region === '' || $region === 'de' ? 'storage.bunnycdn.com' : "$region.storage.bunnycdn.com";
-        $url = "https://$host/" . rawurlencode((string) $this->c['zone']) . '/' . $this->encoded($path);
+        $endpoint = rtrim((string) ($this->c['endpoint'] ?? '') ?: "https://$host", '/');
+        $url = $endpoint . '/' . rawurlencode((string) $this->c['zone']) . '/' . $this->encoded($path);
         $ch = curl_init($url);
         $opts = [
             CURLOPT_CUSTOMREQUEST => $method,

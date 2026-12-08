@@ -22,6 +22,8 @@ final class ThemeManager
     public function all(): array
     {
         $active = $this->app->view()->activeTheme();
+        $features = $this->app->get(\App\Services\Features\FeatureManager::class);
+        $enabled = $features->enabled();
         $themes = [];
         foreach (glob($this->app->path('themes/*'), GLOB_ONLYDIR) ?: [] as $dir) {
             if (!is_dir($dir . '/templates')) {
@@ -39,12 +41,95 @@ final class ThemeManager
                 'screenshot' => !empty($meta['screenshot']) ? "/themes/$slug/" . ltrim((string) $meta['screenshot'], '/') : null,
                 'active' => $slug === $active,
                 'protected' => $slug === 'default' || !empty($meta['bundled']),
-                'site_types' => array_values((array) ($meta['site_types'] ?? [])),
+                'features' => array_values(array_map('strval', (array) ($meta['features'] ?? []))),
                 'legacy' => (bool) ($meta['converted_from_legacy'] ?? false) && empty($meta['bundled']),
+                // Enabled features this theme has no pages for (they use the Default theme's pages).
+                'missing_features' => $slug === 'default' ? [] : array_values(array_map(
+                    fn ($f) => $f['name'],
+                    array_filter($enabled, fn ($f) => !$this->supports($dir, $meta, $f['id']))
+                )),
             ];
         }
         usort($themes, fn ($a, $b) => [$b['active'], $a['name']] <=> [$a['active'], $b['name']]);
         return $themes;
+    }
+
+    /**
+     * Copy the current shared/theme-runtime into every installed theme's runtime/
+     * folder and remove files Penrook no longer ships there. Run after an update or
+     * rollback (and by `migrate`), so uploaded themes never keep a stale runtime.
+     *
+     * @return list<string> slugs of the themes that changed
+     */
+    public function refreshRuntimes(): array
+    {
+        $src = LegacyThemeConverter::runtimeDir();
+        if (!is_dir($src)) {
+            return [];
+        }
+        $shipped = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($src, \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $file) {
+            if (!$file->isFile()) {
+                continue;
+            }
+            $rel = str_replace('\\', '/', substr($file->getPathname(), strlen($src) + 1));
+            // TypeScript sources and their config are for developers, not themes.
+            if (str_starts_with($rel, 'src/') || $rel === 'tsconfig.json') {
+                continue;
+            }
+            $shipped[$rel] = $file->getPathname();
+        }
+
+        $changed = [];
+        foreach (glob($this->app->path('themes/*'), GLOB_ONLYDIR) ?: [] as $dir) {
+            if (!is_dir($dir . '/templates')) {
+                continue;
+            }
+            $runtime = $dir . '/runtime';
+            $touched = false;
+            foreach ($shipped as $rel => $from) {
+                $to = $runtime . '/' . $rel;
+                if (is_file($to) && hash_file('sha256', $to) === hash_file('sha256', $from)) {
+                    continue;
+                }
+                @mkdir(dirname($to), 0775, true);
+                if (@copy($from, $to)) {
+                    $touched = true;
+                }
+            }
+            if (is_dir($runtime)) {
+                $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($runtime, \FilesystemIterator::SKIP_DOTS));
+                foreach ($it as $file) {
+                    $rel = str_replace('\\', '/', substr($file->getPathname(), strlen($runtime) + 1));
+                    if ($file->isFile() && !isset($shipped[$rel]) && @unlink($file->getPathname())) {
+                        $touched = true;
+                    }
+                }
+            }
+            if ($touched) {
+                $changed[] = basename($dir);
+            }
+        }
+        return $changed;
+    }
+
+    /**
+     * A theme supports a feature when theme.json lists it in "features", or when it
+     * has every template the feature's pages use.
+     */
+    private function supports(string $dir, array $meta, string $featureId): bool
+    {
+        if (in_array($featureId, array_map('strval', (array) ($meta['features'] ?? [])), true)) {
+            return true;
+        }
+        $templates = $this->app->get(\App\Services\Features\FeatureManager::class)->templatesOf($featureId);
+        foreach ($templates as $name) {
+            if (!is_file($dir . '/templates/' . $name)) {
+                return false;
+            }
+        }
+        return $templates !== [];
     }
 
     public function activate(string $slug): void
@@ -155,7 +240,7 @@ final class ThemeManager
             file_put_contents($metaFile, json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
         }
         // Every theme gets the current shared runtime (cookie notice, media player,
-        // infinite scroll, Font Awesome) in runtime/, so themes never ship it.
+        // infinite scroll) in runtime/, so themes never ship it.
         LegacyThemeConverter::copyRuntime($root);
 
         $slug = $this->uniqueSlug(Str::slug($baseName, 40) ?: 'theme');

@@ -1,0 +1,49 @@
+{
+    "name": "Newsletter archive",
+    "description": "Publish every issue of your newsletter on the web and grow subscribers.",
+    "icon": "mail",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nWhat the newsletter covers and how often it goes out. Edit this page in **Dashboard → Pages**."
+        }
+    ],
+    "collections": [
+        {
+            "id": "issues",
+            "labels": {
+                "item": "Issue",
+                "items": "Issues"
+            },
+            "route": "/issues",
+            "nav": "Newsletter",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "issue",
+                    "label": "Issue number",
+                    "type": "number"
+                },
+                {
+                    "key": "sent_on",
+                    "label": "Sent on",
+                    "type": "date"
+                }
+            ],
+            "display": {
+                "card": [
+                    "issue",
+                    "sent_on"
+                ],
+                "facts": [
+                    "issue",
+                    "sent_on"
+                ]
+            }
+        }
+    ]
+}

@@ -1,6 +1,6 @@
 /*
  * Dashboard icon set: 24×24 outline SVG icons drawn for Penrook (no emoji, no icon fonts).
- * Use icon('name') in templates; site types reference these names in their "icon" field.
+ * Use icon('name') in templates; features reference these names in their "icon" field.
  */
 const ICONS = {
     // Navigation
@@ -60,6 +60,44 @@ const ICONS = {
     camera: '<path d="M4 8.5a1.5 1.5 0 0 1 1.5-1.5h2.5l1.5-2.5h5l1.5 2.5h2.5A1.5 1.5 0 0 1 20 8.5v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><circle cx="12" cy="13" r="3.5"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
     layers: '<path d="m12 3.5 9 4.5-9 4.5L3 8z"/><path d="m3 12 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',
+    grip: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    // Page designer
+    design: '<path d="m12 3 7 4-1.5 9.5L12 21l-5.5-4.5L5 7z"/><circle cx="12" cy="11" r="2"/><path d="M12 3v6"/>',
+    frame: '<path d="M7 3v18M17 3v18M3 7h18M3 17h18"/>',
+    type: '<path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/>',
+    button: '<rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 12h8"/>',
+    spacer: '<path d="M4 4h16M4 20h16M12 8v8M9.5 10.5 12 8l2.5 2.5M9.5 13.5 12 16l2.5-2.5"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    'eye-off': '<path d="M3 3l18 18M10.6 6a9.6 9.6 0 0 1 1.4-.1C18 5.9 21.5 12 21.5 12a17 17 0 0 1-2.8 3.5M6.6 7.1C4 8.9 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1.1M9.9 9.9a2.8 2.8 0 0 0 4 4"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.7-1.5"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    desktop: '<rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8.5 20.5h7M12 16.5v4"/>',
+    tablet: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    'zoom-in': '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/>',
+    'zoom-out': '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+    section: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
+    layout: '<rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 8.5h18M9.5 8.5v12"/>',
+    'layout-col': '<rect x="5" y="3.5" width="14" height="5" rx="1"/><rect x="5" y="10" width="14" height="4" rx="1"/><rect x="5" y="15.5" width="14" height="5" rx="1"/>',
+    'layout-row': '<rect x="3.5" y="5" width="5" height="14" rx="1"/><rect x="10" y="5" width="4" height="14" rx="1"/><rect x="15.5" y="5" width="5" height="14" rx="1"/>',
+    'layout-grid': '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+    'layout-free': '<rect x="3.5" y="3.5" width="9" height="7" rx="1"/><rect x="10" y="12" width="10.5" height="8" rx="1"/>',
+    'arrow-up': '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    'arrow-down': '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    // Workspace (tabs, windows, side panel, menus)
+    more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
+    window: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18"/>',
+    tab: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18M9.5 4.5v5"/>',
+    'panel-right': '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M14.5 4.5v15"/>',
+    sidebar: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M9 4.5v15"/>',
+    minimize: '<path d="M6 18h12"/>',
+    restore: '<rect x="4" y="8" width="12" height="12" rx="1.5"/><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4H18.5A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H16"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+    command: '<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/>',
     utensils: '<path d="M6.5 3v7a2 2 0 0 0 4 0V3M8.5 10v11M17 21V3c-2 1-3 3.5-3 6.5V13h3"/>',
     coffee: '<path d="M4.5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM16.5 10.5h1.5a2.5 2.5 0 0 1 0 5h-1.8M8 3.5v2.5M11 3.5v2.5M14 3.5v2.5"/>',
     plane: '<path d="M10.5 13.5 3.5 11l1.5-1.5 7 1 4.5-5.5a1.8 1.8 0 0 1 2.5 2.5L13.5 12l1 7L13 20.5l-2.5-7z"/>',

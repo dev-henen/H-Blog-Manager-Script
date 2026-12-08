@@ -1,0 +1,93 @@
+{
+    "name": "Real estate",
+    "description": "Property listings with prices, rooms, size, status and photo galleries.",
+    "icon": "home",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nYour agency and the areas you cover. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "listings",
+            "labels": {
+                "item": "Listing",
+                "items": "Listings"
+            },
+            "route": "/listings",
+            "nav": "Listings",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "price",
+                    "label": "Price",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "key": "listing_status",
+                    "label": "Status",
+                    "type": "select",
+                    "options": [
+                        "For sale",
+                        "For rent",
+                        "Under offer",
+                        "Sold"
+                    ]
+                },
+                {
+                    "key": "bedrooms",
+                    "label": "Bedrooms",
+                    "type": "number"
+                },
+                {
+                    "key": "bathrooms",
+                    "label": "Bathrooms",
+                    "type": "number"
+                },
+                {
+                    "key": "area",
+                    "label": "Floor area",
+                    "type": "text",
+                    "help": "For example 120 m²."
+                },
+                {
+                    "key": "address",
+                    "label": "Address",
+                    "type": "textarea"
+                },
+                {
+                    "key": "gallery",
+                    "label": "Photos",
+                    "type": "gallery"
+                }
+            ],
+            "display": {
+                "card": [
+                    "price",
+                    "bedrooms",
+                    "bathrooms",
+                    "area"
+                ],
+                "facts": [
+                    "price",
+                    "listing_status",
+                    "bedrooms",
+                    "bathrooms",
+                    "area",
+                    "address"
+                ]
+            }
+        }
+    ]
+}

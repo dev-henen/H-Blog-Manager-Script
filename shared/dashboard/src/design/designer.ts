@@ -1,0 +1,643 @@
+/*
+ * Page designer: the editor for a page, a reusable section or a page layout.
+ *
+ *   toolbar      insert layers, undo/redo, screen size (desktop/tablet/phone), zoom
+ *   left         Layers (tree) | Insert (elements, built-in sections, saved sections)
+ *   centre       the canvas (canvas.ts)
+ *   right        properties of the selection (inspector.ts), or the page's settings when nothing is selected
+ *
+ * Both side panels are resizable. Keyboard: Delete, Ctrl+Z / Ctrl+Shift+Z, Ctrl+C / X / V / D, Ctrl+G wrap,
+ * Ctrl+Shift+G unwrap, Ctrl+S save, arrows nudge (free frames) or reorder, Enter edits text or goes into a
+ * frame, Esc selects the parent, F T H I B insert a frame, text, heading, image or button.
+ */
+import { api, esc, toast, showError, confirmDialog, modal, can, boot, emit, uid } from '../ui.js';
+import type { ViewHost, Cleanup } from '../ui.js';
+import { icon } from '../icons.js';
+import { splitter } from '../resize.js';
+import { contextMenu, showMenu } from '../contextmenu.js';
+import type { MenuItem } from '../contextmenu.js';
+import { pickMedia } from '../views/media.js';
+import type { Design, DNode, Breakpoint } from './render.js';
+import { renderDesign } from './render.js';
+import {
+    Store, find, parentOf, removeNode, insertNode, cloneNode, makeNode, newId, mergedStyle, effLayout, setStyle,
+    emptyDesign, label,
+} from './model.js';
+import type { InsertKind } from './model.js';
+import { Canvas, WIDTHS } from './canvas.js';
+import { Inspector } from './inspector.js';
+import { Layers } from './layers.js';
+import { SECTIONS, LAYOUTS } from './presets.js';
+import { htmlToDesign } from './convert.js';
+
+export type DocKind = 'page' | 'section' | 'layout';
+
+interface PageDoc { id?: number; title: string; slug: string; status: string; show_in_menu: boolean; meta_description: string; layout: 'theme' | 'canvas'; is_system?: boolean }
+interface LibDoc { id?: number; name: string; description: string; layout: 'theme' | 'canvas' }
+interface LibItem { id: number; kind: 'section' | 'layout'; name: string; description: string; design: Design; updated_at: string }
+
+const ELEMENTS: [InsertKind, string, string, string][] = [
+    ['frame', 'Frame', 'frame', 'F'], ['text', 'Text', 'type', 'T'], ['heading', 'Heading', 'type', 'H'], ['image', 'Image', 'image', 'I'],
+    ['button', 'Button', 'button', 'B'], ['video', 'Video', 'video', ''], ['divider', 'Divider', 'divider', ''], ['spacer', 'Spacer', 'spacer', ''],
+];
+
+const CLIP_KEY = 'penrook-design-clipboard';
+
+export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocKind, idParam: string, query: URLSearchParams): Promise<Cleanup | void> {
+    const canHtml = can('unfiltered_html');
+    let page: PageDoc = { title: '', slug: '', status: 'published', show_in_menu: true, meta_description: '', layout: 'theme' };
+    let lib: LibDoc = { name: '', description: '', layout: 'theme' };
+    let design: Design = emptyDesign();
+    const isNew = idParam === 'new';
+    let docId: number | undefined = isNew ? undefined : Number(idParam);
+    host.setHeader(isNew ? `New ${kind}` : 'Design');
+
+    // ---- load ----
+    try {
+        if (kind === 'page' && !isNew) {
+            const p = (await api<{ page: PageDoc & { design: Design | null; content: string; show_in_menu: number | boolean; is_system: number | boolean } }>(`/pages/${docId}`)).page;
+            page = { id: p.id, title: p.title, slug: p.slug, status: p.status, show_in_menu: !!Number(p.show_in_menu), meta_description: p.meta_description || '', layout: p.layout === 'canvas' ? 'canvas' : 'theme', is_system: !!Number(p.is_system) };
+            design = p.design ?? htmlToDesign(p.content || '', p.title, canHtml);
+            if (!p.design) toast('This page was written as text. It has been turned into layers; save to keep the design.', 'info', 7000);
+        } else if (kind !== 'page' && !isNew) {
+            const it = (await api<{ item: LibItem }>(`/design/library/${docId}`)).item;
+            lib = { id: it.id, name: it.name, description: it.description, layout: it.design.layout === 'canvas' ? 'canvas' : 'theme' };
+            design = it.design;
+        } else {
+            const from = query.get('from') || '';
+            const preset = LAYOUTS.find((l) => 'preset:' + l.id === from);
+            if (preset) { design = preset.build(); page.layout = preset.layout; lib.layout = preset.layout; }
+            else if (/^\d+$/.test(from)) {
+                const it = (await api<{ item: LibItem }>(`/design/library/${from}`)).item;
+                design = JSON.parse(JSON.stringify(it.design));
+                const fresh = (n: DNode): void => { if (n.id !== 'root') n.id = newId(); n.children?.forEach(fresh); };
+                fresh(design.root);
+                page.layout = lib.layout = it.design.layout === 'canvas' ? 'canvas' : 'theme';
+            }
+            const sec = SECTIONS.find((s) => 'preset:' + s.id === from);
+            if (kind === 'section') {
+                design = { version: 1, root: { id: 'root', type: 'frame', style: { padding: [0, 0, 0, 0] }, children: [sec ? sec.build() : makeNode('frame')] } };
+                if (sec) lib.name = sec.name;
+            }
+            if (kind === 'page') page.title = query.get('title') || '';
+        }
+    } catch (err) { showError(err); root.innerHTML = '<div class="empty">Could not open this design.</div>'; return; }
+    delete design.layout;
+
+    const store = new Store(design);
+    const docName = (): string => kind === 'page' ? (page.title || 'Untitled page') : (lib.name || `Untitled ${kind}`);
+    const docLayout = (): 'theme' | 'canvas' => kind === 'page' ? page.layout : lib.layout;
+    let metaDirty = false;
+    const dirty = (): boolean => store.dirty || metaDirty;
+
+    // ---- layout of the editor ----
+    root.classList.add('dz-host');
+    root.innerHTML = `
+        <div class="dz">
+            <div class="dz-toolbar" role="toolbar" aria-label="Designer">
+                <div class="dz-tools">
+                    ${ELEMENTS.map(([k, l, ic, key]) => `<button type="button" class="dz-tool" data-insert="${k}" title="${l}${key ? ` (${key})` : ''}" aria-label="Insert ${l.toLowerCase()}">${icon(ic, 17)}</button>`).join('')}
+                    ${canHtml ? `<button type="button" class="dz-tool" data-insert="html" title="HTML code" aria-label="Insert HTML code">${icon('code', 17)}</button>` : ''}
+                    <span class="dz-sep"></span>
+                    <button type="button" class="dz-tool" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${icon('undo', 17)}</button>
+                    <button type="button" class="dz-tool" data-cmd="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">${icon('redo', 17)}</button>
+                </div>
+                <div class="dz-bps" role="group" aria-label="Screen size">
+                    ${(['desktop', 'tablet', 'phone'] as Breakpoint[]).map((bp) => `<button type="button" data-bp="${bp}" class="${bp === 'desktop' ? 'on' : ''}" title="${bp[0].toUpperCase() + bp.slice(1)} (${WIDTHS[bp]}px)">${icon(bp, 17)}<span>${WIDTHS[bp]}</span></button>`).join('')}
+                </div>
+                <div class="dz-zoom">
+                    <button type="button" class="dz-tool" data-cmd="zoom-out" title="Zoom out (Ctrl+-)" aria-label="Zoom out">${icon('zoom-out', 17)}</button>
+                    <button type="button" class="dz-zoomval" data-cmd="fit" title="Fit to the window (Ctrl+0)">100%</button>
+                    <button type="button" class="dz-tool" data-cmd="zoom-in" title="Zoom in (Ctrl+=)" aria-label="Zoom in">${icon('zoom-in', 17)}</button>
+                </div>
+            </div>
+            <div class="dz-body">
+                <aside class="dz-left">
+                    <div class="dz-tabs" role="tablist"><button type="button" class="on" data-tab="layers">${icon('layers', 15)} Layers</button><button type="button" data-tab="insert">${icon('plus', 15)} Insert</button></div>
+                    <div class="dz-pane" data-pane="layers"></div>
+                    <div class="dz-pane dz-insert" data-pane="insert" hidden></div>
+                </aside>
+                <div class="dz-split" data-split="left" aria-label="Resize layers panel"></div>
+                <div class="dz-center"></div>
+                <div class="dz-split" data-split="right" aria-label="Resize properties panel"></div>
+                <aside class="dz-right"></aside>
+            </div>
+        </div>`;
+    const dz = root.querySelector('.dz') as HTMLElement;
+    const left = root.querySelector('.dz-left') as HTMLElement;
+
+    // ---- parts ----
+    const canvas = new Canvas(store, {
+        contextMenu: (x, y) => showMenu(x, y, menuFor()),
+        key: (e) => onKey(e),
+        insertDrop: (payload, parentId, index, at) => insertPayload(payload, { parentId, index, at }),
+        imageDblClick: (id) => void pickImageFor(id),
+        layout: docLayout,
+    });
+    (root.querySelector('.dz-center') as HTMLElement).appendChild(canvas.el);
+    const layers = new Layers(store, (id) => canvas.reveal(id));
+    (root.querySelector('[data-pane="layers"]') as HTMLElement).appendChild(layers.el);
+    const inspector = new Inspector(store, {
+        canHtml,
+        pickImage: async () => (await pickMedia({ type: 'image' }))?.url ?? null,
+        docPanel: (el) => docPanel(el),
+        action: (name) => command(name),
+    });
+    inspector.measure = (id) => {
+        const el = (canvas.el.querySelector('iframe') as HTMLIFrameElement).contentDocument?.querySelector<HTMLElement>(`[data-pd="${id}"]`);
+        const r = el?.getBoundingClientRect();
+        return { w: r?.width ?? 0, h: r?.height ?? 0 };
+    };
+    (root.querySelector('.dz-right') as HTMLElement).appendChild(inspector.el);
+    const offSplits = [
+        splitter(root.querySelector('[data-split="left"]') as HTMLElement, { target: dz, cssVar: '--dz-left', min: 180, max: 480, initial: 250, key: 'penrook-dz-left' }),
+        splitter(root.querySelector('[data-split="right"]') as HTMLElement, { target: dz, cssVar: '--dz-right', min: 240, max: 560, initial: 300, key: 'penrook-dz-right', invert: true }),
+    ];
+
+    // ---- header ----
+    const header = (): void => {
+        host.setHeader(`${kind === 'page' ? 'Page' : kind === 'section' ? 'Section' : 'Layout'}: ${docName()}${dirty() ? ' •' : ''}`,
+            `<button type="button" class="btn ghost" data-dz-preview>${icon('external', 16)} Preview</button>`
+            + `<button type="button" class="btn" data-dz-save>${icon('check', 16)} Save</button>`);
+        host.actions.querySelector('[data-dz-save]')?.addEventListener('click', () => void save());
+        host.actions.querySelector('[data-dz-preview]')?.addEventListener('click', () => void preview());
+    };
+    header();
+    host.setLeaveGuard((silent) => !dirty() || (silent ? false : confirm('You have unsaved design changes. Leave anyway?')));
+
+    // ---- reacting to changes ----
+    let wasDirty = false;
+    const offStore = store.on((what) => {
+        if (what === 'design') { canvas.render(); layers.render(); inspector.sync(); }
+        if (what === 'selection') { canvas.drawOverlay(); layers.render(); inspector.render(); }
+        if (what === 'bp') {
+            canvas.setWidth(WIDTHS[store.bp]);
+            canvas.render();
+            layers.render();
+            inspector.render();
+            root.querySelectorAll<HTMLElement>('[data-bp]').forEach((b) => b.classList.toggle('on', b.dataset.bp === store.bp));
+        }
+        if (what === 'history') syncHistory();
+        if (dirty() !== wasDirty) { wasDirty = dirty(); header(); }
+    });
+    const syncHistory = (): void => {
+        (root.querySelector('[data-cmd="undo"]') as HTMLButtonElement).disabled = !store.canUndo;
+        (root.querySelector('[data-cmd="redo"]') as HTMLButtonElement).disabled = !store.canRedo;
+    };
+    canvas.el.addEventListener('zoom', () => { (root.querySelector('.dz-zoomval') as HTMLElement).textContent = Math.round(canvas.zoom * 100) + '%'; });
+    await canvas.whenReady();
+    canvas.setWidth(WIDTHS.desktop);
+    canvas.render();
+    layers.render();
+    inspector.render();
+    syncHistory();
+
+    // ---- toolbar ----
+    root.querySelector('.dz-toolbar')?.addEventListener('click', (e) => {
+        const t = e.target as Element;
+        const ins = t.closest<HTMLElement>('[data-insert]');
+        if (ins) { insertKind(ins.dataset.insert as InsertKind); return; }
+        const bp = t.closest<HTMLElement>('[data-bp]');
+        if (bp) { store.setBp(bp.dataset.bp as Breakpoint); return; }
+        const cmd = t.closest<HTMLElement>('[data-cmd]');
+        if (cmd) command(cmd.dataset.cmd as string);
+    });
+    left.querySelector('.dz-tabs')?.addEventListener('click', (e) => {
+        const b = (e.target as Element).closest<HTMLElement>('[data-tab]');
+        if (!b) return;
+        left.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+        left.querySelectorAll<HTMLElement>('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+        if (b.dataset.tab === 'insert') void drawInsert();
+    });
+
+    // ---- Insert panel ----
+    let saved: LibItem[] | null = null;
+    async function drawInsert(): Promise<void> {
+        const pane = root.querySelector('[data-pane="insert"]') as HTMLElement;
+        if (saved === null) { try { saved = (await api<{ items: LibItem[] }>('/design/library', { query: { kind: 'section' } })).items; } catch { saved = []; } }
+        pane.innerHTML = `<h4>Elements</h4><div class="dz-elements">
+            ${[...ELEMENTS, ...(canHtml ? [['html', 'HTML code', 'code', ''] as [InsertKind, string, string, string]] : [])].map(([k, l, ic]) => `<button type="button" class="dz-el" draggable="true" data-drag="el:${k}" data-insert="${k}">${icon(ic, 18)}<span>${l}</span></button>`).join('')}
+            </div>
+            <h4>Sections</h4><div class="dz-sections">${SECTIONS.map((s) => `<button type="button" class="dz-secitem" draggable="true" data-drag="preset:${s.id}" data-add="preset:${s.id}"><strong>${esc(s.name)}</strong><small>${esc(s.description)}</small></button>`).join('')}</div>
+            <h4>Saved sections</h4><div class="dz-sections">${(saved || []).map((s) => `<button type="button" class="dz-secitem" draggable="true" data-drag="lib:${s.id}" data-add="lib:${s.id}"><strong>${esc(s.name)}</strong>${s.description ? `<small>${esc(s.description)}</small>` : ''}</button>`).join('') || '<p class="muted small">Select a frame and choose "Save as section" to reuse it on other pages.</p>'}</div>`;
+    }
+    const insertPane = root.querySelector('[data-pane="insert"]') as HTMLElement;
+    insertPane.addEventListener('click', (e) => {
+        const t = e.target as Element;
+        const el = t.closest<HTMLElement>('[data-insert]');
+        if (el) { insertKind(el.dataset.insert as InsertKind); return; }
+        const add = t.closest<HTMLElement>('[data-add]');
+        if (add) insertPayload(add.dataset.add as string, null);
+    });
+    insertPane.addEventListener('dragstart', (e) => {
+        const d = (e.target as Element).closest<HTMLElement>('[data-drag]');
+        if (!d || !e.dataTransfer) return;
+        e.dataTransfer.setData('application/x-penrook-insert', d.dataset.drag as string);
+        e.dataTransfer.effectAllowed = 'copy';
+    });
+
+    /** Nodes for an Insert payload: "el:text", "preset:hero-center", "lib:12". */
+    function payloadNodes(payload: string): DNode[] {
+        const [type, ref] = payload.split(':');
+        if (type === 'el') return [makeNode(ref as InsertKind)];
+        if (type === 'preset') { const s = SECTIONS.find((x) => x.id === ref); return s ? [s.build()] : []; }
+        if (type === 'lib') {
+            const it = (saved || []).find((x) => String(x.id) === ref);
+            return it ? (it.design.root.children || []).map(cloneNode) : [];
+        }
+        return [];
+    }
+
+    /** Where new layers go: into the selected frame, or after the selected layer. */
+    function insertionPoint(): { parentId: string; index: number; at: { x: number; y: number } | null } {
+        const n = store.first;
+        if (!n) return { parentId: 'root', index: -1, at: null };
+        if (n.type === 'frame' && !n.locked) return { parentId: n.id, index: -1, at: null };
+        const p = parentOf(store.root, n.id) as DNode;
+        return { parentId: p.id, index: (p.children || []).findIndex((c) => c.id === n.id) + 1, at: null };
+    }
+
+    function insertNodes(nodes: DNode[], where: { parentId: string; index: number; at: { x: number; y: number } | null } | null): void {
+        if (!nodes.length) return;
+        const w = where ?? insertionPoint();
+        const bp = store.bp;
+        store.change((d) => {
+            const p = find(d.root, w.parentId) ?? d.root;
+            const free = effLayout(mergedStyle(p, bp), bp) === 'free';
+            nodes.forEach((n, i) => {
+                if (free) setStyle(n, 'desktop', { x: Math.round((w.at?.x ?? 24) + i * 16), y: Math.round((w.at?.y ?? 24) + i * 16) });
+                insertNode(p, n, w.index < 0 ? -1 : w.index + i);
+            });
+            delete p.open;
+        });
+        store.select(nodes.map((n) => n.id));
+        canvas.reveal(nodes[0].id);
+    }
+    function insertKind(k: InsertKind): void { insertNodes([makeNode(k)], null); if (k === 'image') void pickImageFor(store.first?.id ?? ''); }
+    function insertPayload(payload: string, where: { parentId: string; index: number; at: { x: number; y: number } | null } | null): void {
+        insertNodes(payloadNodes(payload), where);
+    }
+
+    async function pickImageFor(id: string): Promise<void> {
+        const n = store.node(id);
+        if (!n || n.type !== 'image') return;
+        const m = await pickMedia({ type: 'image' });
+        if (!m) return;
+        store.change((d) => { const x = find(d.root, id); if (x) { x.src = m.url; if (!x.alt && m.alt) x.alt = m.alt; } });
+        inspector.render();
+    }
+
+    // ---- document settings (nothing selected) ----
+    function docPanel(el: HTMLElement): void {
+        const u = uid('doc');
+        if (kind === 'page') {
+            el.innerHTML = `<div class="dz-sec dz-doc"><h4>${icon('pages', 15)} Page</h4>
+                <div class="dz-field"><label for="${u}t">Title</label><input id="${u}t" data-doc="title" value="${esc(page.title)}" placeholder="Page title"></div>
+                <div class="dz-field"><label for="${u}s">Address</label><div class="prefixed"><span>/p/</span><input id="${u}s" data-doc="slug" value="${esc(page.slug)}" placeholder="from the title" ${page.is_system ? 'readonly' : ''}></div></div>
+                <div class="dz-field"><label for="${u}st">Status</label><select id="${u}st" data-doc="status"><option value="published">Published</option><option value="draft" ${page.status === 'draft' ? 'selected' : ''}>Draft</option></select></div>
+                <label class="check-row"><input type="checkbox" data-doc="show_in_menu" ${page.show_in_menu ? 'checked' : ''}> Show in the site menu</label>
+                <div class="dz-field"><label>Layout</label><div class="dz-seg wide"><button type="button" data-doc-layout="theme" class="${page.layout === 'theme' ? 'on' : ''}">Inside the theme</button><button type="button" data-doc-layout="canvas" class="${page.layout === 'canvas' ? 'on' : ''}">Full canvas</button></div>
+                    <small class="help">${page.layout === 'theme' ? 'The theme\'s header, menu and footer go around your design.' : 'Your design is the whole page: add your own header and footer.'}</small></div>
+                <div class="dz-field"><label for="${u}m">Description for search engines</label><textarea id="${u}m" data-doc="meta_description" rows="3" maxlength="320">${esc(page.meta_description)}</textarea></div>
+                <button type="button" class="btn ghost small" data-select-root>${icon('frame', 15)} Page width and background</button></div>`;
+        } else {
+            el.innerHTML = `<div class="dz-sec dz-doc"><h4>${icon(kind, 15)} ${kind === 'section' ? 'Section' : 'Layout'}</h4>
+                <div class="dz-field"><label for="${u}n">Name</label><input id="${u}n" data-doc="name" value="${esc(lib.name)}" placeholder="Name"></div>
+                <div class="dz-field"><label for="${u}d">Description</label><input id="${u}d" data-doc="description" value="${esc(lib.description)}" placeholder="What it is for"></div>
+                ${kind === 'layout' ? `<div class="dz-field"><label>For pages</label><div class="dz-seg wide"><button type="button" data-doc-layout="theme" class="${lib.layout === 'theme' ? 'on' : ''}">Inside the theme</button><button type="button" data-doc-layout="canvas" class="${lib.layout === 'canvas' ? 'on' : ''}">Full canvas</button></div></div>` : ''}
+                <p class="help">${kind === 'section' ? 'Everything inside the page frame is inserted when this section is used.' : 'New pages can start from this layout.'}</p>
+                <button type="button" class="btn ghost small" data-select-root>${icon('frame', 15)} Frame width and background</button></div>`;
+        }
+        el.querySelector('[data-select-root]')?.addEventListener('click', () => store.select(['root']));
+        el.querySelectorAll<HTMLElement>('[data-doc-layout]').forEach((b) => b.addEventListener('click', () => {
+            if (kind === 'page') page.layout = b.dataset.docLayout as 'theme' | 'canvas'; else lib.layout = b.dataset.docLayout as 'theme' | 'canvas';
+            metaDirty = true; header(); canvas.render(); inspector.render();
+        }));
+        el.querySelectorAll<HTMLInputElement>('[data-doc]').forEach((input) => {
+            const onChange = (): void => {
+                const k = input.dataset.doc as string;
+                const v = input.type === 'checkbox' ? input.checked : input.value;
+                if (kind === 'page') (page as unknown as Record<string, unknown>)[k] = v; else (lib as unknown as Record<string, unknown>)[k] = v;
+                metaDirty = true;
+                header();
+            };
+            input.addEventListener('input', onChange);
+            input.addEventListener('change', onChange);
+        });
+    }
+
+    // ---- commands ----
+    const sel = (): DNode[] => store.selected.filter((n) => n.id !== 'root');
+
+    function command(name: string): void {
+        const bp = store.bp;
+        const ids = sel().map((n) => n.id);
+        switch (name) {
+            case 'undo': store.undo(); inspector.render(); return;
+            case 'redo': store.redo(); inspector.render(); return;
+            case 'zoom-in': canvas.zoomIn(); return;
+            case 'zoom-out': canvas.zoomOut(); return;
+            case 'fit': canvas.fitZoom(); return;
+            case 'delete':
+                if (!ids.length) return;
+                store.change((d) => ids.forEach((id) => removeNode(d.root, id)));
+                return;
+            case 'duplicate': {
+                if (!ids.length) return;
+                const copies: string[] = [];
+                store.change((d) => ids.forEach((id) => {
+                    const n = find(d.root, id); const p = parentOf(d.root, id);
+                    if (!n || !p?.children) return;
+                    const c = cloneNode(n);
+                    if (effLayout(mergedStyle(p, bp), bp) === 'free') setStyle(c, bp, { x: (mergedStyle(n, bp).x ?? 0) + 16, y: (mergedStyle(n, bp).y ?? 0) + 16 });
+                    insertNode(p, c, p.children.findIndex((x) => x.id === id) + 1);
+                    copies.push(c.id);
+                }));
+                store.select(copies);
+                return;
+            }
+            case 'wrap': {
+                if (!ids.length) return;
+                const p0 = parentOf(store.root, ids[0]);
+                if (!p0) return;
+                const same = ids.filter((id) => parentOf(store.root, id)?.id === p0.id);
+                const frameNode = makeNode('frame');
+                frameNode.style = { gap: 16 };
+                store.change((d) => {
+                    const p = find(d.root, p0.id) as DNode;
+                    const kids = p.children || [];
+                    const idx = Math.min(...same.map((id) => kids.findIndex((c) => c.id === id)));
+                    const free = effLayout(mergedStyle(p, bp), bp) === 'free';
+                    const moved = kids.filter((c) => same.includes(c.id));
+                    if (free) {
+                        const xs = moved.map((c) => mergedStyle(c, bp).x ?? 0), ys = moved.map((c) => mergedStyle(c, bp).y ?? 0);
+                        setStyle(frameNode, 'desktop', { x: Math.min(...xs), y: Math.min(...ys), w: 'hug' });
+                    }
+                    p.children = kids.filter((c) => !same.includes(c.id));
+                    moved.forEach((c) => { for (const k of ['style', 'tablet', 'phone'] as const) if (c[k]) { delete c[k]!.x; delete c[k]!.y; } c.style = c.style || {}; });
+                    frameNode.children = moved;
+                    insertNode(p, frameNode, idx);
+                });
+                store.select([frameNode.id]);
+                return;
+            }
+            case 'unwrap': {
+                const n = store.first;
+                if (!n || n.type !== 'frame' || n.id === 'root') return;
+                const id = n.id;
+                const kidIds = (n.children || []).map((c) => c.id);
+                store.change((d) => {
+                    const p = parentOf(d.root, id); const f = find(d.root, id);
+                    if (!p?.children || !f) return;
+                    const i = p.children.findIndex((c) => c.id === id);
+                    p.children.splice(i, 1, ...(f.children || []));
+                });
+                store.select(kidIds);
+                return;
+            }
+            case 'up': case 'down': {
+                const n = sel()[0];
+                if (!n) return;
+                store.change((d) => {
+                    const p = parentOf(d.root, n.id);
+                    if (!p?.children) return;
+                    const i = p.children.findIndex((c) => c.id === n.id);
+                    const j = name === 'up' ? i - 1 : i + 1;
+                    if (j < 0 || j >= p.children.length) return;
+                    [p.children[i], p.children[j]] = [p.children[j], p.children[i]];
+                }, 'move:' + n.id);
+                return;
+            }
+            case 'parent': {
+                const n = store.first;
+                if (!n) return;
+                const p = parentOf(store.root, n.id);
+                store.select(p ? [p.id] : []);
+                return;
+            }
+            case 'child': {
+                const n = store.first;
+                if (n?.type === 'frame' && n.children?.length) store.select([n.children[0].id]);
+                else if (n && (n.type === 'text' || n.type === 'button')) canvas.startEdit(n.id);
+                return;
+            }
+            case 'hide': store.change((d) => ids.forEach((id) => { const x = find(d.root, id); if (x) setStyle(x, bp, { show: false }); })); return;
+            case 'copy': case 'cut': {
+                const nodes = sel();
+                if (!nodes.length) return;
+                const json = JSON.stringify({ penrook: 'design-layers', nodes });
+                try { localStorage.setItem(CLIP_KEY, json); } catch { /* full */ }
+                void navigator.clipboard?.writeText(json).catch(() => {});
+                if (name === 'cut') command('delete'); else toast(`${nodes.length} layer${nodes.length > 1 ? 's' : ''} copied`);
+                return;
+            }
+            case 'paste': void paste(); return;
+            case 'copy-style': {
+                const n = store.first;
+                if (!n) return;
+                try { localStorage.setItem(CLIP_KEY + '-style', JSON.stringify({ style: n.style, tablet: n.tablet, phone: n.phone })); } catch { /* full */ }
+                toast('Style copied');
+                return;
+            }
+            case 'paste-style': {
+                let st: Pick<DNode, 'style' | 'tablet' | 'phone'> | null = null;
+                try { st = JSON.parse(localStorage.getItem(CLIP_KEY + '-style') || 'null'); } catch { /* none */ }
+                if (!st) return;
+                store.change((d) => ids.forEach((id) => {
+                    const x = find(d.root, id);
+                    if (!x) return;
+                    const keep = { x: x.style.x, y: x.style.y };
+                    x.style = { ...JSON.parse(JSON.stringify(st!.style || {})), ...(keep.x != null ? keep : {}) };
+                    if (st!.tablet) x.tablet = JSON.parse(JSON.stringify(st!.tablet)); else delete x.tablet;
+                    if (st!.phone) x.phone = JSON.parse(JSON.stringify(st!.phone)); else delete x.phone;
+                }));
+                return;
+            }
+            case 'save-section': void saveAsSection(); return;
+            case 'edit': { const n = store.first; if (n) canvas.startEdit(n.id); return; }
+        }
+    }
+
+    async function paste(): Promise<void> {
+        let text = '';
+        try { text = await navigator.clipboard.readText(); } catch { /* not allowed */ }
+        if (!text.includes('"design-layers"')) { try { text = localStorage.getItem(CLIP_KEY) || ''; } catch { text = ''; } }
+        let data: { penrook?: string; nodes?: DNode[] } | null = null;
+        try { data = JSON.parse(text); } catch { /* not ours */ }
+        if (data?.penrook !== 'design-layers' || !Array.isArray(data.nodes)) { toast('Nothing to paste', 'info'); return; }
+        insertNodes(data.nodes.map(cloneNode), null);
+    }
+
+    async function saveAsSection(): Promise<void> {
+        const nodes = sel();
+        if (!nodes.length) { toast('Select the layers to save first', 'info'); return; }
+        let name = nodes.length === 1 ? label(nodes[0]) : 'Section';
+        const v = await modal({
+            title: 'Save as section',
+            body: `<div class="form"><div class="field"><label>Name</label><input data-name value="${esc(name)}" maxlength="120"></div><p class="muted small">Saved sections appear under Insert in every design, and in Design, Sections.</p></div>`,
+            actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: 'Save section', value: 'save' }],
+            onOpen: (dlg) => { const i = dlg.querySelector<HTMLInputElement>('[data-name]'); i?.addEventListener('input', () => { name = i.value; }); i?.select(); },
+        });
+        if (v !== 'save' || !name.trim()) return;
+        const sectionDesign: Design = { version: 1, root: { id: 'root', type: 'frame', style: {}, children: nodes.map((n) => {
+            const c = cloneNode(n);
+            for (const k of ['style', 'tablet', 'phone'] as const) if (c[k]) { delete c[k]!.x; delete c[k]!.y; }
+            return c;
+        }) } };
+        try {
+            await api('/design/library', { method: 'POST', body: { kind: 'section', name: name.trim(), design: sectionDesign } });
+            toast('Section saved');
+            saved = null;
+            emit('changed:design-library');
+        } catch (err) { showError(err); }
+    }
+
+    function menuFor(): MenuItem[] {
+        const nodes = sel();
+        const n = store.first;
+        const items: MenuItem[] = [];
+        if (n && (n.type === 'text' || n.type === 'button')) items.push({ label: 'Edit text', icon: 'pen', hint: 'Enter', action: () => command('edit') });
+        if (n && n.type === 'image') items.push({ label: 'Choose image…', icon: 'image', action: () => void pickImageFor(n.id) });
+        if (n && n.id !== 'root') items.push({ label: 'Select parent', icon: 'arrow-up', hint: 'Esc', action: () => command('parent') });
+        if (nodes.length) {
+            items.push('sep',
+                { label: 'Copy', icon: 'copy', hint: 'Ctrl+C', action: () => command('copy') },
+                { label: 'Cut', hint: 'Ctrl+X', action: () => command('cut') },
+                { label: 'Paste', hint: 'Ctrl+V', action: () => command('paste') },
+                { label: 'Duplicate', hint: 'Ctrl+D', action: () => command('duplicate') },
+                'sep',
+                { label: 'Copy style', action: () => command('copy-style') },
+                { label: 'Paste style', action: () => command('paste-style') },
+                'sep',
+                { label: 'Wrap in frame', icon: 'frame', hint: 'Ctrl+G', action: () => command('wrap') },
+                ...(n?.type === 'frame' ? [{ label: 'Remove frame, keep contents', hint: 'Ctrl+Shift+G', action: () => command('unwrap') }] : []),
+                { label: 'Move up', icon: 'arrow-up', action: () => command('up') },
+                { label: 'Move down', icon: 'arrow-down', action: () => command('down') },
+                { label: `Hide on ${store.bp === 'desktop' ? 'all screens' : store.bp + 's'}`, icon: 'eye-off', action: () => command('hide') },
+                'sep',
+                { label: 'Save as section…', icon: 'section', action: () => command('save-section') },
+                'sep',
+                { label: nodes.length > 1 ? `Delete ${nodes.length} layers` : 'Delete', icon: 'trash', hint: 'Del', danger: true, action: () => command('delete') },
+            );
+        } else {
+            items.push({ label: 'Paste', icon: 'copy', hint: 'Ctrl+V', action: () => command('paste') });
+        }
+        return items;
+    }
+    const offMenu = contextMenu(layers.el, '.dz-layer', (row) => {
+        const id = row.dataset.id as string;
+        if (!store.selection.includes(id)) store.select([id]);
+        return menuFor();
+    });
+
+    // ---- keyboard ----
+    function onKey(e: KeyboardEvent): void {
+        const t = e.target as Element | null;
+        if (t?.closest?.('input, textarea, select, [contenteditable]') || canvas.isEditing) return;
+        const mod = e.ctrlKey || e.metaKey;
+        const k = e.key.toLowerCase();
+        const bp = store.bp;
+        const run = (name: string): void => { e.preventDefault(); e.stopPropagation(); command(name); };
+        if (mod && k === 'z') return run(e.shiftKey ? 'redo' : 'undo');
+        if (mod && k === 'y') return run('redo');
+        if (mod && k === 's') { e.preventDefault(); void save(); return; }
+        if (mod && k === 'c') return run('copy');
+        if (mod && k === 'x') return run('cut');
+        if (mod && k === 'v') return run('paste');
+        if (mod && k === 'd') return run('duplicate');
+        if (mod && k === 'g') return run(e.shiftKey ? 'unwrap' : 'wrap');
+        if (mod && (k === '=' || k === '+')) return run('zoom-in');
+        if (mod && k === '-') return run('zoom-out');
+        if (mod && k === '0') return run('fit');
+        if (mod || e.altKey) return;
+        if (k === 'delete' || k === 'backspace') return run('delete');
+        if (k === 'escape') return run('parent');
+        if (k === 'enter') return run('child');
+        if (k.startsWith('arrow')) {
+            const n = sel()[0];
+            if (!n) return;
+            e.preventDefault();
+            if (parentOf(store.root, n.id) && effLayout(mergedStyle(parentOf(store.root, n.id) as DNode, bp), bp) === 'free') {
+                const step = e.shiftKey ? 10 : 1;
+                const dx = k === 'arrowleft' ? -step : k === 'arrowright' ? step : 0;
+                const dy = k === 'arrowup' ? -step : k === 'arrowdown' ? step : 0;
+                const ids = sel().map((x) => x.id);
+                store.change((d) => ids.forEach((id) => {
+                    const x = find(d.root, id);
+                    if (!x) return;
+                    const s = mergedStyle(x, bp);
+                    setStyle(x, bp, { x: (s.x ?? 0) + dx, y: (s.y ?? 0) + dy });
+                }), 'nudge');
+            } else command(k === 'arrowup' || k === 'arrowleft' ? 'up' : 'down');
+            return;
+        }
+        const map: Record<string, InsertKind> = { f: 'frame', t: 'text', h: 'heading', i: 'image', b: 'button' };
+        if (map[k]) { e.preventDefault(); insertKind(map[k]); }
+    }
+    root.addEventListener('keydown', onKey);
+
+    // ---- save / preview ----
+    async function save(): Promise<boolean> {
+        canvas.endEdit(true);
+        const payload: Design = JSON.parse(JSON.stringify(store.design));
+        try {
+            if (kind === 'page') {
+                if (!page.title.trim()) { toast('Give the page a title (click an empty part of the canvas for page settings).', 'error'); store.select([]); return false; }
+                const body = { title: page.title, slug: page.slug, status: page.status, show_in_menu: page.show_in_menu, meta_description: page.meta_description, layout: page.layout, design: payload };
+                type R = { message: string; page: { id: number; slug: string } };
+                const r = docId ? await api<R>(`/pages/${docId}`, { method: 'PUT', body }) : await api<R>('/pages', { method: 'POST', body });
+                if (!docId) { docId = r.page.id; page.id = r.page.id; host.replaceUrl(`/dashboard/design/page/${docId}`); }
+                page.slug = r.page.slug;
+                toast(r.message);
+                emit('changed:pages');
+            } else {
+                if (!lib.name.trim()) { toast('Give it a name first.', 'error'); store.select([]); return false; }
+                if (kind === 'layout') payload.layout = lib.layout;
+                const body = { kind, name: lib.name, description: lib.description, design: payload };
+                type R = { message: string; item: LibItem };
+                const r = docId ? await api<R>(`/design/library/${docId}`, { method: 'PUT', body }) : await api<R>('/design/library', { method: 'POST', body });
+                if (!docId) { docId = r.item.id; host.replaceUrl(`/dashboard/design/${kind}/${docId}`); }
+                toast(r.message);
+            }
+            store.dirty = false;
+            metaDirty = false;
+            wasDirty = false;
+            header();
+            inspector.render();
+            emit('changed:design-library');
+            return true;
+        } catch (err) { showError(err); return false; }
+    }
+
+    async function preview(): Promise<void> {
+        if (kind === 'page') {
+            if ((dirty() || !docId) && !(await save())) return;
+            window.open(`/preview/page/${docId}`, '_blank', 'noopener');
+            return;
+        }
+        const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(docName())}</title>
+            <style>html,body{margin:0}body{font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}</style></head>
+            <body>${renderDesign(store.design, { layout: lib.layout })}</body></html>`;
+        const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    if (kind === 'page' && isNew) store.select([]);
+    canvas.focus();
+    void boot;
+
+    return () => {
+        offStore();
+        offMenu();
+        offSplits.forEach((f) => f());
+        canvas.destroy();
+        root.removeEventListener('keydown', onKey);
+        root.classList.remove('dz-host');
+    };
+}
+
+/** Ask before deleting a library item (used by the Design library). */
+export async function confirmDelete(name: string): Promise<boolean> {
+    return confirmDialog(`Delete "${name}"? Pages that used it keep their copy.`, { confirm: 'Delete', danger: true });
+}

@@ -1,0 +1,35 @@
+{#
+  Images feature: one album (/gallery/{slug}) with a full-screen viewer (js/lightbox.js).
+  Context: collection, feature, item (with content and fields.photos).
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    {% set photos = item.fields.photos|default([]) %}
+    <article class="pf">
+        <header class="pf-header">
+            <p class="pf-eyebrow"><a href="{{ collection.route }}">{{ collection.labels.items }}</a></p>
+            <h1>{{ item.title }}</h1>
+            <p class="pf-meta">
+                {{ photos|length }} photo{{ photos|length == 1 ? '' : 's' }}
+                {% if item.fields.location is defined %} · {{ item.fields.location }}{% endif %}
+                {% if item.fields.taken_on is defined %} · <time datetime="{{ item.fields.taken_on }}">{{ item.fields.taken_on|date('M j, Y') }}</time>{% endif %}
+            </p>
+        </header>
+        {% if item.content %}<div class="prose pf-prose pf-section">{{ item.content|raw }}</div>{% endif %}
+        <div class="pf-gallery pf-gallery--album" data-lightbox>
+            {% for photo in photos %}
+                <a href="{{ photo }}" data-index="{{ loop.index0 }}"><img src="{{ photo }}" alt="Photo {{ loop.index }} of {{ photos|length }}" loading="lazy" decoding="async"></a>
+            {% endfor %}
+        </div>
+        {% if item.fields.camera is defined or item.fields.lens is defined %}
+            <p class="pf-meta pf-section">
+                {% if item.fields.camera is defined %}Shot on {{ item.fields.camera }}{% endif %}{% if item.fields.lens is defined %} with {{ item.fields.lens }}{% endif %}
+            </p>
+        {% endif %}
+    </article>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ asset('js/lightbox.js') }}?v={{ app_version }}" defer></script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{#
+  Music feature: one artist (/artists/{slug}) and their releases. Context: collection, feature, item, children.albums.
+#}
+{% extends 'base.twig' %}
+
+{% block content %}
+    <article class="pf">
+        <header class="pf-item-head">
+            {% if item.has_image %}<img class="pf-cover pf-cover--round" src="{{ item.image }}" alt="" width="180" height="180">{% endif %}
+            <div>
+                <p class="pf-eyebrow"><a href="{{ collection.route }}">{{ collection.labels.items }}</a></p>
+                <h1>{{ item.title }}</h1>
+                <p class="pf-meta">{% if item.fields.origin is defined %}{{ item.fields.origin }}{% endif %}{% if item.fields.website is defined %} · <a href="{{ item.fields.website }}" target="_blank" rel="noopener">Website</a>{% endif %}</p>
+            </div>
+        </header>
+        {% if item.content %}<div class="prose pf-prose pf-section">{{ item.content|raw }}</div>{% endif %}
+        {% if children.albums|default([]) is not empty %}
+            <section class="pf-section">
+                <h2>Releases</h2>
+                <div class="pf-grid pf-albums">
+                    {% for a in children.albums %}
+                        <a class="pf-card" href="{{ a.url }}">
+                            <img class="pf-card-media pf-card-media--square" src="{{ a.image }}" alt="" loading="lazy">
+                            <span class="pf-card-body"><span class="pf-card-title">{{ a.title }}</span><span class="pf-muted">{{ a.fields.release_type|default('Album') }}{% if a.fields.year is defined %} · {{ a.fields.year }}{% endif %}</span></span>
+                        </a>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    </article>
+{% endblock %}

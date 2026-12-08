@@ -1,0 +1,84 @@
+{
+    "name": "Travel",
+    "description": "Travel stories and guides with destinations, seasons and budgets.",
+    "icon": "plane",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nWhere you have been and why you travel. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "trips",
+            "labels": {
+                "item": "Trip",
+                "items": "Trips"
+            },
+            "route": "/trips",
+            "nav": "Trips",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "destination",
+                    "label": "Destination",
+                    "type": "text"
+                },
+                {
+                    "key": "country",
+                    "label": "Country",
+                    "type": "text"
+                },
+                {
+                    "key": "best_season",
+                    "label": "Best time to visit",
+                    "type": "text"
+                },
+                {
+                    "key": "budget",
+                    "label": "Budget",
+                    "type": "select",
+                    "options": [
+                        "Budget",
+                        "Mid-range",
+                        "Luxury"
+                    ]
+                },
+                {
+                    "key": "map_url",
+                    "label": "Map link",
+                    "type": "url"
+                },
+                {
+                    "key": "gallery",
+                    "label": "Photos",
+                    "type": "gallery"
+                }
+            ],
+            "display": {
+                "card": [
+                    "destination",
+                    "country"
+                ],
+                "facts": [
+                    "destination",
+                    "country",
+                    "best_season",
+                    "budget"
+                ],
+                "buttons": [
+                    "map_url"
+                ]
+            }
+        }
+    ]
+}

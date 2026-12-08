@@ -15,5 +15,6 @@ php engines/php/bin/penrook <command>
   theme:pack <dir> [file]           Bundle a theme folder into a .penrook file
   theme:lint <dir>                  Check that a theme's templates compile
   update:check | update:install     Check for / install a release from GitHub
+  contract:routes [--check]         Write (or check) shared/contract/routes.json
   version                           Show the installed version
 ```

@@ -14,7 +14,7 @@ namespace App\Core;
  */
 final class Router
 {
-    /** @var list<array{method:string,regex:string,handler:mixed,middleware:list<callable>}> */
+    /** @var list<array{method:string,path:string,regex:string,handler:mixed,middleware:list<callable>}> */
     private array $routes = [];
 
     private string $prefix = '';
@@ -54,6 +54,7 @@ final class Router
         foreach ($methods as $method) {
             $this->routes[] = [
                 'method' => $method,
+                'path' => $full,
                 'regex' => $this->compile($full),
                 'handler' => $handler,
                 'middleware' => $this->middleware,
@@ -96,6 +97,16 @@ final class Router
             throw new HttpException(405);
         }
         return null;
+    }
+
+    /**
+     * Every registered route in order (for the route contract, shared/contract/routes.json).
+     *
+     * @return list<array{method:string,path:string,handler:mixed,middleware:list<callable>}>
+     */
+    public function routes(): array
+    {
+        return array_map(fn (array $r) => array_diff_key($r, ['regex' => 1]), $this->routes);
     }
 
     private function compile(string $path): string

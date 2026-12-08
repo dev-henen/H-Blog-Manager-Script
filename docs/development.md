@@ -30,15 +30,19 @@ the committed output is out of date.
 - `bash tests/api-test.sh` drives the dashboard API end to end (env `B`, `EMAIL`, `PW`).
 - `node tests/ui-test.ts` opens every dashboard screen in headless Chrome and fails on any console, page or network error.
 - `node tests/client-render-test.ts` checks that App-style rendering produces the same HTML as the server for every theme;
-  `node tests/client-nav-test.ts` clicks through a site in App-style mode in headless Chrome.
+  `node tests/client-nav-test.ts` clicks through a site in App-style mode in headless Chrome;
+  `node tests/workspace-test.ts` drives the dashboard workspace (tabs, side panel, windows, menus, resizing).
+- `php tests/storage-mock-test.php` runs the Cloudinary and Bunny Storage drivers against a local mock of their APIs
+  (no accounts needed).
 
 ## Project layout
 
 ```text
 index.php                 entry point
 engines/php/              PHP engine: src/ (App\ namespace), bin/penrook, database/migrations (1.x upgrade)
+engines/node/             planned Node.js engine (TypeScript)
 shared/                   engine-neutral: SQL migrations, core templates, dashboard (TS), theme runtime (TS),
-                          client renderer (TS), site types, features
+                          client renderer (TS), feature definitions, contract/ (what every engine must match)
 themes/                   installed themes (default, metro, lumen, journal)
 plugins/                  plugins
 images/                   brand assets and placeholders

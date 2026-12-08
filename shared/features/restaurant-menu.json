@@ -1,0 +1,81 @@
+{
+    "name": "Restaurant & café",
+    "description": "Menu items, specials and news for a restaurant, café or bar.",
+    "icon": "coffee",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nYour story, chef and opening hours. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Reservations",
+            "slug": "reservations",
+            "content": "## Book a table\n\nPhone number, booking link and opening hours."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "items",
+            "labels": {
+                "item": "Menu item",
+                "items": "Menu"
+            },
+            "route": "/menu",
+            "nav": "Menu",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "sort",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "price",
+                    "label": "Price",
+                    "type": "text"
+                },
+                {
+                    "key": "course",
+                    "label": "Course",
+                    "type": "select",
+                    "options": [
+                        "Starter",
+                        "Main",
+                        "Dessert",
+                        "Drink",
+                        "Special"
+                    ]
+                },
+                {
+                    "key": "dietary",
+                    "label": "Dietary",
+                    "type": "list",
+                    "help": "For example vegan, gluten-free."
+                },
+                {
+                    "key": "available",
+                    "label": "Available now",
+                    "type": "bool",
+                    "default": true
+                }
+            ],
+            "display": {
+                "card": [
+                    "price",
+                    "course",
+                    "dietary"
+                ],
+                "facts": [
+                    "price",
+                    "course",
+                    "dietary",
+                    "available"
+                ]
+            }
+        }
+    ]
+}

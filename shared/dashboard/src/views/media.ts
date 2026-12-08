@@ -1,9 +1,9 @@
 /* Media library: grid, filters, drag-and-drop upload with progress, details, picker. */
-import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, bytes, fmtDate, debounce, pager, can, $, target } from '../ui.js';
-import type { MediaItem, PageMeta } from '../ui.js';
+import { api, upload, html, raw, esc, toast, showError, confirmDialog, modal, bytes, fmtDate, debounce, pager, can, $, target, skeleton, copyText } from '../ui.js';
+import { contextMenu } from '../contextmenu.js';
+import type { MediaItem, PageMeta, ViewContext } from '../ui.js';
 
 type MediaType = '' | 'image' | 'video' | 'audio' | 'file';
-import { setHeader } from '../app.js';
 import { icon } from '../icons.js';
 
 function tile(m: MediaItem, selectable = false): string {
@@ -43,7 +43,7 @@ function libraryMarkup() {
                 <button type="button" data-type="video">Video</button><button type="button" data-type="audio">Audio</button><button type="button" data-type="file">Files</button>
             </div>
             <input type="search" class="search" placeholder="Search files…" aria-label="Search files">
-            <label class="btn">Upload<input type="file" multiple hidden accept="image/*,video/*,audio/*,.pdf,.zip,.txt,.csv,.docx,.xlsx,.pptx"></label>
+            <label class="btn">${icon('upload', 16)} Upload<input type="file" multiple hidden accept="image/*,video/*,audio/*,.pdf,.zip,.txt,.csv,.docx,.xlsx,.pptx"></label>
         </div>
         <progress class="upload-progress" max="1" value="0" hidden></progress>
         <div class="dropzone" data-drop>
@@ -61,7 +61,7 @@ function mountLibrary(root: HTMLElement, { onPick = null, type = '' }: { onPick?
     const progress = $<HTMLProgressElement>(root, '.upload-progress');
 
     async function load(): Promise<void> {
-        grid.innerHTML = '<div class="loading">Loading…</div>';
+        grid.innerHTML = skeleton('cards', 8);
         try {
             const res = await api<PageMeta & { items: MediaItem[] }>('/media', { query: { type: state.type, q: state.q, page: state.page, per_page: 40 } });
             state.items = res.items;
@@ -101,6 +101,26 @@ function mountLibrary(root: HTMLElement, { onPick = null, type = '' }: { onPick?
         if (!m) return;
         if (onPick) onPick(m); else details(m, load);
     });
+    if (!onPick) {
+        contextMenu(grid, '.media-tile', (t) => {
+            const m = state.items.find((x) => String(x.id) === t.dataset.id);
+            if (!m) return [];
+            const absolute = location.origin + m.url;
+            const markdown = m.type === 'file' ? `[${m.original_name}](${m.url})` : `![${m.alt || ''}](${m.url})`;
+            return [
+                { label: 'Details and alt text', icon: 'pen', action: () => details(m, load) },
+                { label: 'Open file', icon: 'external', action: () => { window.open(absolute, '_blank', 'noopener'); } },
+                'sep',
+                { label: 'Copy URL', icon: 'copy', action: () => copyText(absolute, 'URL') },
+                { label: 'Copy Markdown', icon: 'code', action: () => copyText(markdown, 'Markdown') },
+                'sep',
+                { label: 'Delete file', icon: 'trash', danger: true, action: async () => {
+                    if (!(await confirmDialog(`Delete "${m.original_name}"? Posts that use it will show a broken image.`, { confirm: 'Delete', danger: true }))) return;
+                    try { await api(`/media/${m.id}`, { method: 'DELETE' }); toast('File deleted'); load(); } catch (err) { showError(err); }
+                } },
+            ];
+        });
+    }
     load();
     return { reload: load };
 }
@@ -162,8 +182,8 @@ export function pickMedia({ type = '' }: { type?: MediaType } = {}): Promise<Med
     });
 }
 
-export async function render(root: HTMLElement): Promise<void> {
-    setHeader('Media');
+export async function render(root: HTMLElement, { host }: ViewContext): Promise<void> {
+    host.setHeader('Media');
     root.innerHTML = '<div class="panel" data-lib></div>';
     mountLibrary($(root, '[data-lib]'));
     if (!can('manage_media')) toast('You can delete only the files you uploaded.', 'info');

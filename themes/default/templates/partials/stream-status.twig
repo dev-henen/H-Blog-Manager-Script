@@ -1,0 +1,17 @@
+{#
+  Live / upcoming / ended badge for a stream. Expects `item`. Times are site-local (Settings, General).
+  Live: started and not ended (no end time: live for 12 hours after the start).
+#}
+{% set now = 'now'|date('U') %}
+{% set start = item.fields.starts_at is defined ? item.fields.starts_at|date('U') : null %}
+{% set stop = item.fields.ends_at is defined ? item.fields.ends_at|date('U') : (start ? start + 43200 : null) %}
+{% if start is null or (start <= now and now < stop) %}
+    {% set stream_state = 'live' %}
+{% elseif now < start %}
+    {% set stream_state = 'upcoming' %}
+{% else %}
+    {% set stream_state = 'ended' %}
+{% endif %}
+{% if stream_state == 'live' %}<span class="pf-badge pf-badge--live">Live</span>
+{% elseif stream_state == 'upcoming' %}<span class="pf-badge">Starts {{ item.fields.starts_at|date('M j, g:i a') }}</span>
+{% else %}<span class="pf-badge">Ended</span>{% endif %}

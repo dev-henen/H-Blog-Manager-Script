@@ -11,6 +11,7 @@ use App\Core\Response;
 use App\Repositories\PageRepository;
 use App\Repositories\PostRepository;
 use App\Repositories\TagRepository;
+use App\Support\Cors;
 use App\Support\Presenter;
 
 /**
@@ -34,7 +35,7 @@ final class PublicApiController
             'language' => $this->app->setting('site.language'),
             'menu' => array_map(fn ($p) => ['title' => $p['title'], 'slug' => $p['slug'], 'url' => $p['url']], $this->app->get(PageRepository::class)->menu()),
             'social_links' => $this->app->setting('social.links', []),
-            'type' => array_diff_key($this->app->get(\App\Services\SiteTypes::class)->current(), ['pages' => true]),
+            'features' => $this->app->get(\App\Services\Features\FeatureManager::class)->enabledIds(),
             'generator' => 'Penrook ' . Application::VERSION,
         ]);
     }
@@ -145,7 +146,7 @@ final class PublicApiController
                 }
             });
         }
-        // Post `fields` is a map: send {} rather than [] when empty.
+        // Item `fields` is a map: send {} rather than [] when empty.
         $fix = function (array $post): array {
             if (isset($post['fields']) && is_array($post['fields'])) {
                 $post['fields'] = (object) $post['fields'];
@@ -159,12 +160,11 @@ final class PublicApiController
         }
         $response = Response::json($data)->header('Cache-Control', 'public, max-age=60');
         // api.cors_origins: empty = any site may read the API; otherwise only the listed origins.
-        $allowed = array_filter(array_map('trim', explode(',', (string) $this->app->setting('api.cors_origins', ''))));
-        if ($allowed === []) {
+        if (Cors::origins($this->app) === []) {
             return $response->header('Access-Control-Allow-Origin', '*');
         }
-        $origin = strtolower(rtrim((string) $this->app->request()->header('Origin'), '/'));
-        if ($origin !== '' && in_array($origin, $allowed, true)) {
+        $origin = Cors::listedOrigin($this->app, $this->app->request());
+        if ($origin !== null) {
             $response->header('Access-Control-Allow-Origin', $origin);
         }
         return $response->header('Vary', 'Origin');

@@ -221,6 +221,29 @@ export function bytes(n) {
     const i = Math.min(u.length - 1, Math.floor(Math.log(v) / Math.log(1024)));
     return (v / 1024 ** i).toFixed(i ? 1 : 0) + ' ' + u[i];
 }
+/** A prefix for element ids that stays unique when the same view is open in several places. */
+let uidCounter = 0;
+export function uid(prefix = 'v') { return `${prefix}${++uidCounter}-`; }
+/* ---- Event bus: an editor tells open lists that something changed ---------- */
+const bus = new EventTarget();
+/** Announce a change, e.g. emit('changed:pages') after saving a page. */
+export function emit(type, detail) { bus.dispatchEvent(new CustomEvent(type, { detail })); }
+/** Listen for emit(type); returns a function that stops listening (call it in the view's cleanup). */
+export function on(type, fn) {
+    const handler = (e) => fn(e.detail);
+    bus.addEventListener(type, handler);
+    return () => bus.removeEventListener(type, handler);
+}
+/** Copy text to the clipboard and say so. */
+export async function copyText(text, what = 'Link') {
+    try {
+        await navigator.clipboard.writeText(text);
+        toast(`${what} copied`);
+    }
+    catch {
+        toast('Could not copy', 'error');
+    }
+}
 export function debounce(fn, ms = 300) {
     let t;
     return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
@@ -288,4 +311,19 @@ export async function download(path, fallbackName) {
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/**
+ * Placeholder shapes shown while data loads (no "Loading…" text):
+ * rows (list/table rows), cards (a grid), form (label + input pairs), page (a title and rows).
+ */
+export function skeleton(kind = 'rows', count = 5) {
+    const n = Array.from({ length: count });
+    const row = '<div class="sk-row"><span class="sk sk-thumb"></span><div class="grow"><span class="sk sk-line w60"></span>'
+        + '<span class="sk sk-line w40"></span></div><span class="sk sk-pill"></span></div>';
+    switch (kind) {
+        case 'cards': return `<div class="sk-grid" aria-busy="true" aria-label="Loading">${n.map(() => '<span class="sk sk-card"></span>').join('')}</div>`;
+        case 'form': return `<div aria-busy="true" aria-label="Loading">${n.map(() => '<span class="sk sk-label"></span><span class="sk sk-input"></span>').join('')}</div>`;
+        case 'page': return `<div aria-busy="true" aria-label="Loading"><span class="sk sk-title"></span><div class="panel">${n.map(() => row).join('')}</div></div>`;
+        default: return `<div aria-busy="true" aria-label="Loading">${n.map(() => row).join('')}</div>`;
+    }
 }

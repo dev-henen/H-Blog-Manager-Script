@@ -6,9 +6,9 @@ namespace App\Repositories;
 
 use App\Core\Application;
 
-final class StatsRepository
+class StatsRepository
 {
-    public function __construct(private readonly Application $app)
+    public function __construct(protected readonly Application $app)
     {
     }
 

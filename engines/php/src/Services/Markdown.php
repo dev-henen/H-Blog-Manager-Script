@@ -87,7 +87,7 @@ final class Markdown
             '#<p>(?:<a href="([^"]+)">[^<]*</a>|(https?://[^\s<]+))</p>#i',
             function (array $m): string {
                 $url = html_entity_decode($m[1] !== '' ? $m[1] : $m[2]);
-                $embed = $this->embedUrl($url);
+                $embed = \App\Support\Embed::src($url);
                 if ($embed === null) {
                     return $m[0];
                 }
@@ -103,14 +103,4 @@ final class Markdown
         return (string) $this->app->hooks()->apply('markdown.html', $html);
     }
 
-    private function embedUrl(string $url): ?string
-    {
-        if (preg_match('#^https?://(?:www\.|m\.)?(?:youtube\.com/watch\?(?:[^ ]*&)?v=|youtu\.be/|youtube\.com/shorts/)([A-Za-z0-9_-]{11})#', $url, $m)) {
-            return 'https://www.youtube-nocookie.com/embed/' . $m[1];
-        }
-        if (preg_match('#^https?://(?:www\.)?vimeo\.com/(\d+)#', $url, $m)) {
-            return 'https://player.vimeo.com/video/' . $m[1];
-        }
-        return null;
-    }
 }

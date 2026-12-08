@@ -8,7 +8,8 @@ namespace App\Services\Media;
  * Cloudinary: files are uploaded through its Upload API and served from
  * res.cloudinary.com, images with automatic format and quality (f_auto,q_auto).
  *
- * Config: cloud_name, api_key, api_secret, folder (optional).
+ * Config: cloud_name, api_key, api_secret, folder (optional), api_base (optional,
+ * default https://api.cloudinary.com; for tests and proxies, not in the dashboard).
  */
 final class CloudinaryStorage implements Storage
 {
@@ -100,7 +101,8 @@ final class CloudinaryStorage implements Storage
         if ($file !== null) {
             $params['file'] = new \CURLFile($file, $mime ?: 'application/octet-stream', basename($file));
         }
-        $ch = curl_init('https://api.cloudinary.com/v1_1/' . rawurlencode((string) $this->c['cloud_name']) . '/' . $endpoint);
+        $apiBase = rtrim((string) ($this->c['api_base'] ?? '') ?: 'https://api.cloudinary.com', '/');
+        $ch = curl_init($apiBase . '/v1_1/' . rawurlencode((string) $this->c['cloud_name']) . '/' . $endpoint);
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $params,

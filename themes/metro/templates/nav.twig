@@ -1,3 +1,4 @@
+{% import 'partials/icons.twig' as icons %}
 
 <nav class="top-navigation">
     <div class="nav-content">
@@ -15,15 +16,15 @@
                 <a href="/view-more-posts">Feed</a>
             </span>
             <span>
-                <a href="javascript:void(0)" onclick="openSearch();"><i class="fa fa-search"></i> Search</a>
+                <a href="javascript:void(0)" onclick="openSearch();">{{ icons.icon('search') }} Search</a>
             </span>
         </div>
         <div class="right">
             {% for item in social_links %}
-            <span> <a href="{{ item.url }}" title="{{ item.name }}" target="_blank"> <i class="fa fa-{{ item.name }}"></i> </a> </span>
+            <span> <a href="{{ item.url }}" title="{{ item.name }}" target="_blank"> {{ icons.icon(item.name) }} </a> </span>
             {% endfor %}
             <span class="menu">
-                <a onclick="layoutMenu();" href="javascript:void(0)" title="Menu" role="button"> <i class="fa fa-navicon"></i> </a>
+                <a onclick="layoutMenu();" href="javascript:void(0)" title="Menu" role="button"> {{ icons.icon('menu') }} </a>
             </span>
         </div>
     </div>
@@ -34,11 +35,12 @@
     <nav>
         <ul>
             <li> <a href="/"> Home </a> </li>
-            <li> <a href="/login"> <i class="fa fa-user"></i> Login </a> </li>
+            <li> <a href="/login"> {{ icons.icon('user') }} Login </a> </li>
             <li> <a href="/trends"> Featured posts </a> </li>
-            {% for item in menu_pages %}
-            <li> <a href="/p/{{ item.slug }}"> {{ item.title }} </a> </li>
-            {% endfor %}
+            {# The owner's header menu (Home and Featured are built in above). #}
+            {% for link in header_links|default([]) %}{% if link.url not in ['/', '/trends'] %}
+            <li> <a href="{{ link.url }}"> {{ link.title }} </a> </li>
+            {% endif %}{% endfor %}
         </ul>
     </nav>
 </aside>

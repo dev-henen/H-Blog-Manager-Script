@@ -1,3 +1,4 @@
+{% import 'partials/icons.twig' as icons %}
 {% include 'header.twig' %}
 
 
@@ -24,7 +25,7 @@
                 <div class="main">
                     <h3>{{ item.title }}</h3>
                     <p>{{ item.excerpt }}</p>
-                    <b>View post <i class="fa fa-arrow-right"></i> </b>
+                    <b>View post {{ icons.icon('arrow-right') }} </b>
                 </div>
             </a>
         </article>

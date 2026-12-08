@@ -1,0 +1,66 @@
+{
+    "name": "News site",
+    "description": "Fast-moving news with datelines, sources and breaking stories.",
+    "icon": "megaphone",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About us\n\nWho runs this newsroom and your editorial standards. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        },
+        {
+            "title": "Corrections",
+            "slug": "corrections",
+            "content": "## Corrections policy\n\nHow readers can report errors and how you correct them."
+        }
+    ],
+    "collections": [
+        {
+            "id": "articles",
+            "labels": {
+                "item": "Article",
+                "items": "Articles"
+            },
+            "route": "/news",
+            "nav": "News",
+            "body": "Content",
+            "image": "Cover image",
+            "order": "newest",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "dateline",
+                    "label": "Dateline",
+                    "type": "text",
+                    "help": "Where the story was reported, e.g. \"Lagos\"."
+                },
+                {
+                    "key": "source_url",
+                    "label": "Source link",
+                    "type": "url"
+                },
+                {
+                    "key": "breaking",
+                    "label": "Breaking news",
+                    "type": "bool"
+                }
+            ],
+            "display": {
+                "card": [
+                    "dateline"
+                ],
+                "facts": [
+                    "dateline"
+                ],
+                "buttons": [
+                    "source_url"
+                ]
+            }
+        }
+    ]
+}

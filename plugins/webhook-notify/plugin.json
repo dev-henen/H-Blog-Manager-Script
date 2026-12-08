@@ -1,0 +1,23 @@
+{
+    "name": "Webhook notify",
+    "description": "Sends a JSON request to a URL of your choice when a post is published, an item is published or someone subscribes. Use it to post to a chat, trigger a build or feed an automation service.",
+    "version": "1.0.0",
+    "author": "Penrook",
+    "settings": [
+        {
+            "key": "url",
+            "label": "Webhook URL",
+            "type": "url",
+            "help": "Penrook sends a POST request with a JSON body to this address."
+        },
+        {
+            "key": "secret",
+            "label": "Signing secret",
+            "type": "secret",
+            "help": "Optional. When set, each request carries X-Penrook-Signature: sha256=<HMAC of the body>, so the receiver can check it came from this site."
+        },
+        { "key": "post_published", "label": "When a post is published", "type": "bool", "default": true },
+        { "key": "item_published", "label": "When a feature item (recipe, download, event...) is published or updated", "type": "bool", "default": true },
+        { "key": "subscriber_added", "label": "When someone subscribes to the newsletter", "type": "bool", "default": false }
+    ]
+}

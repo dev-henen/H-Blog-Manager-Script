@@ -1,0 +1,80 @@
+{
+    "name": "Live streaming",
+    "description": "Live streams from an HLS address or YouTube, Twitch or Vimeo, with a schedule, a live badge and replays.",
+    "icon": "play",
+    "pages": [
+        {
+            "title": "About",
+            "slug": "about",
+            "content": "## About\n\nTell visitors about your streams. Edit this page in **Dashboard → Pages**."
+        },
+        {
+            "title": "Contact",
+            "slug": "contact",
+            "content": "## Contact\n\nTell visitors how to reach you: email, phone, social links or a map."
+        }
+    ],
+    "collections": [
+        {
+            "id": "streams",
+            "labels": {
+                "item": "Stream",
+                "items": "Streams"
+            },
+            "description": "Live now, coming up and past streams.",
+            "route": "/live",
+            "nav": "Live",
+            "templates": {
+                "index": "streaming/index.twig",
+                "item": "streaming/item.twig"
+            },
+            "body": "About this stream",
+            "image": "Thumbnail",
+            "order": "date",
+            "per_page": 24,
+            "fields": [
+                {
+                    "key": "source",
+                    "label": "Source",
+                    "type": "select",
+                    "options": [
+                        "HLS stream",
+                        "YouTube",
+                        "Twitch",
+                        "Vimeo"
+                    ],
+                    "required": true
+                },
+                {
+                    "key": "source_url",
+                    "label": "Stream address",
+                    "type": "url",
+                    "required": true,
+                    "help": "An .m3u8 address for HLS, or the YouTube, Twitch or Vimeo page of the stream."
+                },
+                {
+                    "key": "starts_at",
+                    "label": "Starts",
+                    "type": "datetime"
+                },
+                {
+                    "key": "ends_at",
+                    "label": "Ends",
+                    "type": "datetime"
+                },
+                {
+                    "key": "recording_url",
+                    "label": "Replay",
+                    "type": "url",
+                    "help": "After the stream: a video file or YouTube/Vimeo link to watch it again."
+                }
+            ],
+            "display": {
+                "card": [
+                    "starts_at"
+                ]
+            },
+            "date_field": "starts_at"
+        }
+    ]
+}

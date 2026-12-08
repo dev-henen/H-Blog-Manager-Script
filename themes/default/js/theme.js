@@ -12,6 +12,16 @@
     // One listener for the whole page (event delegation), so it keeps working when the
     // page is re-rendered in client rendering mode.
     document.addEventListener('click', function (e) {
+        // "More" in the main menu: open on click, close on any click elsewhere.
+        var more = e.target.closest('[data-more-toggle]');
+        document.querySelectorAll('[data-more-toggle][aria-expanded="true"]').forEach(function (b) {
+            if (b !== more) { b.setAttribute('aria-expanded', 'false'); b.parentNode.classList.remove('open'); }
+        });
+        if (more) {
+            var opened = more.parentNode.classList.toggle('open');
+            more.setAttribute('aria-expanded', opened ? 'true' : 'false');
+            return;
+        }
         var toggle = e.target.closest('[data-menu-toggle]');
         var nav = document.getElementById('site-nav');
         if (toggle && nav) {
@@ -36,6 +46,13 @@
     });
 
     // The cookie notice starts hidden (no flash for returning visitors); cookies.js reveals it.
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('[data-more-toggle][aria-expanded="true"]').forEach(function (b) {
+            b.setAttribute('aria-expanded', 'false'); b.parentNode.classList.remove('open'); b.focus();
+        });
+    });
+
     function revealCookies() {
         var cookies = document.getElementById('cookies');
         if (cookies) {

@@ -5,16 +5,25 @@
         <p class="eyebrow">Search</p>
         <h1>“{{ query }}”</h1>
     </header>
-    {% if results is empty %}
+    {% if results is empty and item_results|default([]) is empty %}
         <div class="empty">
             <p>Nothing matched your search. Try fewer or different words.</p>
         </div>
     {% else %}
-        <div class="grid">
-            {% for post in results %}
-                {% include 'partials/post-card.twig' %}
-            {% endfor %}
-        </div>
+        {% if results is not empty %}
+            <div class="grid">
+                {% for post in results %}
+                    {% include 'partials/post-card.twig' %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if item_results|default([]) is not empty %}
+            <div class="grid{{ results is not empty ? ' home-feature' : '' }}">
+                {% for item in item_results %}
+                    {% include 'partials/item-card.twig' %}
+                {% endfor %}
+            </div>
+        {% endif %}
     {% endif %}
     {% include 'partials/pagination.twig' %}
 {% endblock %}

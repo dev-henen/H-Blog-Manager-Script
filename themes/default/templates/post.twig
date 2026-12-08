@@ -25,7 +25,6 @@
             <figure class="article-cover"><img src="{{ post.image }}" alt="" itemprop="image"></figure>
         {% endif %}
 
-        {% include 'partials/post-fields.twig' with {post: post} %}
 
         <div class="prose" itemprop="articleBody">
             {{ post.content|raw }}
