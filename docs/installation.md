@@ -41,7 +41,7 @@ people use the site.
          index index.php;
 
          # Private folders and source files are never served.
-         location ~ ^/(config|engines|shared|storage|docs|node_modules)(/|$) { return 403; }
+         location ~ ^/(config|engines|shared|storage|docs|desktop|node_modules)(/|$) { return 403; }
          location ~ \.(twig|tpl|lock|sql|ini|env|md|penrook)$ { return 403; }
          # Uploaded files are data, never code.
          location ~ ^/uploads/.*\.(php\d?|phtml|phar)$ { return 403; }

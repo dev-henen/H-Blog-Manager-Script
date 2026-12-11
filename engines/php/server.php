@@ -13,7 +13,7 @@
 $root = dirname(__DIR__, 2);
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 
-if (preg_match('#^/(config|engines|shared|storage|docs|node_modules)(/|$)#', $path)
+if (preg_match('#^/(config|engines|shared|storage|docs|desktop|node_modules)(/|$)#', $path)
     || preg_match('#\.(twig|tpl|lock|sql|ini|env|md|penrook)$#i', $path)
     || preg_match('#^/(themes|plugins)/.*\.(json|php\d?|phtml|phar)$#i', $path)
     || preg_match('#^/plugins/#', $path)

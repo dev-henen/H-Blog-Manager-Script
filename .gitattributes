@@ -18,6 +18,7 @@ bin/penrook text eol=lf
 /.gitignore export-ignore
 /docker export-ignore
 /tests export-ignore
+/desktop export-ignore
 /package.json export-ignore
 /package-lock.json export-ignore
 /penrook-install.php export-ignore
