@@ -159,6 +159,7 @@ return function (Router $r, Application $app): void {
         $r->post('/pages/reorder', [PagesController::class, 'reorder']);
         $r->post('/pages/design/render', [PagesController::class, 'renderDesign']);
         $r->get('/design/library', [DesignController::class, 'index']);
+        $r->get('/design/theme-look', [DesignController::class, 'themeLook']);
         $r->post('/design/library', [DesignController::class, 'store']);
         $r->get('/design/library/{id:\d+}', [DesignController::class, 'show']);
         $r->put('/design/library/{id:\d+}', [DesignController::class, 'update']);

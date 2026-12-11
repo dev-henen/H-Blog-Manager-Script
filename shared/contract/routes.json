@@ -746,6 +746,12 @@
             "handler": "DesignController@index"
         },
         {
+            "method": "GET",
+            "path": "/dashboard/api/design/theme-look",
+            "access": "session+csrf",
+            "handler": "DesignController@themeLook"
+        },
+        {
             "method": "POST",
             "path": "/dashboard/api/design/library",
             "access": "session+csrf",

@@ -157,6 +157,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         docPanel: (el) => docPanel(el),
         action: (name) => command(name),
     });
+    inspector.themeColors = () => canvas.themeColors();
     inspector.measure = (id) => {
         const el = (canvas.el.querySelector('iframe') as HTMLIFrameElement).contentDocument?.querySelector<HTMLElement>(`[data-pd="${id}"]`);
         const r = el?.getBoundingClientRect();
@@ -200,6 +201,8 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
     };
     canvas.el.addEventListener('zoom', () => { (root.querySelector('.dz-zoomval') as HTMLElement).textContent = Math.round(canvas.zoom * 100) + '%'; });
     await canvas.whenReady();
+    // The theme's fonts and colours in the canvas (pages inside the theme).
+    void api<{ links: string[]; styles: string[] }>('/design/theme-look').then((look) => canvas.applyTheme(look)).then(() => inspector.render()).catch(() => { /* plain canvas */ });
     canvas.setWidth(WIDTHS.desktop);
     canvas.render();
     layers.render();

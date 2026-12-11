@@ -8,8 +8,11 @@
 import { designCss, designHtml, richHtml } from './render.js';
 import { find, parentOf, contains, removeNode, insertNode, mergedStyle, effLayout, setStyle } from './model.js';
 export const WIDTHS = { desktop: 1280, tablet: 820, phone: 390 };
-const CANVAS_CSS = `html,body{margin:0;background:#fff}
-body{font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;-webkit-font-smoothing:antialiased}
+/** The plain page (full-canvas pages, as page-canvas.twig serves them, and while no theme look is loaded). */
+const PLAIN_CSS = `html,body{background:#fff}
+body{font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111}`;
+const CANVAS_CSS = `html,body{margin:0}
+body{-webkit-font-smoothing:antialiased}
 #stage{position:relative;min-height:100vh}
 .pd-empty{outline:1px dashed #b4b4b0;outline-offset:-1px;min-height:56px}
 .pd-ph{display:flex;align-items:center;justify-content:center;background:#e8e8e5;color:#6b6b67;font:13px ui-sans-serif,system-ui,sans-serif;min-height:120px}
@@ -65,7 +68,7 @@ export class Canvas {
         this.ready = new Promise((resolve) => {
             this.iframe.addEventListener('load', () => { this.setup(); resolve(); }, { once: true });
         });
-        this.iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>${CANVAS_CSS}</style><style id="pd"></style></head><body><div id="stage"></div><div id="ov"></div></body></html>`;
+        this.iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>${CANVAS_CSS}</style><style id="plain">${PLAIN_CSS}</style><style id="pd"></style></head><body><div id="stage"></div><div id="ov"></div></body></html>`;
         this.el.addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
             this.zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY);
@@ -78,11 +81,98 @@ export class Canvas {
     }
     whenReady() { return this.ready; }
     /* ---------------------------------------------------------------- render */
+    /** The theme's stylesheets in the canvas (shown for pages inside the theme). */
+    themeEls = [];
+    /** Load the active theme's look (its stylesheets) into the canvas. */
+    applyTheme(look) {
+        const doc = this.doc;
+        const before = doc?.getElementById('pd');
+        if (!doc || !before)
+            return Promise.resolve();
+        const loads = [];
+        for (const href of look.links) {
+            const l = doc.createElement('link');
+            l.rel = 'stylesheet';
+            l.href = new URL(href, location.origin).href;
+            loads.push(new Promise((r) => { l.onload = l.onerror = () => r(); }));
+            doc.head.insertBefore(l, before);
+            this.themeEls.push(l);
+        }
+        for (const css of look.styles) {
+            const st = doc.createElement('style');
+            st.textContent = css;
+            doc.head.insertBefore(st, before);
+            this.themeEls.push(st);
+        }
+        this.syncLook();
+        return Promise.all(loads).then(() => { this.layoutFrame(); this.drawOverlay(); });
+    }
+    /** Theme look for pages inside the theme, the plain page for full-canvas pages. */
+    syncLook() {
+        const theme = this.hooks.layout() === 'theme' && this.themeEls.length > 0;
+        for (const el of this.themeEls)
+            el.disabled = !theme;
+        const plain = this.doc?.getElementById('plain');
+        if (plain)
+            plain.disabled = theme;
+    }
+    /**
+     * The theme's colours: custom properties set on :root (or html) whose value is a colour, resolved to #rrggbb.
+     * Offered as swatches next to colour settings.
+     */
+    themeColors() {
+        const doc = this.doc;
+        const win = this.iframe.contentWindow;
+        if (!doc || !win || !this.themeEls.length)
+            return [];
+        const names = new Set();
+        for (const sheet of Array.from(doc.styleSheets)) {
+            if (!this.themeEls.includes(sheet.ownerNode))
+                continue;
+            let rules;
+            try {
+                rules = sheet.cssRules;
+            }
+            catch {
+                continue;
+            }
+            for (const rule of Array.from(rules)) {
+                const st = rule.style;
+                if (!st || !/^(:root|html)$/.test((rule.selectorText || '').trim()))
+                    continue;
+                for (let i = 0; i < st.length; i++)
+                    if (st[i].startsWith('--'))
+                        names.add(st[i]);
+            }
+        }
+        const probe = doc.createElement('i');
+        doc.body.appendChild(probe);
+        const out = [];
+        const seen = new Set();
+        for (const name of names) {
+            const v = win.getComputedStyle(doc.documentElement).getPropertyValue(name).trim();
+            if (!v || !CSS.supports('color', v))
+                continue;
+            probe.style.color = '';
+            probe.style.color = v;
+            const m = win.getComputedStyle(probe).color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+            if (!m || (m[4] !== undefined && Number(m[4]) < 1))
+                continue;
+            const hex = '#' + [m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+            if (seen.has(hex))
+                continue;
+            seen.add(hex);
+            out.push({ name: name.slice(2), hex });
+        }
+        probe.remove();
+        return out.slice(0, 16);
+    }
     render() {
         if (!this.doc || !this.stage || !this.styleEl)
             return;
         if (this.editing)
             return; // re-rendered when the edit ends
+        this.syncLook();
         const design = this.store.design;
         const layout = this.hooks.layout();
         const components = this.hooks.components();

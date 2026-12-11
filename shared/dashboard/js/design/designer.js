@@ -156,6 +156,7 @@ export async function openDesigner(root, host, kind, idParam, query) {
         docPanel: (el) => docPanel(el),
         action: (name) => command(name),
     });
+    inspector.themeColors = () => canvas.themeColors();
     inspector.measure = (id) => {
         const el = canvas.el.querySelector('iframe').contentDocument?.querySelector(`[data-pd="${id}"]`);
         const r = el?.getBoundingClientRect();
@@ -208,6 +209,8 @@ export async function openDesigner(root, host, kind, idParam, query) {
     };
     canvas.el.addEventListener('zoom', () => { root.querySelector('.dz-zoomval').textContent = Math.round(canvas.zoom * 100) + '%'; });
     await canvas.whenReady();
+    // The theme's fonts and colours in the canvas (pages inside the theme).
+    void api('/design/theme-look').then((look) => canvas.applyTheme(look)).then(() => inspector.render()).catch(() => { });
     canvas.setWidth(WIDTHS.desktop);
     canvas.render();
     layers.render();

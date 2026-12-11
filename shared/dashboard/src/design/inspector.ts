@@ -277,6 +277,8 @@ export class Inspector {
                 input = `<div class="dz-color"><input type="color" data-key="${key}" data-kind="color" value="${toHex6(str || '#ffffff')}" aria-label="${esc(c.label)}">
                     <input data-key="${key}" data-kind="color-text" value="${esc(str)}" placeholder="${key === 'color' ? 'Theme colour' : 'None'}" spellcheck="false">
                     <button type="button" class="icon-btn" data-clear="${key}" title="Clear" aria-label="Clear">${icon('close', 13)}</button></div>`;
+                const swatches = this.themeColors();
+                if (swatches.length) input += `<div class="dz-swatches" role="group" aria-label="Theme colours">${swatches.map((sw) => `<button type="button" data-swatch="${key}" data-val="${sw.hex}" style="--sw:${sw.hex}" class="${str.toLowerCase() === sw.hex ? 'on' : ''}" title="${esc(sw.name)} (${sw.hex})" aria-label="Theme colour ${esc(sw.name)}"></button>`).join('')}</div>`;
                 break;
             }
             case 'size': {
@@ -436,6 +438,9 @@ export class Inspector {
         if (act === 'add') this.el.querySelector<HTMLInputElement>('.dz-ff:last-child [data-ff="label"]')?.select();
     }
 
+    /** The theme's colours, offered as swatches (from the canvas). */
+    themeColors: () => { name: string; hex: string }[] = () => [];
+
     /** Current size of a layer on the canvas (for switching to a fixed size). */
     measure: (id: string) => { w: number; h: number } = () => ({ w: 0, h: 0 });
 
@@ -447,6 +452,8 @@ export class Inspector {
         if (seg) { this.setStyle({ [seg.dataset.seg as string]: seg.dataset.val }, ''); return; }
         const al = t.closest<HTMLElement>('[data-align]');
         if (al) { const [ax, ay] = (al.dataset.align as string).split(','); this.setStyle({ ax: ax as Style['ax'], ay: ay as Style['ay'] }, ''); return; }
+        const sw = t.closest<HTMLElement>('[data-swatch]');
+        if (sw) { this.setStyle({ [sw.dataset.swatch as string]: sw.dataset.val }, ''); this.render(); return; }
         const clear = t.closest<HTMLElement>('[data-clear]');
         if (clear) { this.setStyle({ [clear.dataset.clear as string]: undefined }, ''); this.render(); return; }
         const reset = t.closest<HTMLElement>('[data-reset]');

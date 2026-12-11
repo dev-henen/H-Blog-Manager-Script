@@ -511,6 +511,37 @@ try {
     check('Landing layout starts with its sections', ['Hero with image', 'Features', 'Numbers'].every((n) => names.includes(n)), names.join('|'));
     await page.screenshot({ path: join(OUT, 'design-landing.png') });
 
+    // ---- The theme's look in the canvas, and its colours as swatches --------------------------------
+    const canvasBg = (): Promise<string> => page.evaluate((h: string) => {
+        const fr = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        return (fr.contentWindow as Window).getComputedStyle((fr.contentDocument as Document).body).backgroundColor;
+    }, H);
+    await page.waitForFunction((h: string) => {
+        const fr = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        return !!fr.contentDocument?.querySelector('link[rel="stylesheet"]');
+    }, { timeout: 5000 }, H).catch(() => {});
+    await sleep(300);
+    check('the canvas shows the theme look', (await canvasBg()) !== 'rgb(255, 255, 255)', await canvasBg());
+    const headline = (await byName(/^Make something/)) as Layer;
+    await selectLayer(headline.id);
+    const swatches = await page.$$eval(`${H} .dz-right [data-swatch="color"]`, (els: HTMLElement[]) => els.map((e) => e.dataset.val as string));
+    check('colour settings offer the theme colours', swatches.length >= 3, swatches.join(','));
+    if (swatches.length) {
+        await page.click(`${H} .dz-right [data-swatch="color"][data-val="${swatches[swatches.length - 1]}"]`);
+        await sleep(200);
+        const hex = swatches[swatches.length - 1];
+        const rgb = `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
+        check('a swatch sets the colour', (await canvasStyle(headline.id, 'color')) === rgb, await canvasStyle(headline.id, 'color'));
+    }
+    await selectLayer('root');
+    await page.keyboard.press('Escape');
+    await sleep(150);
+    await page.click(`${H} .dz-right [data-doc-layout="canvas"]`);
+    await sleep(250);
+    check('a full-canvas page shows the plain page', (await canvasBg()) === 'rgb(255, 255, 255)', await canvasBg());
+    await page.click(`${H} .dz-right [data-doc-layout="theme"]`);
+    await sleep(250);
+
     // ---- Touch: tap selects, dragging the selected layer moves it, a swipe elsewhere scrolls ---------
     await page.setViewport({ width: 1600, height: 1000, hasTouch: true });
     await sleep(400);

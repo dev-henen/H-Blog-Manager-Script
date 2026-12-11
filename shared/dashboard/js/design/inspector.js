@@ -279,6 +279,9 @@ export class Inspector {
                 input = `<div class="dz-color"><input type="color" data-key="${key}" data-kind="color" value="${toHex6(str || '#ffffff')}" aria-label="${esc(c.label)}">
                     <input data-key="${key}" data-kind="color-text" value="${esc(str)}" placeholder="${key === 'color' ? 'Theme colour' : 'None'}" spellcheck="false">
                     <button type="button" class="icon-btn" data-clear="${key}" title="Clear" aria-label="Clear">${icon('close', 13)}</button></div>`;
+                const swatches = this.themeColors();
+                if (swatches.length)
+                    input += `<div class="dz-swatches" role="group" aria-label="Theme colours">${swatches.map((sw) => `<button type="button" data-swatch="${key}" data-val="${sw.hex}" style="--sw:${sw.hex}" class="${str.toLowerCase() === sw.hex ? 'on' : ''}" title="${esc(sw.name)} (${sw.hex})" aria-label="Theme colour ${esc(sw.name)}"></button>`).join('')}</div>`;
                 break;
             }
             case 'size': {
@@ -511,6 +514,8 @@ export class Inspector {
         if (act === 'add')
             this.el.querySelector('.dz-ff:last-child [data-ff="label"]')?.select();
     }
+    /** The theme's colours, offered as swatches (from the canvas). */
+    themeColors = () => [];
     /** Current size of a layer on the canvas (for switching to a fixed size). */
     measure = () => ({ w: 0, h: 0 });
     async onClick(e) {
@@ -529,6 +534,12 @@ export class Inspector {
         if (al) {
             const [ax, ay] = al.dataset.align.split(',');
             this.setStyle({ ax: ax, ay: ay }, '');
+            return;
+        }
+        const sw = t.closest('[data-swatch]');
+        if (sw) {
+            this.setStyle({ [sw.dataset.swatch]: sw.dataset.val }, '');
+            this.render();
             return;
         }
         const clear = t.closest('[data-clear]');

@@ -33,6 +33,34 @@ final class DesignController extends AdminController
         return $this->ok(['items' => array_map([$this, 'present'], $rows)]);
     }
 
+    /**
+     * GET /design/theme-look: the active theme's stylesheets (links and inline styles from the head of its pages),
+     * so the designer's canvas shows designs in the theme's fonts and colours.
+     */
+    public function themeLook(Request $request): Response
+    {
+        $this->authorize('manage_pages');
+        $links = [];
+        $styles = [];
+        try {
+            $html = $this->app->view()->renderTheme('404', ['page_title' => (string) $this->app->setting('site.name'), 'message' => '']);
+            $head = preg_match('#<head\b[^>]*>(.*?)</head>#is', $html, $m) ? $m[1] : '';
+            if (preg_match_all('#<link\b[^>]*>#i', $head, $tags)) {
+                foreach ($tags[0] as $tag) {
+                    if (preg_match('#\brel=["\']?stylesheet#i', $tag) && preg_match('#\bhref=["\']([^"\']+)#i', $tag, $h)) {
+                        $links[] = html_entity_decode($h[1], ENT_QUOTES | ENT_HTML5);
+                    }
+                }
+            }
+            if (preg_match_all('#<style\b[^>]*>(.*?)</style>#is', $head, $blocks)) {
+                $styles = $blocks[1];
+            }
+        } catch (\Throwable) {
+            // A theme that cannot render its 404 page: the canvas stays plain.
+        }
+        return $this->ok(['links' => $links, 'styles' => $styles]);
+    }
+
     public function show(Request $request): Response
     {
         $this->authorize('manage_pages');
