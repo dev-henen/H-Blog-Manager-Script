@@ -33,14 +33,7 @@ final class Installer
         $requirements = $this->requirements();
         $ready = !in_array(false, array_column($requirements, 'ok'), true);
 
-        $values = [
-            'db_driver' => 'mysql', 'db_host' => '127.0.0.1', 'db_port' => '', 'db_name' => '', 'db_user' => '', 'db_pass' => '',
-            'site_name' => 'My Blog', 'site_description' => 'Thoughts, stories and ideas.',
-            'theme' => 'default',
-            'render_mode' => 'server', 'timezone' => 'UTC', 'language' => 'en', 'posts_per_page' => '20',
-            'newsletter' => '1', 'cookie_notice' => '1',
-            'admin_name' => '', 'admin_email' => '', 'admin_password' => '',
-        ];
+        $values = self::DEFAULTS;
         $errors = [];
         $features = $this->app->get(FeatureManager::class)->all();
         $chosenFeatures = ['blog'];
@@ -102,6 +95,58 @@ final class Installer
     }
 
     private const CHECKBOXES = ['newsletter', 'cookie_notice'];
+
+    /** The installer's answers and their defaults (the web form and `penrook install` share them). */
+    public const DEFAULTS = [
+        'db_driver' => 'mysql', 'db_host' => '127.0.0.1', 'db_port' => '', 'db_name' => '', 'db_user' => '', 'db_pass' => '',
+        'site_name' => 'My Blog', 'site_description' => 'Thoughts, stories and ideas.',
+        'theme' => 'default',
+        'render_mode' => 'server', 'timezone' => 'UTC', 'language' => 'en', 'posts_per_page' => '20',
+        'newsletter' => '1', 'cookie_notice' => '1',
+        'admin_name' => '', 'admin_email' => '', 'admin_password' => '',
+    ];
+
+    /**
+     * Install without the web form (`penrook install`, used by the desktop server app): the same answers, defaults
+     * and checks as the form. `features` is a list of feature ids (default: blog).
+     *
+     * @param array<string, mixed> $answers
+     * @return array{ok: bool, errors?: array<string, string>, upgraded?: bool}
+     */
+    public function installWith(array $answers): array
+    {
+        if ($this->app->installed()) {
+            return ['ok' => false, 'errors' => ['form' => 'Penrook is already installed here.']];
+        }
+        $values = self::DEFAULTS;
+        foreach ($values as $key => $default) {
+            if (array_key_exists($key, $answers) && is_scalar($answers[$key])) {
+                $values[$key] = in_array($key, self::CHECKBOXES, true) ? ($answers[$key] && $answers[$key] !== '0' ? '1' : '') : trim((string) $answers[$key]);
+            }
+        }
+        $all = $this->app->get(FeatureManager::class)->all();
+        $features = array_values(array_intersect(array_map('strval', (array) ($answers['features'] ?? ['blog'])), array_keys($all)));
+        $errors = $this->validate($values);
+        if ($features === []) {
+            $errors['features'] = 'Choose at least one thing the site will do.';
+        }
+        $requirements = $this->requirements();
+        foreach ($requirements as $r) {
+            if (!$r['ok']) {
+                $errors['requirements'] = $r['label'] . ': ' . $r['hint'];
+                break;
+            }
+        }
+        if ($errors !== []) {
+            return ['ok' => false, 'errors' => $errors];
+        }
+        try {
+            $result = $this->install($values + ['features' => $features]);
+        } catch (\PDOException $e) {
+            return ['ok' => false, 'errors' => ['db' => 'Could not connect to the database: ' . $this->pdoMessage($e)]];
+        }
+        return ['ok' => true, 'upgraded' => $result['upgraded']];
+    }
 
     /** @return list<array{label:string,ok:bool,hint:string}> */
     public function requirements(): array

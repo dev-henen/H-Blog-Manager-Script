@@ -170,6 +170,19 @@ switch ($command) {
         $out("Updated {$r['from']} -> {$r['to']}. Run `php bin/penrook migrate`.");
         break;
 
+    case 'install':
+        // Install without a browser: penrook install --answers <file.json>, or the JSON on standard input.
+        // Prints {"ok":true} or {"ok":false,"errors":{...}} (exit code 1). Used by the desktop server app.
+        $i = array_search('--answers', $args, true);
+        $raw = $i !== false && isset($args[$i + 1]) ? (string) @file_get_contents($args[$i + 1]) : (string) stream_get_contents(STDIN);
+        $answers = json_decode($raw, true);
+        if (!is_array($answers)) {
+            $fail('Give the answers as JSON: penrook install --answers <file.json> (or on standard input).');
+        }
+        $result = $app->get(\App\Services\Installer::class)->installWith($answers);
+        fwrite(STDOUT, json_encode($result, JSON_UNESCAPED_SLASHES) . PHP_EOL);
+        exit($result['ok'] ? 0 : 1);
+
     case 'version':
         $out('Penrook ' . Application::VERSION);
         break;
@@ -195,6 +208,7 @@ switch ($command) {
 Penrook $version
 
   serve [host:port]                 Run the local dev server (default 127.0.0.1:8000)
+  install --answers <file.json>     Install without a browser (answers as in the web installer; or JSON on stdin)
   migrate                           Apply database migrations
   cron                              Run background jobs (add to crontab every 5 min)
   cache:clear                       Clear page cache and compiled templates
