@@ -9,11 +9,20 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 0. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
    their APIs) but were never tried against live accounts.
-1. **One-click server installer ("Penrook Server")**, started 2026-12-11: plan and decisions in
-   `docs/future/one-click-server-installer.md`. Next: the .NET core service (`desktop/src`: component catalogue, process
-   supervisor, projects, local API), then the Avalonia app, start-up service, tunnels, packaging, CI builds. Needs the
-   user's permission to download and run PHP, Caddy, PostgreSQL and cloudflared on this machine for end-to-end tests.
-   Build the helper with `cargo build --release --target x86_64-pc-windows-msvc` (the default Rust host here is GNU).
+1. **Penrook Server** (one-click server; code in `desktop/`, see desktop/README.md, docs/server.md and
+   docs/future/one-click-server-installer.md). Still to do:
+   - Release Penrook 2.0.1 first (it has `penrook install`, which new sites need; CHANGELOG section ready), then the
+     first `server-v1.0.0` tag (CI builds and attaches the installers). Ask the user before both.
+   - Install the MSI on a Windows machine (needs administrator) and run the Linux install script on a systemd machine
+     or VM; neither was run here.
+   - Custom domains: the core writes Caddy blocks for `Project.Domain` (automatic HTTPS) but the app has no screen
+     to set one, and named Cloudflare tunnels (custom domain without open ports) are not done.
+   - Quick tunnels work (start, address, stop) but a public request could not be checked from this network (it blocks
+     Cloudflare's port 7844 to one region).
+   - Updates from the app: newer runtimes (re-pin with desktop/tools/update-catalogue.mjs) and Penrook updates per site;
+     the app updating itself.
+   - Code signing (Windows certificate, Apple Developer account) when the user has them; Node engine and MongoDB options
+     when those exist.
 
 ## Standing rules from the user
 
