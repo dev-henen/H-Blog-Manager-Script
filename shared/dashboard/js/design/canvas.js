@@ -85,10 +85,11 @@ export class Canvas {
             return; // re-rendered when the edit ends
         const design = this.store.design;
         const layout = this.hooks.layout();
-        const css = designCss(design, { layout, editor: true });
+        const components = this.hooks.components();
+        const css = designCss(design, { layout, editor: true, components });
         if (this.styleEl.textContent !== css)
             this.styleEl.textContent = css;
-        const html = '<div class="pd-root" data-pd="root">' + designHtml(design, { layout, editor: true }) + '</div>';
+        const html = '<div class="pd-root" data-pd="root">' + designHtml(design, { layout, editor: true, components }) + '</div>';
         if (html !== this.lastHtml) {
             this.lastHtml = html;
             this.stage.innerHTML = html;

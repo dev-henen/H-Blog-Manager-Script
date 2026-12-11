@@ -463,7 +463,7 @@
         },
         {
             "method": "POST",
-            "path": "/forms/{id:[a-z0-9]+}",
+            "path": "/forms/{id:[a-z0-9-]+}",
             "access": "public",
             "handler": "FormController@submit"
         },

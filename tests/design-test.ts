@@ -115,6 +115,7 @@ try {
     }, value);
     const toastText = (): Promise<string> => page.$eval('#toasts', (el: Element) => el.textContent || '');
     const center = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    const findNode = (n: Any, id: string): Any => n.id === id ? n : (n.children || []).map((c: Any) => findNode(c, id)).find(Boolean);
 
     // ---- Every built-in layout and section passes the server's checks ---------------
     await page.goto(BASE + '/dashboard/design', { waitUntil: 'networkidle0' });
@@ -384,8 +385,6 @@ try {
     check('title loses the unsaved mark', !/•/.test(await page.$eval(`${H} .host-title`, (el: Element) => el.textContent || '')));
 
     const saved = pageId ? (await api(`/pages/${pageId}`)).page : null;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const findNode = (n: Any, id: string): Any => n.id === id ? n : (n.children || []).map((c: Any) => findNode(c, id)).find(Boolean);
     if (saved) {
         const d = saved.design;
         check('saved: settings', saved.slug === 'design-test-' + stamp && saved.layout === 'canvas', `${saved.slug} ${saved.layout}`);
@@ -449,7 +448,7 @@ try {
     check('designer reopens after a reload', !!(await byName(/^Designed by a test$/)));
 
     // ---- Save as section ------------------------------------------------------------------------
-    const cta = (await childrenOf('root')).at(-1) as Layer;
+    const cta = (await byName(/^Call to action$/)) as Layer;
     const cb = (await screenBox(cta.id)) as Box;
     await selectLayer(cta.id);
     await page.mouse.click(cb.x + 6, cb.y + 6, { button: 'right' });
@@ -467,7 +466,42 @@ try {
     await page.click(`${H} .dz-tabs [data-tab="insert"]`);
     await page.waitForSelector(`${H} [data-drag="lib:${sectionId}"]`, { timeout: 3000 }).catch(() => {});
     check('saved section is offered under Insert', !!(await page.$(`${H} [data-drag="lib:${sectionId}"]`)));
+
+    // ---- Linked sections: inserting a saved section links it; changing the section updates the page -------
     await page.click(`${H} .dz-tabs [data-tab="layers"]`);
+    await selectLayer('root');
+    await page.click(`${H} .dz-tabs [data-tab="insert"]`);
+    await page.waitForSelector(`${H} [data-add="lib:${sectionId}"]`);
+    await page.click(`${H} [data-add="lib:${sectionId}"]`);
+    await sleep(250);
+    await page.click(`${H} .dz-tabs [data-tab="layers"]`);
+    const link = (await childrenOf('root')).at(-1) as Layer;
+    const linkHtml = await innerHtml(link.id);
+    check('a saved section is inserted as a link', link.name === 'Test band ' + stamp && linkHtml.includes('Ready to start?') && !linkHtml.includes('data-pd='), link.name + ' ' + linkHtml.slice(0, 120));
+    check('a link has no layers of its own', (await childrenOf(link.id)).length === 0);
+    await page.click(`${H} [data-dz-save]`);
+    await sleep(700);
+    const sec = (await api('/design/library/' + sectionId)).item;
+    const changed = JSON.parse(JSON.stringify(sec.design).replace('Ready to start?', 'Changed in the section'));
+    const upd = await api('/design/library/' + sectionId, 'PUT', { name: sec.name, description: '', design: changed });
+    check('saving the section updates pages that link to it', upd.pages_updated >= 1 && /updated/.test(upd.message || ''), JSON.stringify(upd).slice(0, 160));
+    const pub = await page.evaluate(async (u: string) => (await fetch(u)).text(), '/p/design-test-' + stamp);
+    check('the page shows the new version', pub.includes('Changed in the section'));
+    await page.reload({ waitUntil: 'networkidle0' });
+    await page.waitForSelector(`${H} .dz-frame`);
+    await sleep(500);
+    check('the designer shows the new version', (await innerHtml(link.id)).includes('Changed in the section'));
+    // Deleting the section leaves a copy where it was linked.
+    await api('/design/library/' + sectionId, 'DELETE');
+    sectionId = 0;
+    const after = (await api(`/pages/${pageId}`)).page;
+    const copied = findNode(after.design.root, link.id);
+    check('deleting the section leaves a copy in the page', copied?.type === 'frame' && JSON.stringify(copied).includes('Changed in the section'), JSON.stringify(copied).slice(0, 120));
+    const pub2 = await page.evaluate(async (u: string) => (await fetch(u)).text(), '/p/design-test-' + stamp);
+    check('and the page still shows it', pub2.includes('Changed in the section'));
+    await page.reload({ waitUntil: 'networkidle0' });
+    await page.waitForSelector(`${H} .dz-frame`);
+    await sleep(500);
 
     // ---- A layout with sections ------------------------------------------------------------------
     await page.goto(BASE + '/dashboard/design/page/new?from=preset:landing', { waitUntil: 'networkidle0' });

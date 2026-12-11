@@ -13,7 +13,7 @@ Penrook 2.0 is a complete rewrite of Penrook 1.x.
   section, public pages, starter pages and menu entry.
 - **Page designer:** design pages visually (frames with column, row, grid or free layout, text with bold, italic and
   links, pictures, buttons, icons, video, and forms with an inbox of entries), with drag to arrange, resize handles,
-  snapping, tablet and phone changes, built-in layouts and sections, reusable saved sections and layouts, and pages
+  snapping, tablet and phone changes, built-in layouts and sections, saved sections linked into pages (change once, update everywhere), saved layouts, and pages
   either inside the theme or as a full canvas.
 - **Markdown editor** with live preview, drag-and-drop and pasted images, autosave, media players and video embeds.
 - **Themes:** four bundled themes (Default, Metro, Lumen, Journal), theme bundles for import and export, live

@@ -83,12 +83,15 @@ final class DesignRenderer
     private string $layout = 'theme';
     private string $host = '';
 
-    /** @param array<string, mixed> $design normalised by DesignSchema */
-    public function render(array $design, string $layout = 'theme', string $host = ''): string
+    /**
+     * @param array<string, mixed> $design normalised by DesignSchema
+     * @param array<int, array<string, mixed>> $components saved sections by id, for linked sections (Components::load)
+     */
+    public function render(array $design, string $layout = 'theme', string $host = '', array $components = []): string
     {
         $this->layout = $layout === 'canvas' ? 'canvas' : 'theme';
         $this->host = $host;
-        $root = $design['root'];
+        $root = self::expand($design['root'], $components);
         $html = '';
         foreach ($root['children'] ?? [] as $child) {
             $html .= $this->html($child, false, true);
@@ -601,6 +604,71 @@ final class DesignRenderer
             . '<button type="submit" class="pd-submit">' . self::esc((string) ($n['submit'] ?? 'Send')) . '</button>'
             . '<p class="pd-msg pd-ok" id="pdf-' . $id . '-ok" role="status">' . self::esc((string) ($n['success'] ?? '')) . '</p>'
             . '<p class="pd-msg pd-err" id="pdf-' . $id . '-err" role="alert">The form could not be sent. Please check it and try again.</p></form>';
+    }
+
+    /**
+     * Linked sections drawn in: each component layer becomes a frame (its own id, style and sizes) holding the saved
+     * section's layers, whose ids get the component's id in front ("<component>-<layer>"), so a section used twice
+     * on a page stays apart. A section that links back to itself, or is missing, comes out empty.
+     *
+     * @param array<string, mixed> $node
+     * @param array<int, array<string, mixed>> $components
+     * @param list<int> $stack sections being drawn (to stop loops)
+     * @return array<string, mixed>
+     */
+    public static function expand(array $node, array $components, array $stack = [], string $prefix = '', bool $inner = false): array
+    {
+        $id = $prefix !== '' ? $prefix . '-' . $node['id'] : (string) $node['id'];
+        if (($node['type'] ?? '') === 'component') {
+            $ref = (int) ($node['ref'] ?? 0);
+            $out = ['id' => $id, 'type' => 'frame', 'style' => $node['style'] ?? []];
+            foreach (['tablet', 'phone'] as $bp) {
+                if (isset($node[$bp])) {
+                    $out[$bp] = $node[$bp];
+                }
+            }
+            $children = [];
+            $section = $components[$ref] ?? null;
+            if (is_array($section) && !in_array($ref, $stack, true)) {
+                foreach ($section['root']['children'] ?? [] as $child) {
+                    $children[] = self::expand($child, $components, [...$stack, $ref], $id, true);
+                }
+            }
+            $out['children'] = $children;
+            if ($inner) {
+                $out['_in'] = true;
+            }
+            return $out;
+        }
+        $out = $node;
+        $out['id'] = $id;
+        if ($inner) {
+            $out['_in'] = true;
+        }
+        if (isset($node['children'])) {
+            $out['children'] = [];
+            foreach ($node['children'] as $child) {
+                $out['children'][] = self::expand($child, $components, $stack, $prefix, $inner);
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * The saved sections a design links to, directly.
+     *
+     * @param array<string, mixed> $node
+     * @return list<int>
+     */
+    public static function refs(array $node): array
+    {
+        $out = ($node['type'] ?? '') === 'component' ? [(int) ($node['ref'] ?? 0)] : [];
+        foreach ($node['children'] ?? [] as $child) {
+            if (is_array($child)) {
+                array_push($out, ...self::refs($child));
+            }
+        }
+        return array_values(array_unique($out));
     }
 
     /** @var array<string, string>|null */

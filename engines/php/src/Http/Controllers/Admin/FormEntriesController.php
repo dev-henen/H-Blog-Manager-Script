@@ -20,7 +20,7 @@ final class FormEntriesController extends AdminController
             FROM form_submissions f LEFT JOIN pages p ON p.id = f.page_id';
         $params = [];
         $form = $request->string('form');
-        if ($form !== '' && preg_match('/^[a-z0-9]{1,16}$/', $form)) {
+        if ($form !== '' && preg_match('/^[a-z0-9-]{1,120}$/', $form)) {
             $sql .= ' WHERE f.form_id = ?';
             $params[] = $form;
         }

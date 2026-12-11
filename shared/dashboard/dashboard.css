@@ -599,6 +599,8 @@ html.resizing .dz-frame, html.moving .dz-frame { pointer-events: none; }
 .dz-icons button svg { width: 20px; height: 20px; }
 .dz-icons button:hover { background: var(--surface-2); color: var(--ink); }
 .dz-icons button.on { background: var(--accent); color: var(--accent-ink); }
+.dz-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.dz-help { margin: -4px 0 8px; }
 .dz-ff-list { display: grid; gap: 8px; margin-bottom: 8px; }
 .dz-ff { display: grid; gap: 6px; padding: 8px; border-radius: 8px; background: var(--surface-2); }
 .dz-ff-top { display: flex; align-items: center; gap: 2px; }

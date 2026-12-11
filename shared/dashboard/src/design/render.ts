@@ -8,7 +8,7 @@
  */
 import { DESIGN_ICONS } from './icon-set.js';
 
-export type NodeType = 'frame' | 'text' | 'image' | 'button' | 'video' | 'divider' | 'spacer' | 'html' | 'icon' | 'form';
+export type NodeType = 'frame' | 'text' | 'image' | 'button' | 'video' | 'divider' | 'spacer' | 'html' | 'icon' | 'form' | 'component';
 export type Size = 'fill' | 'hug' | number;
 export type Breakpoint = 'desktop' | 'tablet' | 'phone';
 
@@ -70,6 +70,12 @@ export interface DNode {
     icon?: string;
     /** Forms: fields, the send button's label, the message after sending, email the admins. */
     fields?: FormField[];
+    /** Linked sections (component layers): the saved section's id. */
+    ref?: number;
+    /** Set while rendering: a layer shown through a linked section (not selectable on its own). */
+    _in?: boolean;
+    /** Set while rendering: a linked section whose section is missing. */
+    _missing?: boolean;
     submit?: string;
     success?: string;
     notify?: boolean;
@@ -124,6 +130,7 @@ export const DEFAULTS: Record<NodeType, Style> = {
     html: { w: 'fill', h: 'hug' },
     icon: { w: 'hug', h: 'hug', size: 32 },
     form: { w: 'fill', h: 'hug', gap: 16 },
+    component: { w: 'fill', h: 'hug' },
 };
 
 export const FONTS: Record<'sans' | 'serif' | 'mono', string> = {
@@ -150,22 +157,47 @@ const RESETS: Record<string, string> = {
 type Decls = Record<string, string>;
 interface ParentCtx { eff: string; stackedFree: boolean; isRoot: boolean; ranks: Record<string, number> }
 
-export interface RenderOptions { layout?: 'theme' | 'canvas'; host?: string; editor?: boolean }
+export interface RenderOptions { layout?: 'theme' | 'canvas'; host?: string; editor?: boolean; /** Saved sections by id, for linked sections. */ components?: Record<number, Design> }
 
 /** One <style> block and the HTML, exactly as the server renders it. */
 export function renderDesign(design: Design, opts: RenderOptions = {}): string {
     const r = new Renderer(opts);
-    return '<style>' + r.css(design.root) + '</style><div class="pd-root"' + (opts.editor ? ' data-pd="root"' : '') + '>' + r.childrenHtml(design.root) + '</div>';
+    const root = expand(design.root, opts.components || {});
+    return '<style>' + r.css(root) + '</style><div class="pd-root"' + (opts.editor ? ' data-pd="root"' : '') + '>' + r.childrenHtml(root) + '</div>';
 }
 
 /** Only the CSS (the canvas updates it alone while dragging). */
 export function designCss(design: Design, opts: RenderOptions = {}): string {
-    return new Renderer(opts).css(design.root);
+    return new Renderer(opts).css(expand(design.root, opts.components || {}));
 }
 
 /** Only the HTML of the root's children. */
 export function designHtml(design: Design, opts: RenderOptions = {}): string {
-    return new Renderer(opts).childrenHtml(design.root);
+    return new Renderer(opts).childrenHtml(expand(design.root, opts.components || {}));
+}
+
+/**
+ * Linked sections drawn in, as DesignRenderer::expand: each component layer becomes a frame (its own id, style and
+ * sizes) holding the saved section's layers, their ids prefixed with "<component>-"; loops and missing sections
+ * come out empty.
+ */
+export function expand(node: DNode, components: Record<number, Design>, stack: number[] = [], prefix = '', inner = false): DNode {
+    const id = prefix !== '' ? prefix + '-' + node.id : node.id;
+    if (node.type === 'component') {
+        const ref = node.ref ?? 0;
+        const out: DNode = { id, type: 'frame', style: node.style || {} };
+        if (node.tablet) out.tablet = node.tablet;
+        if (node.phone) out.phone = node.phone;
+        const section = components[ref];
+        out.children = section && !stack.includes(ref) ? (section.root.children || []).map((c) => expand(c, components, [...stack, ref], id, true)) : [];
+        if (inner) out._in = true;
+        if (!section) out._missing = true;
+        return out;
+    }
+    const out: DNode = { ...node, id };
+    if (inner) out._in = true;
+    if (node.children) out.children = node.children.map((c) => expand(c, components, stack, prefix, inner));
+    return out;
 }
 
 /** The style a node has at a size: defaults, then desktop, then tablet, then phone. */
@@ -464,11 +496,12 @@ class Renderer {
 
     private html(n: DNode, inLink: boolean, rootChild = false): string {
         const cls = 'pd-' + n.id;
-        const data = this.editor ? ` data-pd="${n.id}"` : '';
+        const data = this.editor && !n._in ? ` data-pd="${n.id}"` : '';
         const link = n.href != null && n.href !== '' && !inLink;
         const a = link ? ' href="' + esc(n.href as string) + '"' + (n.newTab ? ' target="_blank" rel="noopener"' : '') : '';
         switch (n.type) {
             case 'frame': {
+                if (this.editor && n._missing) return '<div class="' + cls + ' pd-ph"' + data + '><span>Linked section not found</span></div>';
                 const kids = (n.children || []).map((c) => this.html(c, inLink || link)).join('');
                 if (link) return '<a class="' + cls + ' pd-a"' + data + a + '>' + kids + '</a>';
                 const tag = n.tag || 'div';

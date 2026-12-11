@@ -66,7 +66,8 @@ choose what the site is for, and the theme presents everything.
   testimonial, pricing, questions, gallery, call to action, contact, footer).
 - **Forms** for messages, sign-ups and requests, with required fields, spam protection, an email to the admins for
   each entry, and an inbox of entries in the dashboard (with CSV download).
-- **Reuse your work:** save any part of a page as a section, or a whole page as a layout for new pages.
+- **Reuse your work:** save any part of a page as a section and link it into other pages (change it once, every page
+  follows), or save a whole page as a layout for new pages.
 - **Inside the theme or full canvas:** keep the theme's header and footer around the design, or design the whole page.
 - Undo and redo, copy and paste between pages, keyboard shortcuts, and a preview with the real theme.
 

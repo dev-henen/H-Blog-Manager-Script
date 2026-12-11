@@ -71,6 +71,11 @@ export class Inspector {
                 <div class="dz-icons" role="listbox" aria-label="Icons">${Object.entries(DESIGN_ICONS).map(([name, shapes]) => `<button type="button" role="option" data-icon="${name}" class="${n.icon === name ? 'on' : ''}" aria-selected="${n.icon === name}" title="${name === 'x-social' ? 'X (Twitter)' : name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg></button>`).join('')}</div></div>`);
             content.push(field('Label for screen readers', `<input data-prop="alt" value="${esc(n.alt || '')}" placeholder="Leave empty if it is decoration">`));
         }
+        if (n.type === 'component') {
+            content.push(`<p class="help">This is linked to the saved section${n.name ? ` <strong>${esc(n.name)}</strong>` : ''}: it shows the section as it is now, on every page that uses it. Change it in the section itself.</p>
+                <div class="dz-acts"><button type="button" class="btn ghost small" data-act="edit-section">${icon('pen', 15)} Edit section</button>
+                <button type="button" class="btn ghost small" data-act="unlink">${icon('unlink', 15)} Unlink, keep a copy</button></div>`);
+        }
         if (n.type === 'form') {
             const kinds = [['text', 'Short text'], ['email', 'Email'], ['tel', 'Phone'], ['textarea', 'Long text'], ['select', 'Choice'], ['checkbox', 'Tick box']];
             const fields = n.fields || [];

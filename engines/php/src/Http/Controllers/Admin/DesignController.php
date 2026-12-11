@@ -8,6 +8,7 @@ use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\ActivityRepository;
+use App\Services\Design\Components;
 use App\Services\Design\DesignSchema;
 
 /**
@@ -54,13 +55,20 @@ final class DesignController extends AdminController
         $data = $this->validated($request, false);
         $this->app->db()->update('designs', $data + ['updated_at' => gmdate('Y-m-d H:i:s')], ['id' => (int) $row['id']]);
         $this->app->get(ActivityRepository::class)->log('design.update', $data['name']);
-        return $this->ok(['item' => $this->present($this->findId((int) $row['id'])), 'message' => ucfirst((string) $row['kind']) . ' saved']);
+        // Pages that show this section linked are drawn again with the new version.
+        $pages = $row['kind'] === 'section' ? $this->app->get(Components::class)->refreshPagesUsing((int) $row['id']) : 0;
+        $message = ucfirst((string) $row['kind']) . ' saved' . ($pages > 0 ? ' and ' . $pages . ' page' . ($pages > 1 ? 's' : '') . ' updated' : '');
+        return $this->ok(['item' => $this->present($this->findId((int) $row['id'])), 'message' => $message, 'pages_updated' => $pages]);
     }
 
     public function destroy(Request $request): Response
     {
         $this->authorize('manage_pages');
         $row = $this->find($request);
+        if ($row['kind'] === 'section') {
+            // Pages and other designs that link to it keep a copy of its layers.
+            $this->app->get(Components::class)->unlinkEverywhere((int) $row['id']);
+        }
         $this->app->db()->run('DELETE FROM designs WHERE id = ?', [(int) $row['id']]);
         $this->app->get(ActivityRepository::class)->log('design.delete', (string) $row['name']);
         return $this->ok(['message' => ucfirst((string) $row['kind']) . ' deleted']);

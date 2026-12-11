@@ -99,8 +99,11 @@ save.
 ### Reusing work
 
 - **Save as section:** select one or more layers, right-click and choose *Save as section*. It then appears under
-  Insert in every design and in *Design, Sections*. Inserting a section copies it: changing the saved section later
-  does not change pages that already use it.
+  Insert in every design and in *Design, Sections*.
+- **Linked sections:** a saved section inserted from Insert is linked: change the section once (in *Design, Sections*,
+  or *Edit section* in its settings) and every page that uses it follows when you save. Its layers can't be changed
+  from the page; to change it on one page only, right-click it and choose *Unlink, keep a copy*. Deleting a saved
+  section leaves a copy on the pages that used it. The built-in sections are always copied.
 - **Layouts:** design a page layout under *Design, Layouts, New layout*; new pages can then start from it.
 - **Copy and paste** works between pages, and between dashboard tabs and windows.
 

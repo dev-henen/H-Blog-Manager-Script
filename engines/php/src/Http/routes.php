@@ -90,7 +90,7 @@ return function (Router $r, Application $app): void {
     $r->get('/subscribe', [NewsletterController::class, 'manage']);
 
     // Entries sent with forms made in the page designer.
-    $r->post('/forms/{id:[a-z0-9]+}', [FormController::class, 'submit']);
+    $r->post('/forms/{id:[a-z0-9-]+}', [FormController::class, 'submit']);
 
     $r->get('/login', [AuthController::class, 'login']);
     $r->post('/login', [AuthController::class, 'login']);

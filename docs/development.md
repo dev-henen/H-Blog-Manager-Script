@@ -78,7 +78,7 @@ The dashboard is TypeScript in `shared/dashboard/src`, compiled to `shared/dashb
 
   Every change to the design goes through `store.change()` (one undo step) or `begin()` / `preview()` / `commit()`
   during a drag. The server validates designs (`Services/Design/DesignSchema.php`) and renders them
-  (`DesignRenderer.php`); the format is in `shared/contract/DESIGN.md`.
+  (`DesignRenderer.php`; linked sections are loaded and kept up to date by `Components.php`); the format is in `shared/contract/DESIGN.md`.
 
 ## Contributing
 

@@ -25,7 +25,7 @@ function firstDiff(a: string, b: string): string {
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'pd-'));
-function php(design: unknown): { design?: unknown; theme?: string; canvas?: string; error?: string } {
+function php(design: unknown): { design?: unknown; components?: Record<number, unknown>; theme?: string; canvas?: string; error?: string } {
     const f = join(dir, 'd.json');
     writeFileSync(f, JSON.stringify(design));
     return JSON.parse(execFileSync('php', [join(here, 'design-render.php'), f], { encoding: 'utf8' }));
@@ -68,6 +68,25 @@ const samples: Record<string, unknown> = {
             ] },
         { id: 'fe', type: 'form', style: {} },
     ] } },
+    // Linked sections: used twice (ids stay apart), sized and placed per link, nested, looping back, and missing.
+    'linked sections': { components: {
+        7: { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
+            { id: 'band', type: 'frame', name: 'Band', style: { layout: 'row', gap: 12, bg: '#ffeeee', padding: [16, 16, 16, 16] }, phone: { gap: 4 }, children: [
+                { id: 'hi', type: 'text', text: 'Hello from a linked section', style: { size: 20 } },
+                { id: 'inner', type: 'component', ref: 8, style: { w: 200 } },
+            ] },
+        ] } },
+        8: { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
+            { id: 'cta', type: 'button', text: 'Go', href: '/go', style: {} },
+            { id: 'loop', type: 'component', ref: 7, style: {} },
+            { id: 'f', type: 'form', fields: [{ id: 'e', kind: 'email', label: 'Email', required: true }], style: {} },
+        ] } },
+    }, design: { version: 1, root: { id: 'root', type: 'frame', style: { gap: 20 }, children: [
+        { id: 'l1', type: 'component', ref: 7, style: {} },
+        { id: 'l2', type: 'component', ref: 7, style: { maxW: 600 }, tablet: { show: false } },
+        { id: 'fr', type: 'frame', style: { layout: 'free', h: 300 }, children: [{ id: 'l3', type: 'component', ref: 8, style: { x: 10, y: 20, w: 300 } }] },
+        { id: 'gone', type: 'component', ref: 99, style: {} },
+    ] } } },
     'rich text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
         // Overlapping bold, italic and a link; a line break inside a mark; ranges past the end are clamped.
         { id: 't1', type: 'text', text: 'Bold, both, italic and a link.\nNext line & <more>', style: {}, marks: [
@@ -88,7 +107,7 @@ for (const [name, design] of Object.entries(samples)) {
     const p = php(design);
     if (p.error) { check(name, false, 'php: ' + p.error); continue; }
     for (const layout of ['theme', 'canvas'] as const) {
-        const ts = renderDesign(p.design, { layout, host: 'example.com' });
+        const ts = renderDesign(p.design, { layout, host: 'example.com', components: (p.components || {}) as Record<number, never> });
         const expected = p[layout] as string;
         check(`${name} [${layout}]`, ts === expected, ts === expected ? '' : firstDiff(expected, ts));
     }
@@ -101,6 +120,7 @@ const refused: Record<string, unknown> = {
     'image address with quotes': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'image', src: '/a.png" onerror="x', style: {} }] } },
     'javascript: link in a text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'text', text: 'hi', marks: [{ s: 0, e: 2, href: 'javascript:alert(1)' }], style: {} }] } },
     'repeated form field ids': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'form', fields: [{ id: 'a', kind: 'text', label: 'A' }, { id: 'a', kind: 'email', label: 'B' }], style: {} }] } },
+    'linked section without a section': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'component', style: {} }] } },
     'unknown icon': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'icon', icon: 'nope', style: {} }] } },
     'duplicate ids': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'spacer', style: {} }, { id: 'x', type: 'spacer', style: {} }] } },
 };

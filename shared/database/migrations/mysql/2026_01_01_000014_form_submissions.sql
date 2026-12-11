@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS form_submissions (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     page_id INT UNSIGNED NULL,
-    form_id VARCHAR(16) NOT NULL,
+    form_id VARCHAR(120) NOT NULL,
     form_name VARCHAR(160) NOT NULL,
     data LONGTEXT NOT NULL,
     read_at DATETIME NULL,

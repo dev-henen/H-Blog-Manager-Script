@@ -19,7 +19,7 @@ A node:
 | Field | Types | Meaning |
 |---|---|---|
 | `id` | all | `[a-z0-9]{1,16}`, unique in the design; the root is `root` |
-| `type` | all | `frame`, `text`, `image`, `button`, `video`, `divider`, `spacer`, `html`, `icon`, `form` |
+| `type` | all | `frame`, `text`, `image`, `button`, `video`, `divider`, `spacer`, `html`, `icon`, `form`, `component` |
 | `name` | all | Layer name in the designer (up to 80 characters) |
 | `style` | all | Desktop style (below) |
 | `tablet`, `phone` | all | Style overrides for screens up to 1024px and up to 640px |
@@ -33,6 +33,7 @@ A node:
 | `url` | video | YouTube, Vimeo or Twitch page, or a video file (`.mp4 .webm .ogv .mov .m4v`) |
 | `fields` | form | Up to 30 `{id, kind, label, required?, placeholder?, options?}`: `id` as a layer id, unique in the form (it is the field's `name`); `kind` `text` (default for anything else), `email`, `tel`, `textarea`, `select`, `checkbox`; `label` up to 120 characters; `placeholder` up to 160 (not for `select`, `checkbox`); `options` for `select`, up to 50 distinct non-empty choices |
 | `submit`, `success`, `notify` | form | Button label (default `Send`), message shown after sending (default `Thank you. Your message has been sent.`), email the site's admins about each entry |
+| `ref` | component | A linked section: the id of a saved section (`designs`, kind `section`) shown here as it is now |
 | `href`, `newTab` | frame, text, image, button, icon | Link (`http(s)://`, `mailto:`, `tel:`, a site path or `#anchor`); links inside a linked frame are dropped |
 | `html` | html | Raw HTML, only from users with the `unfiltered_html` capability (admins) |
 | `locked`, `open` | all | Designer state (locked layer, expanded in the layers panel); not rendered |
@@ -71,6 +72,13 @@ bg: #111111, color: #ffffff, radius: 8, weight: 600}`; divider `{w: fill, h: 1, 
 
 ## Rendering
 
+Before rendering, linked sections are drawn in: each `component` becomes a `frame` with the component's `id`, `style`,
+`tablet` and `phone`, holding the saved section's root children, whose ids (and their children's) get `<component id>-`
+in front, so a section used twice stays apart. A section that is missing, or that links back to a section being drawn,
+gives an empty frame. The rest of rendering works on that tree. When a saved section is saved, every page that shows
+it (directly or through another section) is rendered again; when it is deleted, each link to it, in pages and in other
+saved designs, is first replaced by a frame holding a copy of its layers (with new ids).
+
 The PHP renderer is the reference, line for line; in short:
 
 - HTML: the root becomes `<div class="pd-root">`; every other node gets the class `pd-<id>`. Frames use their `tag`
@@ -103,7 +111,7 @@ The PHP renderer is the reference, line for line; in short:
 
 ## Forms
 
-`POST /forms/{id}` takes an entry for form layer `{id}`. The engine finds the published page whose design holds that form
+`POST /forms/{id}` takes an entry for form layer `{id}` (inside a linked section, the id as drawn: `<component>-<form>`). The engine finds the published page whose design holds that form
 and accepts only its fields: required ones must be filled in (a checkbox ticked), `email` must be an email address and a
 `select` one of its options; text is trimmed and cut to 300 characters (5,000 for `textarea`). Requests from other
 sites get 419, more than 10 entries an hour from one address 429, an unknown form 404. A filled-in `_hp` field (bots)

@@ -92,10 +92,10 @@ export function label(n: DNode): string {
 }
 
 export const TYPE_LABELS: Record<NodeType, string> = {
-    frame: 'Frame', text: 'Text', image: 'Image', button: 'Button', video: 'Video', divider: 'Divider', spacer: 'Spacer', html: 'HTML code', icon: 'Icon', form: 'Form',
+    frame: 'Frame', text: 'Text', image: 'Image', button: 'Button', video: 'Video', divider: 'Divider', spacer: 'Spacer', html: 'HTML code', icon: 'Icon', form: 'Form', component: 'Linked section',
 };
 export const TYPE_ICONS: Record<NodeType, string> = {
-    frame: 'frame', text: 'type', image: 'image', button: 'button', video: 'video', divider: 'divider', spacer: 'spacer', html: 'code', icon: 'star', form: 'mail',
+    frame: 'frame', text: 'type', image: 'image', button: 'button', video: 'video', divider: 'divider', spacer: 'spacer', html: 'code', icon: 'star', form: 'mail', component: 'section',
 };
 
 /* ---- new elements --------------------------------------------------------- */
@@ -115,6 +115,7 @@ export function makeNode(kind: InsertKind): DNode {
         case 'spacer': return { id, type: 'spacer', style: {} };
         case 'html': return { id, type: 'html', html: '<p>HTML</p>', style: {} };
         case 'icon': return { id, type: 'icon', icon: 'star', style: {} };
+        case 'component': return { id, type: 'component', ref: 0, style: {} };
         case 'form': return {
             id, type: 'form', style: { gap: 16 }, submit: 'Send message', success: 'Thank you. Your message has been sent.', notify: true,
             fields: [

@@ -15,7 +15,7 @@ use App\Core\HttpException;
 final class DesignSchema
 {
     public const VERSION = 1;
-    public const TYPES = ['frame', 'text', 'image', 'button', 'video', 'divider', 'spacer', 'html', 'icon', 'form'];
+    public const TYPES = ['frame', 'text', 'image', 'button', 'video', 'divider', 'spacer', 'html', 'icon', 'form', 'component'];
     /** Field kinds in a form layer. */
     public const FIELD_KINDS = ['text', 'email', 'tel', 'textarea', 'select', 'checkbox'];
     public const MAX_NODES = 3000;
@@ -155,6 +155,14 @@ final class DesignSchema
         }
         if ($type === 'form') {
             $out += $this->form($n);
+        }
+        if ($type === 'component') {
+            // A linked section: drawn from the saved section (library item) each time the page is rendered.
+            $ref = $n['ref'] ?? null;
+            if (!is_int($ref) && !(is_string($ref) && ctype_digit($ref))) {
+                $this->fail('A linked section has no section to show.');
+            }
+            $out['ref'] = (int) $ref;
         }
         if ($type === 'video') {
             $url = trim((string) ($n['url'] ?? ''));

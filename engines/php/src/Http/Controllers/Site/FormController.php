@@ -8,6 +8,7 @@ use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\ThrottleRepository;
+use App\Services\Design\Components;
 use App\Services\Design\DesignRenderer;
 use App\Services\Mailer;
 
@@ -22,7 +23,7 @@ final class FormController extends SiteController
     public function submit(Request $request): Response
     {
         $formId = (string) $request->param('id');
-        if (strlen($formId) > 16) {
+        if (strlen($formId) > 120) {
             throw HttpException::notFound('This form is no longer available.');
         }
         [$page, $form] = $this->find($formId);
@@ -86,13 +87,19 @@ final class FormController extends SiteController
      */
     private function find(string $formId): array
     {
+        // A form inside a linked section has the link's id in front ("<component>-<form>"), as it is shown.
+        $first = explode('-', $formId)[0];
         $rows = $this->app->db()->all(
             "SELECT id, title, slug, design FROM pages WHERE status = 'published' AND design LIKE ?",
-            ['%"id":"' . $formId . '","type":"form"%']
+            ['%"id":"' . $first . '","type":"' . ($first === $formId ? 'form' : 'component') . '"%']
         );
         foreach ($rows as $row) {
             $design = json_decode((string) $row['design'], true);
-            $form = is_array($design) ? self::findNode($design['root'] ?? [], $formId) : null;
+            if (!is_array($design)) {
+                continue;
+            }
+            $root = $first === $formId ? $design['root'] : DesignRenderer::expand($design['root'], $this->app->get(Components::class)->load($design));
+            $form = self::findNode($root, $formId);
             if ($form !== null && ($form['type'] ?? '') === 'form') {
                 return [$row, $form];
             }

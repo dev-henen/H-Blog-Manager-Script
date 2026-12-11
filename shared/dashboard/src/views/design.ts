@@ -33,8 +33,8 @@ export async function render(root: HTMLElement, { params, query, host }: ViewCon
 }
 
 /** A small live preview of a design. */
-function thumb(design: Design, layout: 'theme' | 'canvas' = 'theme'): string {
-    const doc = `<!doctype html><html><head><style>html,body{margin:0;overflow:hidden;background:#fff}body{font:16px/1.5 ui-sans-serif,system-ui,sans-serif;color:#111;width:1280px}</style></head><body>${renderDesign(design, { layout })}</body></html>`;
+function thumb(design: Design, layout: 'theme' | 'canvas' = 'theme', components: Record<number, Design> = {}): string {
+    const doc = `<!doctype html><html><head><style>html,body{margin:0;overflow:hidden;background:#fff}body{font:16px/1.5 ui-sans-serif,system-ui,sans-serif;color:#111;width:1280px}</style></head><body>${renderDesign(design, { layout, components })}</body></html>`;
     return `<div class="dz-thumb"><iframe tabindex="-1" aria-hidden="true" loading="lazy" sandbox="" srcdoc="${esc(doc)}"></iframe></div>`;
 }
 
@@ -104,13 +104,16 @@ async function library(root: HTMLElement, host: ViewHost, tab: string): Promise<
                     ? 'Sections are parts of a page you design once and drop into any page: a hero, a footer, a pricing table. Built-in ones get you started.'
                     : 'Layouts are whole pages to start new pages from. Built-in ones get you started; save your own from any design.';
                 items = (await api<{ items: LibItem[] }>('/design/library', { query: { kind } })).items;
+                // Saved sections, for drawing linked ones.
+                const sections = kind === 'section' ? items : (await api<{ items: LibItem[] }>('/design/library', { query: { kind: 'section' } })).items;
+                const comps: Record<number, Design> = Object.fromEntries(sections.map((x) => [x.id, x.design]));
                 const presets = kind === 'section' ? SECTIONS.map((s) => ({ id: s.id, name: s.name, description: s.description, design: { version: 1 as const, root: { id: 'root', type: 'frame' as const, style: {}, children: [s.build()] } }, layout: 'theme' as const }))
                     : LAYOUTS.map((l) => ({ id: l.id, name: l.name, description: l.description, design: l.build(), layout: l.layout }));
                 body.innerHTML = `
                     <div class="panel-head"><h2 class="section-title">Yours</h2><a class="btn ghost small" href="/dashboard/design/${kind}/new" data-open="tab">${icon('plus', 15)} New ${kind}</a></div>
                     <div class="dz-cards">${items.map((it) => `
                         <article class="dz-card" data-item="${it.id}" tabindex="0">
-                            <a href="/dashboard/design/${kind}/${it.id}" data-open="tab" class="dz-card-link" aria-label="Edit ${esc(it.name)}">${thumb(it.design, it.design.layout === 'canvas' ? 'canvas' : 'theme')}</a>
+                            <a href="/dashboard/design/${kind}/${it.id}" data-open="tab" class="dz-card-link" aria-label="Edit ${esc(it.name)}">${thumb(it.design, it.design.layout === 'canvas' ? 'canvas' : 'theme', comps)}</a>
                             <div class="dz-card-body"><strong>${esc(it.name)}</strong><small class="muted">${esc(it.description || '')}${it.description ? ' · ' : ''}${esc(timeAgo(it.updated_at))}</small></div>
                             <button type="button" class="icon-btn dz-card-more" data-more title="More actions" aria-label="More actions">${icon('more', 16)}</button>
                         </article>`).join('') || `<p class="muted">None yet. ${kind === 'section' ? 'In the designer, select a frame and choose "Save as section", or start from a built-in one below.' : 'Start from a built-in layout below, or create a new one.'}</p>`}</div>
@@ -213,7 +216,11 @@ async function library(root: HTMLElement, host: ViewHost, tab: string): Promise<
 /** Choose how a new page starts: blank, a built-in layout or a saved one. */
 export async function newPage(): Promise<void> {
     let saved: LibItem[] = [];
-    try { saved = (await api<{ items: LibItem[] }>('/design/library', { query: { kind: 'layout' } })).items; } catch { /* only built-in */ }
+    let comps: Record<number, Design> = {};
+    try {
+        saved = (await api<{ items: LibItem[] }>('/design/library', { query: { kind: 'layout' } })).items;
+        comps = Object.fromEntries((await api<{ items: LibItem[] }>('/design/library', { query: { kind: 'section' } })).items.map((x) => [x.id, x.design]));
+    } catch { /* only built-in */ }
     const options = [
         ...LAYOUTS.map((l) => ({ from: 'preset:' + l.id, name: l.name, description: l.description, design: l.build(), layout: l.layout })),
         ...saved.map((s) => ({ from: String(s.id), name: s.name, description: s.description, design: s.design, layout: (s.design.layout === 'canvas' ? 'canvas' : 'theme') as 'theme' | 'canvas' })),
@@ -223,7 +230,7 @@ export async function newPage(): Promise<void> {
         title: 'New page',
         wide: true,
         body: `<p class="muted">Start from a layout. You can change everything afterwards.</p><div class="dz-cards dz-pick">${options.map((o) => `
-            <button type="button" class="dz-card" data-from="${esc(o.from)}">${thumb(o.design, o.layout)}<div class="dz-card-body"><strong>${esc(o.name)}</strong><small class="muted">${esc(o.description)}</small></div></button>`).join('')}</div>`,
+            <button type="button" class="dz-card" data-from="${esc(o.from)}">${thumb(o.design, o.layout, comps)}<div class="dz-card-body"><strong>${esc(o.name)}</strong><small class="muted">${esc(o.description)}</small></div></button>`).join('')}</div>`,
         actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }],
         onOpen: (dlg) => { requestAnimationFrame(() => scaleThumbs(dlg)); dlg.querySelector('.dz-pick')?.addEventListener('click', (e) => {
             const b = (e.target as Element).closest<HTMLElement>('[data-from]');

@@ -6,7 +6,7 @@
  * panel. Zoom scales the iframe; the canvas element scrolls to pan (Space+drag or middle button).
  */
 import { designCss, designHtml, richHtml } from './render.js';
-import type { Breakpoint, DNode, Mark } from './render.js';
+import type { Breakpoint, DNode, Mark, Design } from './render.js';
 import { Store, find, parentOf, contains, removeNode, insertNode, mergedStyle, effLayout, setStyle } from './model.js';
 
 export const WIDTHS: Record<Breakpoint, number> = { desktop: 1280, tablet: 820, phone: 390 };
@@ -46,6 +46,8 @@ export interface CanvasHooks {
     askLink(current: string): Promise<string | null>;
     /** An SVG icon (the dashboard's icon set). */
     icon(name: string): string;
+    /** Saved sections by id, for linked sections. */
+    components(): Record<number, Design>;
 }
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -99,9 +101,10 @@ export class Canvas {
         if (this.editing) return; // re-rendered when the edit ends
         const design = this.store.design;
         const layout = this.hooks.layout();
-        const css = designCss(design, { layout, editor: true });
+        const components = this.hooks.components();
+        const css = designCss(design, { layout, editor: true, components });
         if (this.styleEl.textContent !== css) this.styleEl.textContent = css;
-        const html = '<div class="pd-root" data-pd="root">' + designHtml(design, { layout, editor: true }) + '</div>';
+        const html = '<div class="pd-root" data-pd="root">' + designHtml(design, { layout, editor: true, components }) + '</div>';
         if (html !== this.lastHtml) {
             this.lastHtml = html;
             this.stage.innerHTML = html;

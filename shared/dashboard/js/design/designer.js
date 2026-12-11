@@ -10,7 +10,8 @@
  * Ctrl+Shift+G unwrap, Ctrl+S save, arrows nudge (free frames) or reorder, Enter edits text or goes into a
  * frame, Esc selects the parent, F T H I B insert a frame, text, heading, image or button.
  */
-import { api, esc, toast, showError, confirmDialog, modal, can, boot, emit, uid } from '../ui.js';
+import { api, esc, toast, showError, confirmDialog, modal, can, boot, emit, on, uid } from '../ui.js';
+import { openUrl } from '../workspace.js';
 import { icon } from '../icons.js';
 import { splitter } from '../resize.js';
 import { contextMenu, showMenu } from '../contextmenu.js';
@@ -81,6 +82,20 @@ export async function openDesigner(root, host, kind, idParam, query) {
         return;
     }
     delete design.layout;
+    // Saved sections: offered under Insert, and drawn wherever a page links to one.
+    let saved = [];
+    const sectionMap = () => Object.fromEntries(saved.map((it) => [it.id, it.design]));
+    let components = {};
+    async function loadSections() {
+        try {
+            saved = (await api('/design/library', { query: { kind: 'section' } })).items;
+        }
+        catch {
+            saved = [];
+        }
+        components = sectionMap();
+    }
+    await loadSections();
     const store = new Store(design);
     const docName = () => kind === 'page' ? (page.title || 'Untitled page') : (lib.name || `Untitled ${kind}`);
     const docLayout = () => kind === 'page' ? page.layout : lib.layout;
@@ -130,6 +145,7 @@ export async function openDesigner(root, host, kind, idParam, query) {
         layout: docLayout,
         askLink: (current) => askLink(current),
         icon: (name) => icon(name, 16),
+        components: () => components,
     });
     root.querySelector('.dz-center').appendChild(canvas.el);
     const layers = new Layers(store, (id) => canvas.reveal(id));
@@ -224,22 +240,13 @@ export async function openDesigner(root, host, kind, idParam, query) {
             void drawInsert();
     });
     // ---- Insert panel ----
-    let saved = null;
     async function drawInsert() {
         const pane = root.querySelector('[data-pane="insert"]');
-        if (saved === null) {
-            try {
-                saved = (await api('/design/library', { query: { kind: 'section' } })).items;
-            }
-            catch {
-                saved = [];
-            }
-        }
         pane.innerHTML = `<h4>Elements</h4><div class="dz-elements">
             ${[...ELEMENTS, ...(canHtml ? [['html', 'HTML code', 'code', '']] : [])].map(([k, l, ic]) => `<button type="button" class="dz-el" draggable="true" data-drag="el:${k}" data-insert="${k}">${icon(ic, 18)}<span>${l}</span></button>`).join('')}
             </div>
             <h4>Sections</h4><div class="dz-sections">${SECTIONS.map((s) => `<button type="button" class="dz-secitem" draggable="true" data-drag="preset:${s.id}" data-add="preset:${s.id}"><strong>${esc(s.name)}</strong><small>${esc(s.description)}</small></button>`).join('')}</div>
-            <h4>Saved sections</h4><div class="dz-sections">${(saved || []).map((s) => `<button type="button" class="dz-secitem" draggable="true" data-drag="lib:${s.id}" data-add="lib:${s.id}"><strong>${esc(s.name)}</strong>${s.description ? `<small>${esc(s.description)}</small>` : ''}</button>`).join('') || '<p class="muted small">Select a frame and choose "Save as section" to reuse it on other pages.</p>'}</div>`;
+            <h4>Saved sections</h4><p class="muted small dz-help">Linked: change the section once and every page using it follows. Right-click a link to make it a copy.</p><div class="dz-sections">${(saved || []).map((s) => `<button type="button" class="dz-secitem" draggable="true" data-drag="lib:${s.id}" data-add="lib:${s.id}"><strong>${esc(s.name)}</strong>${s.description ? `<small>${esc(s.description)}</small>` : ''}</button>`).join('') || '<p class="muted small">Select a frame and choose "Save as section" to reuse it on other pages.</p>'}</div>`;
     }
     const insertPane = root.querySelector('[data-pane="insert"]');
     insertPane.addEventListener('click', (e) => {
@@ -270,8 +277,8 @@ export async function openDesigner(root, host, kind, idParam, query) {
             return s ? [s.build()] : [];
         }
         if (type === 'lib') {
-            const it = (saved || []).find((x) => String(x.id) === ref);
-            return it ? (it.design.root.children || []).map(cloneNode) : [];
+            const it = saved.find((x) => String(x.id) === ref);
+            return it ? [{ ...makeNode('component'), ref: it.id, name: it.name }] : [];
         }
         return [];
     }
@@ -585,6 +592,35 @@ export async function openDesigner(root, host, kind, idParam, query) {
             case 'save-section':
                 void saveAsSection();
                 return;
+            case 'unlink': {
+                const n = store.first;
+                if (!n || n.type !== 'component')
+                    return;
+                const section = components[n.ref ?? 0];
+                const id = n.id;
+                store.change((d) => {
+                    const p = parentOf(d.root, id);
+                    const x = find(d.root, id);
+                    if (!p?.children || !x)
+                        return;
+                    const copy = { id, type: 'frame', style: x.style, children: (section?.root.children || []).map(cloneNode) };
+                    if (x.tablet)
+                        copy.tablet = x.tablet;
+                    if (x.phone)
+                        copy.phone = x.phone;
+                    if (x.name)
+                        copy.name = x.name;
+                    p.children[p.children.findIndex((c) => c.id === id)] = copy;
+                });
+                toast('Unlinked: this is now a copy you can change here');
+                return;
+            }
+            case 'edit-section': {
+                const n = store.first;
+                if (n?.type === 'component' && n.ref)
+                    openUrl(`/dashboard/design/section/${n.ref}`, 'tab');
+                return;
+            }
             case 'edit': {
                 const n = store.first;
                 if (n)
@@ -645,7 +681,7 @@ export async function openDesigner(root, host, kind, idParam, query) {
         try {
             await api('/design/library', { method: 'POST', body: { kind: 'section', name: name.trim(), design: sectionDesign } });
             toast('Section saved');
-            saved = null;
+            await loadSections();
             emit('changed:design-library');
         }
         catch (err) {
@@ -660,6 +696,8 @@ export async function openDesigner(root, host, kind, idParam, query) {
             items.push({ label: 'Edit text', icon: 'pen', hint: 'Enter', action: () => command('edit') });
         if (n && n.type === 'image')
             items.push({ label: 'Choose image…', icon: 'image', action: () => void pickImageFor(n.id) });
+        if (n?.type === 'component')
+            items.push({ label: 'Edit section', icon: 'pen', action: () => command('edit-section') }, { label: 'Unlink, keep a copy', icon: 'unlink', action: () => command('unlink') });
         if (n && n.id !== 'root')
             items.push({ label: 'Select parent', icon: 'arrow-up', hint: 'Esc', action: () => command('parent') });
         if (nodes.length) {
@@ -670,6 +708,9 @@ export async function openDesigner(root, host, kind, idParam, query) {
         }
         return items;
     }
+    // A section saved here or in another tab: links show its new version.
+    const offLib = on('changed:design-library', () => { void loadSections().then(() => { canvas.render(); inspector.render(); if (!root.querySelector('[data-pane="insert"]').hidden)
+        void drawInsert(); }); });
     const offMenu = contextMenu(layers.el, '.dz-layer', (row) => {
         const id = row.dataset.id;
         if (!store.selection.includes(id))
@@ -807,7 +848,7 @@ export async function openDesigner(root, host, kind, idParam, query) {
         }
         const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(docName())}</title>
             <style>html,body{margin:0}body{font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}</style></head>
-            <body>${renderDesign(store.design, { layout: lib.layout })}</body></html>`;
+            <body>${renderDesign(store.design, { layout: lib.layout, components })}</body></html>`;
         const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
         window.open(url, '_blank');
         setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -818,6 +859,7 @@ export async function openDesigner(root, host, kind, idParam, query) {
     void boot;
     return () => {
         offStore();
+        offLib();
         offMenu();
         offSplits.forEach((f) => f());
         canvas.destroy();
