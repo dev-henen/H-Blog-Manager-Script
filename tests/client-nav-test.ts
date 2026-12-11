@@ -66,8 +66,22 @@ const browser = await puppeteer.launch({
     headless: true,
 });
 
+// Two designed pages: one inside the theme (rendered in the browser) and one full canvas (loads in full).
+const stamp = Date.now().toString(36);
+const designed = (bg: string, text: string) => ({ version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
+    { id: 'cnframe', type: 'frame', style: { bg, padding: [24, 24, 24, 24] }, children: [{ id: 'cntext', type: 'text', text, style: {} }] },
+] } });
+const made: number[] = [];
+async function makePage(title: string, layout: string, bg: string, text: string): Promise<string> {
+    const r = await api('POST', '/pages', { title, slug: 'cn-' + layout + '-' + stamp, status: 'published', show_in_menu: false, layout, design: designed(bg, text) });
+    made.push(r.page.id);
+    return '/p/' + r.page.slug;
+}
+
 try {
     await api('PUT', '/settings', { 'site.render_mode': 'client' });
+    const themePage = await makePage('Client design ' + stamp, 'theme', '#123456', 'Designed inside the theme');
+    const canvasPage = await makePage('Canvas design ' + stamp, 'canvas', '#654321', 'Designed full canvas');
     for (const theme of THEMES) {
         await api('POST', `/themes/${theme}/activate`);
         const page = await browser.newPage();
@@ -165,6 +179,36 @@ try {
         await go('/no-such-page-xyz');
         check(`${theme}: 404 page rendered`, (await kept()) && (await page.evaluate(() => document.body.innerHTML.length > 100)));
 
+        // A designed page inside the theme renders in the browser like on the server: its styles apply and
+        // the theme leaves out the page title.
+        await go(themePage);
+        const dz = await page.evaluate((t: string) => {
+            const el = document.querySelector('.pd-cnframe') as HTMLElement | null;
+            return { bg: el ? getComputedStyle(el).backgroundColor : '', text: el?.textContent?.trim() || '', title: document.body.innerText.includes(t) };
+        }, 'Client design ' + stamp);
+        check(`${theme}: designed page rendered in the browser`, (await kept()) && dz.text === 'Designed inside the theme' && dz.bg === 'rgb(18, 52, 86)', JSON.stringify(dz));
+        check(`${theme}: designed page shows no theme title`, !dz.title);
+        // A full-canvas page loads in full, without the theme.
+        await page.evaluate((h: string) => {
+            const a = document.createElement('a');
+            a.href = h;
+            document.body.appendChild(a);
+            a.click();
+        }, canvasPage);
+        // The client asks first, then hands over to a normal page load: wait until that page is showing.
+        for (let i = 0; i < 100; i++) {
+            const done = await page.evaluate((p: string) => location.pathname === p && document.readyState === 'complete' && (window as any).__marker !== 'kept', canvasPage).catch(() => false);
+            if (done) break;
+            await new Promise((r) => setTimeout(r, 100));
+        }
+        const cv = await page.evaluate(() => {
+            const el = document.querySelector('.pd-cnframe') as HTMLElement | null;
+            return { bg: el ? getComputedStyle(el).backgroundColor : '', direct: document.body.firstElementChild?.matches('style, .pd-root') ?? false };
+        });
+        check(`${theme}: full-canvas page loads in full`, !(await kept()) && cv.bg === 'rgb(101, 67, 33)', JSON.stringify(cv));
+        await page.goto(BASE + '/', { waitUntil: 'networkidle0' });
+        await page.evaluate(() => { (window as any).__marker = 'kept'; });
+
         // Paths that are not theme pages load in full.
         const nav = page.waitForNavigation({ waitUntil: 'domcontentloaded' });
         await page.evaluate(() => {
@@ -183,6 +227,7 @@ try {
     await browser.close();
     await api('POST', `/themes/${originalTheme}/activate`);
     await api('PUT', '/settings', { 'site.render_mode': originalMode });
+    for (const id of made) await api('DELETE', '/pages/' + id).catch(() => {});
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
