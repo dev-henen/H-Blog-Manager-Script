@@ -110,7 +110,19 @@ final class Request
     public function isSecure(): bool
     {
         return (!empty($this->server['HTTPS']) && $this->server['HTTPS'] !== 'off')
-            || ($this->server['SERVER_PORT'] ?? null) == 443;
+            || ($this->server['SERVER_PORT'] ?? null) == 443
+            || ($this->viaLocalProxy() && strtolower(trim(explode(',', (string) ($this->server['HTTP_X_FORWARDED_PROTO'] ?? ''))[0])) === 'https');
+    }
+
+    /**
+     * True when the request came through a proxy on this machine (a web server or tunnel in front of PHP, such as
+     * Penrook Server's Caddy and cloudflared). Only then are X-Forwarded-* headers believed: a visitor cannot make
+     * their request come from this machine's loopback address.
+     */
+    public function viaLocalProxy(): bool
+    {
+        $remote = (string) ($this->server['REMOTE_ADDR'] ?? '');
+        return $remote === '::1' || str_starts_with($remote, '127.');
     }
 
     public function host(): string
@@ -125,8 +137,18 @@ final class Request
 
     public function ip(): string
     {
-        // REMOTE_ADDR only: forwarded headers are client-controlled and trivially spoofed.
-        return (string) ($this->server['REMOTE_ADDR'] ?? '0.0.0.0');
+        $remote = (string) ($this->server['REMOTE_ADDR'] ?? '0.0.0.0');
+        // Forwarded headers are client-controlled, so they count only behind a proxy on this machine, and only the
+        // rightmost address that is not this machine's: proxies add the address they saw at the end, so anything a
+        // visitor put in the header themselves is further left.
+        if ($this->viaLocalProxy() && !empty($this->server['HTTP_X_FORWARDED_FOR'])) {
+            foreach (array_reverse(array_map('trim', explode(',', (string) $this->server['HTTP_X_FORWARDED_FOR']))) as $candidate) {
+                if (filter_var($candidate, FILTER_VALIDATE_IP) && $candidate !== '::1' && !str_starts_with($candidate, '127.')) {
+                    return $candidate;
+                }
+            }
+        }
+        return $remote;
     }
 
     public function userAgent(): string

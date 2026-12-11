@@ -49,7 +49,8 @@ abstract class SiteController
             }
         }
         $cache = $this->app->cache();
-        $key = $cache->key('page:' . $request->path . '?' . http_build_query($parts));
+        // Pages hold absolute links, so the address they were asked for (scheme and host) is part of the key.
+        $key = $cache->key('page:' . $request->baseUrl() . $request->path . '?' . http_build_query($parts));
         $hit = $cache->get($key);
         if (is_array($hit) && isset($hit['body'])) {
             $etag = (string) ($hit['etag'] ?? self::etag((string) $hit['body']));

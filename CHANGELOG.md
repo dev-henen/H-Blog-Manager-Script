@@ -2,6 +2,19 @@
 
 All notable changes to Penrook. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] - Unreleased
+
+### Added
+
+- `penrook install`: install without a browser, with the web installer's answers as JSON (used by Penrook Server).
+
+### Fixed
+
+- Behind a proxy or tunnel on the same machine (Caddy, nginx, cloudflared), links use https when the visitor does, and
+  the visitor's own address is used for sign-in and form limits instead of the proxy's.
+- The page cache keeps a separate copy per address (for example localhost and a domain), so links always point to the
+  address the page was opened on.
+
 ## [2.0.0] - 2026-12-11
 
 Penrook 2.0 is a complete rewrite of Penrook 1.x.

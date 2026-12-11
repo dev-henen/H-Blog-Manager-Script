@@ -1,13 +1,32 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <ItemGroup>
-    <ProjectReference Include="..\Penrook.Server.Core\Penrook.Server.Core.csproj" />
-  </ItemGroup>
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>penrook-server</AssemblyName>
+    <RootNamespace>Penrook.Server.Service</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Penrook.Server.Core\Penrook.Server.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" Version="10.0.*" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.*" />
+  </ItemGroup>
+
+  <!-- The Rust helper goes next to the service (build it first: cargo build, release profile, in desktop/helper). -->
+  <PropertyGroup>
+    <HelperName Condition="$([MSBuild]::IsOSPlatform('Windows'))">penrook-helper.exe</HelperName>
+    <HelperName Condition="!$([MSBuild]::IsOSPlatform('Windows'))">penrook-helper</HelperName>
+    <HelperTarget Condition="'$(HelperTarget)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">x86_64-pc-windows-msvc</HelperTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\helper\target\$(HelperTarget)\release\$(HelperName)" Condition="Exists('..\..\helper\target\$(HelperTarget)\release\$(HelperName)')" Link="$(HelperName)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>
