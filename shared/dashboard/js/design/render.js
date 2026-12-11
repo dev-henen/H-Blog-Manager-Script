@@ -82,6 +82,57 @@ export function esc(s) {
     return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const textHtml = (s) => esc(s).split('\n').join('<br>');
+/**
+ * Text with its formatting (marks), as DesignRenderer::rich: cut where any mark starts or ends; each piece is bold
+ * or italic when a mark covers it, and a link to the last covering mark's address; tags nest as a, strong, em.
+ */
+export function richHtml(text, marks, links) {
+    if (!marks || !marks.length)
+        return textHtml(text);
+    const chars = Array.from(text);
+    const n = chars.length;
+    const cutSet = new Set([0, n]);
+    for (const m of marks) {
+        cutSet.add(Math.min(n, m.s));
+        cutSet.add(Math.min(n, m.e));
+    }
+    const cuts = [...cutSet].sort((x, y) => x - y);
+    let out = '';
+    let cur = [null, false, false];
+    for (let k = 0; k + 1 < cuts.length; k++) {
+        const a = cuts[k], b = cuts[k + 1];
+        const st = [null, false, false];
+        for (const m of marks) {
+            if (m.s <= a && m.e >= b) {
+                if (links && m.href != null)
+                    st[0] = m.href;
+                if (m.b)
+                    st[1] = true;
+                if (m.i)
+                    st[2] = true;
+            }
+        }
+        out += switchTags(cur, st) + textHtml(chars.slice(a, b).join(''));
+        cur = st;
+    }
+    return out + switchTags(cur, [null, false, false]);
+}
+function switchTags(from, to) {
+    let level = 0;
+    while (level < 3 && from[level] === to[level])
+        level++;
+    if (level === 3)
+        return '';
+    let html = '';
+    for (let l = 2; l >= level; l--)
+        if (from[l] !== null && from[l] !== false)
+            html += ['</a>', '</strong>', '</em>'][l];
+    for (let l = level; l < 3; l++) {
+        if (to[l] !== null && to[l] !== false)
+            html += l === 0 ? '<a class="pd-link" href="' + esc(to[0]) + '">' : ['', '<strong>', '<em>'][l];
+    }
+    return html;
+}
 /** Same rules as App\Support\Embed::src. */
 export function embedSrc(url, host = '') {
     url = url.trim();
@@ -363,7 +414,7 @@ class Renderer {
                 return '<' + tag + ' class="' + cls + bleed + '"' + data + '>' + kids + '</' + tag + '>';
             }
             case 'text': {
-                const text = textHtml(n.text || '');
+                const text = richHtml(n.text || '', n.marks, !link);
                 const tag = n.tag || 'p';
                 return '<' + tag + ' class="' + cls + '"' + data + '>' + (link ? '<a class="pd-link"' + a + '>' + text + '</a>' : text) + '</' + tag + '>';
             }

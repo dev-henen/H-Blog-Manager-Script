@@ -128,6 +128,8 @@ export async function openDesigner(root, host, kind, idParam, query) {
         insertDrop: (payload, parentId, index, at) => insertPayload(payload, { parentId, index, at }),
         imageDblClick: (id) => void pickImageFor(id),
         layout: docLayout,
+        askLink: (current) => askLink(current),
+        icon: (name) => icon(name, 16),
     });
     root.querySelector('.dz-center').appendChild(canvas.el);
     const layers = new Layers(store, (id) => canvas.reveal(id));
@@ -305,6 +307,31 @@ export async function openDesigner(root, host, kind, idParam, query) {
         void pickImageFor(store.first?.id ?? ''); }
     function insertPayload(payload, where) {
         insertNodes(payloadNodes(payload), where);
+    }
+    /** A link address for selected text: a web address, mailto:, tel:, a site path or #anchor (as the server allows). */
+    async function askLink(current) {
+        let value = current;
+        const ok = (v) => !/[\s"'<>\\]/.test(v) && /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(v);
+        const v = await modal({
+            title: current ? 'Edit link' : 'Add link',
+            body: `<div class="form"><div class="field"><label>Link address</label><input data-href value="${esc(current)}" placeholder="https://… or /p/about" spellcheck="false">
+                <small class="help" data-href-help>A web address, an email (mailto:…), a phone number (tel:…), a page on this site (/p/…) or #anchor.</small></div></div>`,
+            actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: current ? 'Save link' : 'Add link', value: 'save' }],
+            onOpen: (dlg) => {
+                const i = dlg.querySelector('[data-href]');
+                i?.addEventListener('input', () => { value = i.value.trim(); });
+                i?.select();
+            },
+        });
+        if (v !== 'save' || !value)
+            return null;
+        if (/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(value))
+            value = 'https://' + value; // example.com
+        if (!ok(value)) {
+            toast('That link address is not allowed.', 'error');
+            return null;
+        }
+        return value;
     }
     async function pickImageFor(id) {
         const n = store.node(id);

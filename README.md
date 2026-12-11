@@ -58,7 +58,8 @@ choose what the site is for, and the theme presents everything.
 
 - **Design pages visually** in the dashboard's *Design* section: frames, text, headings, pictures, buttons, video,
   dividers and spacers, arranged as columns, rows, grids or freely placed with snapping guides.
-- **Drag to arrange** on the canvas or in the layers tree, resize with handles, edit text in place, zoom and pan.
+- **Drag to arrange** on the canvas or in the layers tree, resize with handles, edit text in place with bold,
+  italic and links, zoom and pan.
 - **Desktop, tablet and phone:** see the page at each size and change anything for smaller screens only; changes are
   marked and can be reset.
 - **Start fast:** built-in layouts (landing page, about, pricing, coming soon) and sections (heroes, features, numbers,

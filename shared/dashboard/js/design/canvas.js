@@ -5,7 +5,7 @@
  * between frames, or free positioning with snapping), editing text in place, drops from the Insert
  * panel. Zoom scales the iframe; the canvas element scrolls to pan (Space+drag or middle button).
  */
-import { designCss, designHtml } from './render.js';
+import { designCss, designHtml, richHtml } from './render.js';
 import { find, parentOf, contains, removeNode, insertNode, mergedStyle, effLayout, setStyle } from './model.js';
 export const WIDTHS = { desktop: 1280, tablet: 820, phone: 390 };
 const CANVAS_CSS = `html,body{margin:0;background:#fff}
@@ -363,53 +363,223 @@ export class Canvas {
             this.hooks.imageDblClick(id);
     }
     /* --------------------------------------------------------- text editing */
+    /**
+     * Edit a text or button in place. Texts are rich: Ctrl+B, Ctrl+I, Ctrl+K and a small toolbar above the
+     * text add bold, italic and links, kept as marks (see readRich). Buttons stay plain text.
+     */
     startEdit(id) {
         const el = this.stage?.querySelector(`[data-pd="${id}"]`);
         const n = this.store.node(id);
         if (!el || !n || (n.type !== 'text' && n.type !== 'button'))
             return;
+        const rich = n.type === 'text';
         this.store.select([id]);
         this.editing = id;
-        try {
-            el.contentEditable = 'plaintext-only';
-        }
-        catch {
+        if (rich)
             el.contentEditable = 'true';
+        else {
+            try {
+                el.contentEditable = 'plaintext-only';
+            }
+            catch {
+                el.contentEditable = 'true';
+            }
+            if (el.contentEditable !== 'plaintext-only')
+                el.contentEditable = 'true';
         }
-        if (el.contentEditable !== 'plaintext-only')
-            el.contentEditable = 'true';
+        const doc = this.doc;
         el.focus();
-        const range = this.doc.createRange();
+        const range = doc.createRange();
         range.selectNodeContents(el);
-        const sel = this.doc.getSelection();
+        const sel = doc.getSelection();
         sel?.removeAllRanges();
         sel?.addRange(range);
         this.drawOverlay();
+        const bar = rich ? this.showTextBar(el, !!n.href) : null;
         const key = (ev) => {
-            if (ev.key === 'Escape' || (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey))) {
+            const mod = ev.ctrlKey || ev.metaKey;
+            if (ev.key === 'Escape' || (ev.key === 'Enter' && mod)) {
                 ev.preventDefault();
                 this.endEdit(true);
+                return;
+            }
+            if (!rich)
+                return;
+            const k = ev.key.toLowerCase();
+            if (mod && k === 'b') {
+                ev.preventDefault();
+                void this.format('bold');
+            }
+            else if (mod && k === 'i') {
+                ev.preventDefault();
+                void this.format('italic');
+            }
+            else if (mod && k === 'k' && !n.href) {
+                ev.preventDefault();
+                void this.format('link');
+            }
+            else if (mod && k === 'u')
+                ev.preventDefault(); // underline is a style of the whole layer
+            else if (ev.key === 'Enter') {
+                ev.preventDefault();
+                doc.execCommand('insertLineBreak');
             }
         };
-        const blur = () => this.endEdit(true);
+        // Pasted text arrives without its formatting.
+        const paste = (ev) => {
+            ev.preventDefault();
+            doc.execCommand('insertText', false, ev.clipboardData?.getData('text/plain') ?? '');
+        };
+        const blur = () => { if (!this.holdEdit)
+            this.endEdit(true); };
         el.addEventListener('keydown', key);
-        el.addEventListener('blur', blur, { once: true });
-        this.endEditCleanup = () => { el.removeEventListener('keydown', key); el.removeEventListener('blur', blur); el.removeAttribute('contenteditable'); };
+        el.addEventListener('paste', paste);
+        el.addEventListener('blur', blur);
+        this.endEditCleanup = () => {
+            el.removeEventListener('keydown', key);
+            el.removeEventListener('paste', paste);
+            el.removeEventListener('blur', blur);
+            el.removeAttribute('contenteditable');
+            bar?.remove();
+        };
     }
     endEditCleanup = null;
+    /** True while the link dialog is open, so the text being edited keeps its edit. */
+    holdEdit = false;
+    /**
+     * Bold, italic, link or unlink on the selected part of the text being edited. Done on the text and its
+     * marks (not with the browser's editing commands, which differ between browsers and treat a heading's
+     * own boldness as formatting), then the element is drawn again and the selection put back.
+     */
+    async format(what) {
+        const doc = this.doc;
+        const id = this.editing;
+        const el = id ? this.stage?.querySelector(`[data-pd="${id}"]`) : null;
+        const n = id ? this.store.node(id) : null;
+        const sel = doc.getSelection();
+        if (!el || !n || !sel || sel.rangeCount === 0)
+            return;
+        const linked = !!n.href;
+        const lin = linearize(el, linked);
+        const r = sel.getRangeAt(0);
+        let s = lin.posOf(r.startContainer, r.startOffset), e = lin.posOf(r.endContainer, r.endOffset);
+        if (s > e)
+            [s, e] = [e, s];
+        const st = lin.states;
+        if (what === 'bold' || what === 'italic') {
+            if (s === e)
+                return;
+            const k = what === 'bold' ? 'b' : 'i';
+            const on = !st.slice(s, e).every((x) => x[k]);
+            for (let i = s; i < e; i++)
+                st[i] = { ...st[i], [k]: on };
+        }
+        else if (what === 'unlink') {
+            if (s === e) { // the whole link around the caret
+                const h = st[s]?.href ?? st[s - 1]?.href;
+                if (!h)
+                    return;
+                while (s > 0 && st[s - 1].href === h)
+                    s--;
+                while (e < st.length && st[e].href === h)
+                    e++;
+            }
+            for (let i = s; i < e; i++)
+                st[i] = { ...st[i], href: null };
+        }
+        else {
+            if (s === e || linked)
+                return;
+            this.holdEdit = true;
+            let href = null;
+            try {
+                href = await this.hooks.askLink(st[s]?.href ?? '');
+            }
+            finally {
+                this.holdEdit = false;
+            }
+            if (this.editing !== id)
+                return;
+            el.focus();
+            if (!href) {
+                this.restore(el, s, e);
+                return;
+            }
+            for (let i = s; i < e; i++)
+                st[i] = { ...st[i], href };
+        }
+        el.innerHTML = richHtml(lin.chars.join(''), marksOf(st), !linked) || '<br>';
+        this.restore(el, s, e);
+    }
+    /** Select characters [s, e) of an edited text again after it was redrawn. */
+    restore(el, s, e) {
+        const doc = this.doc;
+        const range = doc.createRange();
+        const at = (pos, end) => {
+            const p = linearize(el, false).find(pos);
+            if (end)
+                range.setEnd(p.node, p.offset);
+            else
+                range.setStart(p.node, p.offset);
+        };
+        at(s, false);
+        at(e, true);
+        const sel = doc.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+    }
+    /** The formatting toolbar, above the text being edited (in the dashboard, outside the canvas). */
+    showTextBar(el, linked) {
+        const bar = document.createElement('div');
+        bar.className = 'dz-textbar';
+        bar.setAttribute('role', 'toolbar');
+        bar.setAttribute('aria-label', 'Text formatting');
+        const btn = (cmd, ic, label) => `<button type="button" data-fmt="${cmd}" title="${label}" aria-label="${label}">${this.hooks.icon(ic)}</button>`;
+        bar.innerHTML = btn('bold', 'bold', 'Bold (Ctrl+B)') + btn('italic', 'italic', 'Italic (Ctrl+I)')
+            + (linked ? '' : btn('link', 'link', 'Link (Ctrl+K)') + btn('unlink', 'unlink', 'Remove link'));
+        // Keep the focus (and the selection) in the text.
+        bar.addEventListener('mousedown', (e) => e.preventDefault());
+        bar.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-fmt]');
+            if (b)
+                void this.format(b.dataset.fmt);
+        });
+        this.el.appendChild(bar);
+        const place = () => {
+            const f = this.iframe.getBoundingClientRect(), r = el.getBoundingClientRect(), host = this.el.getBoundingClientRect();
+            const top = f.top + r.top * this.zoom - host.top + this.el.scrollTop - bar.offsetHeight - 8;
+            bar.style.left = Math.max(this.el.scrollLeft + 4, f.left + r.left * this.zoom - host.left + this.el.scrollLeft) + 'px';
+            bar.style.top = Math.max(this.el.scrollTop + 4, top) + 'px';
+        };
+        place();
+        return bar;
+    }
     endEdit(save) {
         const id = this.editing;
         if (!id)
             return;
         const el = this.stage?.querySelector(`[data-pd="${id}"]`);
-        const text = (el?.innerText ?? '').replace(/\n$/, '');
+        const n = this.store.node(id);
+        const rich = n?.type === 'text' && el ? readRich(el, !!n.href) : null;
+        const text = rich ? rich.text : (el?.innerText ?? '').replace(/\n$/, '');
         this.endEditCleanup?.();
         this.endEditCleanup = null;
         this.editing = null;
-        const n = this.store.node(id);
-        if (save && n && n.text !== text)
-            this.store.change((d) => { const x = find(d.root, id); if (x)
-                x.text = text; });
+        const marksChanged = rich !== null && JSON.stringify(rich.marks) !== JSON.stringify(n?.marks ?? []);
+        if (save && n && (n.text !== text || marksChanged)) {
+            this.store.change((d) => {
+                const x = find(d.root, id);
+                if (!x)
+                    return;
+                x.text = text;
+                if (rich) {
+                    if (rich.marks.length)
+                        x.marks = rich.marks;
+                    else
+                        delete x.marks;
+                }
+            });
+        }
         else {
             this.lastHtml = '';
             this.render();
@@ -752,3 +922,100 @@ function tagLabel(n) {
     return n.name || (n.type === 'text' ? (n.tag && n.tag !== 'p' ? n.tag.toUpperCase() : 'Text') : n.type[0].toUpperCase() + n.type.slice(1));
 }
 function escTag(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+/**
+ * An edited text element as characters (code points) with their formatting: bold (b, strong, or a bold font
+ * weight), italic (i, em), links (a, unless the whole text is a link), line breaks (br and new blocks). Also maps
+ * DOM positions to character positions and back.
+ */
+function linearize(el, linked) {
+    const chars = [];
+    const states = [];
+    const spans = new Map();
+    const texts = [];
+    const plain = { b: false, i: false, href: null };
+    const walk = (node, st) => {
+        const start = chars.length;
+        if (node.nodeType === 3) {
+            texts.push({ node: node, start });
+            for (const ch of Array.from(node.data)) {
+                chars.push(ch === '\u00a0' ? ' ' : ch);
+                states.push(st);
+            }
+        }
+        else if (node.nodeType === 1) {
+            const e = node;
+            const tag = e.tagName.toLowerCase();
+            if (tag === 'br') {
+                // The placeholder at the end of a block is not a line of its own.
+                if (e.nextSibling || e.parentElement === el) {
+                    chars.push('\n');
+                    states.push(plain);
+                }
+            }
+            else {
+                if ((tag === 'div' || tag === 'p' || tag === 'li') && e !== el && chars.length && chars[chars.length - 1] !== '\n') {
+                    chars.push('\n');
+                    states.push(plain);
+                }
+                const w = e.style.fontWeight;
+                const next = {
+                    b: st.b || tag === 'b' || tag === 'strong' || w === 'bold' || Number(w) >= 600,
+                    i: st.i || tag === 'i' || tag === 'em' || e.style.fontStyle === 'italic',
+                    href: !linked && tag === 'a' && e.getAttribute('href') && !e.classList.contains('pd-a') ? e.getAttribute('href') : st.href,
+                };
+                e.childNodes.forEach((c) => walk(c, next));
+            }
+        }
+        spans.set(node, [start, chars.length]);
+    };
+    walk(el, plain);
+    const posOf = (node, offset) => {
+        if (node.nodeType === 3) {
+            const span = spans.get(node);
+            return span ? span[0] + Array.from(node.data.slice(0, offset)).length : 0;
+        }
+        const kids = node.childNodes;
+        if (offset < kids.length)
+            return spans.get(kids[offset])?.[0] ?? 0;
+        return spans.get(node)?.[1] ?? chars.length;
+    };
+    const find = (pos) => {
+        for (const t of texts) {
+            const len = Array.from(t.node.data).length;
+            if (pos <= t.start + len)
+                return { node: t.node, offset: Array.from(t.node.data).slice(0, Math.max(0, pos - t.start)).join('').length };
+        }
+        const last = texts[texts.length - 1];
+        return last ? { node: last.node, offset: last.node.data.length } : { node: el, offset: el.childNodes.length };
+    };
+    return { chars, states, posOf, find };
+}
+/** Marks from per-character formatting: one mark per run of bold, of italic and of each link. */
+function marksOf(states) {
+    const marks = [];
+    const runs = (has, make) => {
+        let start = -1;
+        for (let i = 0; i <= states.length; i++) {
+            const v = i < states.length ? has(i) : null;
+            if (start >= 0 && v !== has(start)) {
+                marks.push(make(start, i, has(start)));
+                start = -1;
+            }
+            if (start < 0 && v)
+                start = i;
+        }
+    };
+    runs((i) => states[i].b, (s, e) => ({ s, e, b: true }));
+    runs((i) => states[i].i, (s, e) => ({ s, e, i: true }));
+    runs((i) => states[i].href, (s, e, v) => ({ s, e, href: v }));
+    return marks.sort((a, b) => a.s - b.s);
+}
+/** The text and formatting of an edited text element, for saving. */
+export function readRich(el, linked) {
+    const { chars, states } = linearize(el, linked);
+    while (chars.length && chars[chars.length - 1] === '\n') {
+        chars.pop();
+        states.pop();
+    }
+    return { text: chars.join(''), marks: marksOf(states) };
+}

@@ -159,6 +159,12 @@ final class DesignSchema
             }
             $out['href'] = $href;
         }
+        if ($type === 'text' && is_array($n['marks'] ?? null)) {
+            $marks = $this->marks($n['marks'], mb_strlen($out['text']), isset($out['href']));
+            if ($marks !== []) {
+                $out['marks'] = $marks;
+            }
+        }
         $out['style'] = $this->style($n['style'] ?? []);
         foreach (['tablet', 'phone'] as $bp) {
             if (is_array($n[$bp] ?? null)) {
@@ -174,6 +180,46 @@ final class DesignSchema
                 $children[] = $this->node($child, $depth + 1);
             }
             $out['children'] = $children;
+        }
+        return $out;
+    }
+
+    /**
+     * Formatting inside a text: ranges [s, e) in characters (Unicode code points) of the text, each bold (b),
+     * italic (i) and/or a link (href). Ranges are clamped to the text; empty ones are dropped. A text that is a
+     * link as a whole has no links inside.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function marks(array $raw, int $length, bool $linked): array
+    {
+        $out = [];
+        foreach (array_slice(array_values($raw), 0, 500) as $m) {
+            if (!is_array($m) || !is_numeric($m['s'] ?? null) || !is_numeric($m['e'] ?? null)) {
+                continue;
+            }
+            $s = max(0, min($length, (int) $m['s']));
+            $e = max(0, min($length, (int) $m['e']));
+            if ($e <= $s) {
+                continue;
+            }
+            $mark = ['s' => $s, 'e' => $e];
+            if (($m['b'] ?? false) === true) {
+                $mark['b'] = true;
+            }
+            if (($m['i'] ?? false) === true) {
+                $mark['i'] = true;
+            }
+            $href = trim((string) ($m['href'] ?? ''));
+            if ($href !== '' && !$linked) {
+                if (!$this->safeUrl($href, false)) {
+                    $this->fail("A link address is not allowed: $href");
+                }
+                $mark['href'] = $href;
+            }
+            if (count($mark) > 2) {
+                $out[] = $mark;
+            }
         }
         return $out;
     }

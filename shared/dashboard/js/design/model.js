@@ -250,3 +250,25 @@ export class Store {
             this.emit('selection');
     }
 }
+/* ---- formatting inside a text ----------------------------------------------- */
+/**
+ * Keep a text's formatting in place when the text is edited as plain text: ranges before the edit stay,
+ * ranges after it move with it, a range around the edit grows or shrinks with it. Positions are code points.
+ */
+export function remapMarks(oldText, newText, marks) {
+    if (!marks?.length)
+        return marks;
+    const a = Array.from(oldText), b = Array.from(newText);
+    let p = 0;
+    while (p < a.length && p < b.length && a[p] === b[p])
+        p++;
+    let q = 0;
+    while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q])
+        q++;
+    const oldEnd = a.length - q, delta = b.length - a.length;
+    // Text typed where a range starts goes before it; typed where it ends stays outside it.
+    const start = (pos) => pos >= oldEnd ? pos + delta : pos <= p ? pos : p;
+    const end = (pos) => pos <= p ? pos : pos >= oldEnd ? pos + delta : p;
+    const out = marks.map((m) => ({ ...m, s: start(m.s), e: Math.min(b.length, end(m.e)) })).filter((m) => m.e > m.s);
+    return out.length ? out : undefined;
+}

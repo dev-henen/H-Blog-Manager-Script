@@ -1,21 +1,40 @@
 /*
  * Turn a written page's HTML (Markdown pages, 1.x pages) into a design, so it can be edited in the
  * designer: headings, paragraphs, lists, quotes, code, pictures, videos and dividers become layers.
- * Inline formatting and links inside paragraphs become plain text. Tables and other blocks become
- * HTML code layers when the user may add those, otherwise their text.
+ * Bold, italic and links inside paragraphs, quotes and lists are kept (as marks). Tables and other blocks
+ * become HTML code layers when the user may add those, otherwise their text.
  */
-import type { Design, DNode } from './render.js';
+import type { Design, DNode, Mark } from './render.js';
 import { newId } from './model.js';
+import { readRich } from './canvas.js';
+
+/** A block's text with its formatting; runs of spaces and line breaks in the source become one space. */
+function richOf(el: Element): { text: string; marks: Mark[] } {
+    const copy = el.cloneNode(true) as HTMLElement;
+    const walker = copy.ownerDocument.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) t.nodeValue = (t.nodeValue || '').replace(/\s+/g, ' ');
+    const { text, marks } = readRich(copy, false);
+    const chars = Array.from(text);
+    let a = 0, b = chars.length;
+    while (a < b && /\s/.test(chars[a])) a++;
+    while (b > a && /\s/.test(chars[b - 1])) b--;
+    const kept = marks.map((m) => ({ ...m, s: Math.max(0, m.s - a), e: Math.min(b, m.e) - a })).filter((m) => m.e > m.s);
+    return { text: chars.slice(a, b).join(''), marks: kept };
+}
 
 const SIZES: Record<string, number> = { h1: 44, h2: 32, h3: 24, h4: 20, h5: 18, h6: 16 };
 
 export function htmlToDesign(html: string, title: string, canHtml: boolean): Design {
     const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
     const out: DNode[] = [];
-    if (title) out.push({ id: newId(), type: 'text', tag: 'h1', text: title, style: { size: 44, weight: 750, lh: 1.15 } });
+    if (title) out.push({ id: newId(), type: 'text', tag: 'h1', text: title, style: { size: 44, weight: 700, lh: 1.15 } });
     const text = (t: string, style = {}, extra: Partial<DNode> = {}): void => {
         const clean = t.replace(/[ \t]+/g, ' ').replace(/\n\s*/g, '\n').trim();
         if (clean) out.push({ id: newId(), type: 'text', text: clean, style: { size: 17, lh: 1.65, ...style }, ...extra });
+    };
+    const rich = (r: { text: string; marks: Mark[] }, style = {}): void => {
+        if (!r.text) return;
+        out.push({ id: newId(), type: 'text', text: r.text, style: { size: 17, lh: 1.65, ...style }, ...(r.marks.length ? { marks: r.marks } : {}) });
     };
     const image = (img: HTMLImageElement): void => {
         const src = img.getAttribute('src') || '';
@@ -35,7 +54,7 @@ export function htmlToDesign(html: string, title: string, canHtml: boolean): Des
         if (tag === 'p') {
             const imgs = el.querySelectorAll('img');
             if (imgs.length && !(el.textContent || '').trim()) { imgs.forEach((i) => image(i)); return; }
-            text(el.textContent || '');
+            rich(richOf(el));
             return;
         }
         if (tag === 'img') { image(el as HTMLImageElement); return; }
@@ -49,11 +68,20 @@ export function htmlToDesign(html: string, title: string, canHtml: boolean): Des
         }
         if (tag === 'video') { video(el.getAttribute('src') || ''); return; }
         if (tag === 'ul' || tag === 'ol') {
-            const items = [...el.children].filter((c) => c.tagName === 'LI').map((li, i) => (tag === 'ol' ? `${i + 1}. ` : '• ') + (li.textContent || '').trim());
-            text(items.join('\n'));
+            // One text, a line per item, each item's formatting moved along.
+            let all = '';
+            const marks: Mark[] = [];
+            [...el.children].filter((c) => c.tagName === 'LI').forEach((li, i) => {
+                const item = richOf(li);
+                const prefix = (all ? '\n' : '') + (tag === 'ol' ? `${i + 1}. ` : '• ');
+                const at = Array.from(all + prefix).length;
+                item.marks.forEach((m) => marks.push({ ...m, s: m.s + at, e: m.e + at }));
+                all += prefix + item.text;
+            });
+            rich({ text: all, marks });
             return;
         }
-        if (tag === 'blockquote') { text(el.textContent || '', { italic: true, padding: [4, 0, 4, 20], borderW: 0 }); return; }
+        if (tag === 'blockquote') { rich(richOf(el), { italic: true, padding: [4, 0, 4, 20], borderW: 0 }); return; }
         if (tag === 'pre') { out.push({ id: newId(), type: 'text', tag: 'div', text: el.textContent || '', style: { font: 'mono', size: 14, bg: '#f4f4f2', padding: [14, 16, 14, 16], radius: 8 } }); return; }
         if (tag === 'hr') { out.push({ id: newId(), type: 'divider', style: {} }); return; }
         if (el.classList.contains('embed') || tag === 'iframe') {

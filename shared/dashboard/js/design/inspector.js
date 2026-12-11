@@ -5,7 +5,7 @@
  */
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
-import { find, mergedStyle, setStyle, overrides, parentLayout, label, TYPE_LABELS } from './model.js';
+import { find, mergedStyle, setStyle, overrides, parentLayout, label, remapMarks, TYPE_LABELS } from './model.js';
 const resetBtn = (key) => `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>`;
 const resetAll = (count) => `<button type="button" class="link" data-reset-all>Reset ${count} change${count > 1 ? 's' : ''}</button>`;
 const FONT_OPTS = [['', 'Theme font'], ['sans', 'Sans-serif'], ['serif', 'Serif'], ['mono', 'Monospace']];
@@ -281,6 +281,13 @@ export class Inspector {
             const x = find(d.root, id);
             if (!x)
                 return;
+            if (key === 'text' && x.type === 'text') {
+                const marks = remapMarks(String(x.text ?? ''), String(value ?? ''), x.marks);
+                if (marks)
+                    x.marks = marks;
+                else
+                    delete x.marks;
+            }
             if (value === '' || value === false || value == null) {
                 if (key === 'text' || key === 'src' || key === 'alt' || key === 'url' || key === 'html')
                     x[key] = '';

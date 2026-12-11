@@ -27,6 +27,7 @@ A node:
 | `tag` | frame, text | Frame: `div` (default), `section`, `header`, `footer`, `nav`, `aside`, `main`, `article`. Text: `p` (default), `h1`–`h6`, `div` |
 | `bleed` | frame | A section directly in the root that spans the whole window in `theme` layout |
 | `text` | text, button | Plain text; line breaks become `<br>` |
+| `marks` | text | Formatting inside the text: up to 500 `{s, e, b?, i?, href?}`, a range `[s, e)` in characters (Unicode code points) that is bold, italic and/or a link (same rules as `href`; dropped when the whole text is a link). Ranges are clamped to the text; empty ones are dropped |
 | `src`, `alt` | image | Image address (`http(s)://` or a site path) and alternative text |
 | `url` | video | YouTube, Vimeo or Twitch page, or a video file (`.mp4 .webm .ogv .mov .m4v`) |
 | `href`, `newTab` | frame, text, image, button | Link (`http(s)://`, `mailto:`, `tel:`, a site path or `#anchor`); links inside a linked frame are dropped |
@@ -72,7 +73,10 @@ The PHP renderer is the reference, line for line; in short:
   (or `<a class="pd-<id> pd-a">` when linked), text its `tag` (a link inside as `<a class="pd-link">`), images
   `<figure>` with an `<img loading="lazy" decoding="async">` (or `<a class="pd-a">` when linked), buttons `<a class="pd-a">`
   or `<span>`, videos a `<div>` with an `<iframe>` (embeds) or `<video controls>`, dividers `<hr>`, spacers an empty
-  `<div aria-hidden="true">`. Text is escaped (`& < > " '` → `&amp; &lt; &gt; &quot; &#39;`); nothing is indented.
+  `<div aria-hidden="true">`. A text with marks is cut where any mark starts or ends; each piece is wrapped, outermost
+  first, in `<a class="pd-link" href>` (the last covering mark with an address), `<strong>` (any covering bold mark)
+  and `<em>` (any italic); between pieces, tags are closed from the first level that changes and opened again.
+  Text is escaped (`& < > " '` → `&amp; &lt; &gt; &quot; &#39;`); nothing is indented.
 - CSS: a fixed base block, then one rule per node (`.pd-root` for the root, `.pd-root .pd-<id>.pd-<id>` otherwise, plus
   `>img` / `>:is(iframe,video)` for images and videos), then `@media (max-width:1024px){…}` and
   `@media (max-width:640px){…}` with only what changes at that size. A property the size above set but this size does

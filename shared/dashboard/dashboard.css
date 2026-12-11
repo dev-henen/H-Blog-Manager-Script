@@ -494,6 +494,9 @@ form.panel .seg { margin-bottom: 14px; }
 .dz-split:hover, .dz-split.dragging { background: var(--surface-3); }
 .dz-center { position: relative; min-width: 0; min-height: 0; background: var(--surface-2); }
 .dz-canvas { position: absolute; inset: 0; overflow: auto; padding: 32px; outline: none; }
+.dz-textbar { position: absolute; z-index: 5; display: flex; gap: 2px; padding: 4px; background: var(--surface); color: var(--ink); border-radius: 9px; box-shadow: var(--float); transform-origin: bottom left; animation: menu-in var(--dur-1) var(--ease-out); }
+.dz-textbar button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: inherit; cursor: default; }
+.dz-textbar button:hover, .dz-textbar button:focus-visible { background: var(--surface-2); outline: none; }
 .dz-sizer { position: relative; margin: 0 auto; }
 .dz-wrap { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .dz-frame { display: block; border: 0; background: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / .14); }

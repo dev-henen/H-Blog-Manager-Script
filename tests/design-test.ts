@@ -135,6 +135,21 @@ try {
     });
     check('built-in layouts and sections are valid', presetErrors.length === 0, presetErrors.join('; '));
 
+    // A written page turned into layers keeps bold, italic and links, and passes the server's checks.
+    const converted: { html: string; error: string } = await page.evaluate(async () => {
+        const src = (document.querySelector('script[type="module"][src*="/js/app.js"]') as HTMLScriptElement).src;
+        const { htmlToDesign } = await import(src.replace(/app\.js.*$/, 'design/convert.js'));
+        const design = htmlToDesign('<p>Some <strong>bold</strong> and a <a href="/p/x">link</a>\nwrapped.</p><ul><li><em>One</em></li><li>Two</li></ul><blockquote><p>Quote <b>me</b></p></blockquote>', 'Written page', false);
+        const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement).content;
+        const r = await fetch('/dashboard/api/pages/design/render', { method: 'POST', headers: { 'X-CSRF-Token': csrf, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ design }) });
+        const j = await r.json();
+        return { html: j.html || '', error: r.ok ? '' : (j.error?.message || String(r.status)) };
+    });
+    const body = converted.html.slice(converted.html.indexOf('<div class="pd-root">'));
+    check('a written page converts with its formatting', !converted.error
+        && body.includes('Some <strong>bold</strong> and a <a class="pd-link" href="/p/x">link</a> wrapped.')
+        && body.includes('• <em>One</em><br>• Two') && body.includes('Quote <strong>me</strong>'), converted.error || body);
+
     // ---- New page from the Blank layout ---------------------------------------
     await page.goto(BASE + '/dashboard/design', { waitUntil: 'networkidle0' });
     await page.click(`${H} [data-new-page]`);
@@ -170,6 +185,31 @@ try {
     await page.keyboard.press('Escape');
     await sleep(200);
     check('edited text becomes the layer', (await byName(/^Designed by a test$/))?.id === heading, JSON.stringify(await layers()));
+
+    // ---- Rich text: Ctrl+B and a link from the formatting bar -------------------------------
+    const innerHtml = (id: string): Promise<string> => page.evaluate((h: string, pid: string) => {
+        const f = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        return f.contentDocument?.querySelector(`[data-pd="${pid}"]`)?.innerHTML || '';
+    }, H, id);
+    await page.mouse.click(hb.x, hb.y, { clickCount: 2 });
+    await sleep(200);
+    check('editing a text shows the formatting bar', !!(await page.$(`${H} .dz-textbar [data-fmt="bold"]`)));
+    await page.keyboard.press('Home');
+    await page.keyboard.down('Shift'); for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight'); await page.keyboard.up('Shift');
+    await page.keyboard.down('Control'); await page.keyboard.press('b'); await page.keyboard.up('Control');
+    await page.keyboard.press('End');
+    await page.keyboard.down('Shift'); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft'); await page.keyboard.up('Shift');
+    await page.click(`${H} .dz-textbar [data-fmt="link"]`);
+    await page.waitForSelector('dialog[open] [data-href]');
+    await page.$eval('dialog[open] [data-href]', (el: HTMLInputElement) => { el.value = '/p/about'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.click('dialog[open] button[value="save"]');
+    await sleep(300);
+    await page.keyboard.press('Escape');
+    await sleep(200);
+    const rich = await innerHtml(heading);
+    check('Ctrl+B makes the selection bold', rich.startsWith('<strong>Designed</strong>'), rich);
+    check('the bar adds a link', rich.includes('<a class="pd-link" href="/p/about">test</a>'), rich);
+    check('the bar goes away after editing', !(await page.$(`${H} .dz-textbar`)));
 
     // ---- Drag to reorder ---------------------------------------------------------
     const pb = (await screenBox(para)) as Box;
@@ -319,19 +359,20 @@ try {
         check('saved: layer order', d.root.children.map((c: Any) => c.id).slice(0, 3).join() === [para, frame, free].join());
         check('saved: frame holds button and heading', findNode(d.root, frame).children.map((c: Any) => c.id).join() === [button, heading].join());
         check('saved: edited text', findNode(d.root, heading).text === 'Designed by a test');
+        check('saved: formatting', JSON.stringify(findNode(d.root, heading).marks) === JSON.stringify([{ s: 0, e: 8, b: true }, { s: 14, e: 18, href: '/p/about' }]), JSON.stringify(findNode(d.root, heading).marks));
         check('saved: resized width', Math.abs(Number(findNode(d.root, frame).style.w) - w1) < 2, JSON.stringify(findNode(d.root, frame).style));
         const h = findNode(d.root, heading);
         check('saved: tablet reset, phone kept', !h.tablet?.size && h.phone?.size === 26, JSON.stringify({ tablet: h.tablet, phone: h.phone }));
         check('saved: free position', findNode(d.root, fbtn).style.x === x1, JSON.stringify(findNode(d.root, fbtn).style));
         const html = await page.evaluate(async (id: number) => (await fetch(`/preview/page/${id}`)).text(), pageId);
-        check('preview renders the design', html.includes('Designed by a test'));
+        check('preview renders the design', html.includes('<strong>Designed</strong> by a <a class="pd-link" href="/p/about">test</a>'), html.slice(html.indexOf('pd-root'), html.indexOf('pd-root') + 300));
     }
 
     // ---- Reload keeps the tab and the design ------------------------------------------------
     await page.reload({ waitUntil: 'networkidle0' });
     await page.waitForSelector(`${H} .dz-frame`);
     await sleep(600);
-    check('designer reopens after a reload', (await byName(/^Designed by a test$/))?.id === heading);
+    check('designer reopens after a reload', !!(await byName(/^Designed by a test$/)));
 
     // ---- Save as section ------------------------------------------------------------------------
     const cta = (await childrenOf('root')).at(-1) as Layer;

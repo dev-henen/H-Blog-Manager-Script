@@ -49,7 +49,9 @@ the content width, background and spacing of the whole page.
   move it inside. In a free frame it moves to where you drop it.
 - **Resize** with the handles around the selection. Shift keeps the proportions. The size settings then show the new
   width or height; *Fill* and *Fit content* bring back automatic sizes.
-- **Edit text** by double-clicking it (or pressing Enter). Esc or a click elsewhere finishes.
+- **Edit text** by double-clicking it (or pressing Enter). Esc or a click elsewhere finishes. While editing, select
+  words and use the bar above the text, or Ctrl+B, Ctrl+I and Ctrl+K, for bold, italic and links. Pasted text arrives
+  without its formatting. Shift+Enter or Enter starts a new line.
 - **Pictures:** double-click an image to choose one from your media.
 - **Zoom** with Ctrl and the mouse wheel or the zoom buttons; click the percentage to fit the page to the window. Drag
   with the middle mouse button, or hold Space and drag, to move around.
@@ -80,7 +82,8 @@ status (published or draft), whether it appears in the site menu, the descriptio
 closing a tab with unsaved work. **Preview** opens the page as visitors will see it, with your theme's colours and
 fonts. The canvas itself uses a plain white page and system font.
 
-Pages first written as text open as layers in the designer. Nothing changes until you save.
+Pages first written as text open as layers in the designer, keeping bold, italic and links. Nothing changes until you
+save.
 
 ### Reusing work
 

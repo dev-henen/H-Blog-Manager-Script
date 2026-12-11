@@ -6,7 +6,8 @@
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import type { DNode, Style } from './render.js';
-import { Store, find, mergedStyle, setStyle, overrides, parentLayout, label, TYPE_LABELS } from './model.js';
+import { Store, find, mergedStyle, setStyle, overrides, parentLayout, label, remapMarks, TYPE_LABELS } from './model.js';
+import type { Mark } from './model.js';
 
 export interface InspectorHooks {
     pickImage(): Promise<string | null>;
@@ -279,6 +280,10 @@ export class Inspector {
         this.store.change((d) => {
             const x = find(d.root, id) as unknown as Record<string, unknown> | null;
             if (!x) return;
+            if (key === 'text' && x.type === 'text') {
+                const marks = remapMarks(String(x.text ?? ''), String(value ?? ''), x.marks as Mark[] | undefined);
+                if (marks) x.marks = marks; else delete x.marks;
+            }
             if (value === '' || value === false || value == null) { if (key === 'text' || key === 'src' || key === 'alt' || key === 'url' || key === 'html') x[key] = ''; else delete x[key]; }
             else x[key] = value;
         }, merge ? `prop:${id}:${key}` : '');

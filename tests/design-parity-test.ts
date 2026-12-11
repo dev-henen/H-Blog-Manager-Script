@@ -47,6 +47,18 @@ const samples: Record<string, unknown> = {
         ] },
         { id: 'g', type: 'frame', style: { layout: 'grid', columns: 4, ay: 'end' }, tablet: { columns: 3 }, phone: { columns: 2 }, children: [] },
     ] } },
+    'rich text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
+        // Overlapping bold, italic and a link; a line break inside a mark; ranges past the end are clamped.
+        { id: 't1', type: 'text', text: 'Bold, both, italic and a link.\nNext line & <more>', style: {}, marks: [
+            { s: 0, e: 10, b: true }, { s: 6, e: 18, i: true }, { s: 23, e: 29, href: '/p/about' }, { s: 25, e: 27, b: true },
+            { s: 30, e: 40, b: true }, { s: 45, e: 999, i: true }, { s: 5, e: 5, b: true }, { s: 3, e: 9 },
+        ] },
+        // Characters outside the basic plane count as one.
+        { id: 't2', type: 'text', text: 'Été 🌍 naïve ✓ done', style: {}, marks: [{ s: 4, e: 5, b: true }, { s: 6, e: 11, i: true, href: 'https://example.com/?a=1&b=2' }] },
+        // A text that is a link as a whole keeps bold and italic, not inner links.
+        { id: 't3', type: 'text', text: 'Linked text', href: '/x', style: {}, marks: [{ s: 0, e: 6, b: true, href: '/y' }] },
+        { id: 't4', type: 'text', tag: 'h2', text: 'Heading with emphasis', style: {}, marks: [{ s: 13, e: 21, i: true }] },
+    ] } },
 };
 
 for (const [name, design] of Object.entries(samples)) {
@@ -64,6 +76,7 @@ const refused: Record<string, unknown> = {
     'javascript: link': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'button', href: 'javascript:alert(1)', style: {} }] } },
     'CSS injection in a color': { version: 1, root: { id: 'root', type: 'frame', style: { bg: 'red;}body{display:none' } } },
     'image address with quotes': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'image', src: '/a.png" onerror="x', style: {} }] } },
+    'javascript: link in a text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'text', text: 'hi', marks: [{ s: 0, e: 2, href: 'javascript:alert(1)' }], style: {} }] } },
     'duplicate ids': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'spacer', style: {} }, { id: 'x', type: 'spacer', style: {} }] } },
 };
 for (const [name, design] of Object.entries(refused)) {

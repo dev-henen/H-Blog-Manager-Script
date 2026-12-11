@@ -488,7 +488,7 @@ final class DesignRenderer
                 $bleed = $rootChild && !empty($n['bleed']) && $this->layout === 'theme' ? ' pd-bleed' : '';
                 return '<' . $tag . ' class="' . $cls . $bleed . '">' . $kids . '</' . $tag . '>';
             case 'text':
-                $text = self::text($n['text'] ?? '');
+                $text = self::rich($n['text'] ?? '', $n['marks'] ?? [], !$link);
                 $tag = $n['tag'] ?? 'p';
                 return '<' . $tag . ' class="' . $cls . '">' . ($link ? '<a class="pd-link"' . $a . '>' . $text . '</a>' : $text) . '</' . $tag . '>';
             case 'image':
@@ -528,5 +528,76 @@ final class DesignRenderer
     private static function text(string $s): string
     {
         return str_replace("\n", '<br>', self::esc($s));
+    }
+
+    /**
+     * Text with its formatting (marks). The text is cut where any mark starts or ends; each piece is bold when a
+     * bold mark covers it, italic likewise, and a link to the last covering mark's address. Tags nest in a fixed
+     * order (a, strong, em): from the first level that changes between pieces, open tags are closed and opened
+     * again.
+     *
+     * @param list<array<string, mixed>> $marks
+     */
+    private static function rich(string $text, array $marks, bool $links): string
+    {
+        if ($marks === []) {
+            return self::text($text);
+        }
+        $chars = mb_str_split($text);
+        $n = count($chars);
+        $cuts = [0 => true, $n => true];
+        foreach ($marks as $m) {
+            $cuts[min($n, (int) $m['s'])] = true;
+            $cuts[min($n, (int) $m['e'])] = true;
+        }
+        $cuts = array_keys($cuts);
+        sort($cuts);
+        $out = '';
+        $cur = [null, false, false];
+        for ($k = 0; $k + 1 < count($cuts); $k++) {
+            $a = $cuts[$k];
+            $b = $cuts[$k + 1];
+            $st = [null, false, false];
+            foreach ($marks as $m) {
+                if ($m['s'] <= $a && $m['e'] >= $b) {
+                    if ($links && isset($m['href'])) {
+                        $st[0] = $m['href'];
+                    }
+                    if (!empty($m['b'])) {
+                        $st[1] = true;
+                    }
+                    if (!empty($m['i'])) {
+                        $st[2] = true;
+                    }
+                }
+            }
+            $out .= self::switchTags($cur, $st) . self::text(implode('', array_slice($chars, $a, $b - $a)));
+            $cur = $st;
+        }
+        return $out . self::switchTags($cur, [null, false, false]);
+    }
+
+    /** Closing and opening tags to go from one formatting state [href, bold, italic] to another. */
+    private static function switchTags(array $from, array $to): string
+    {
+        $level = 0;
+        while ($level < 3 && $from[$level] === $to[$level]) {
+            $level++;
+        }
+        if ($level === 3) {
+            return '';
+        }
+        $html = '';
+        for ($l = 2; $l >= $level; $l--) {
+            if ($from[$l] !== null && $from[$l] !== false) {
+                $html .= ['</a>', '</strong>', '</em>'][$l];
+            }
+        }
+        for ($l = $level; $l < 3; $l++) {
+            if ($to[$l] !== null && $to[$l] !== false) {
+                $html .= $l === 0 ? '<a class="pd-link" href="' . self::esc($to[0]) . '">' : ['', '<strong>', '<em>'][$l];
+            }
+        }
+        return $html;
     }
 }
