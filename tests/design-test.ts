@@ -333,6 +333,22 @@ try {
     await page.click(`${H} .dz-toolbar [data-bp="desktop"]`);
     await sleep(250);
 
+    // ---- An icon ---------------------------------------------------------------------------------
+    await selectLayer('root');
+    await page.click(`${H} .dz-toolbar [data-insert="icon"]`);
+    await sleep(150);
+    const iconId = (await childrenOf('root')).at(-1)?.id as string;
+    await page.type(`${H} .dz-right .dz-icon-filter`, 'hea');
+    await sleep(100);
+    const shown = await page.$$eval(`${H} .dz-right [data-icon]:not([hidden])`, (els: HTMLElement[]) => els.map((e) => e.dataset.icon));
+    check('icon search filters the set', shown.length === 1 && shown[0] === 'heart', shown.join(','));
+    await page.click(`${H} .dz-right [data-icon="heart"]`);
+    await sleep(120);
+    await setField('[data-key="color"][data-kind="color-text"]', '#ff4545');
+    await sleep(150);
+    check('the icon shows on the canvas in its colour', (await innerHtml(iconId)).includes('M12 20s-7.5') && (await canvasStyle(iconId, 'color')) === 'rgb(255, 69, 69)', await canvasStyle(iconId, 'color'));
+    check('icon layer is named after its icon', (await childrenOf('root')).at(-1)?.name === 'Icon: heart');
+
     // ---- Page settings and save -----------------------------------------------------------
     await selectLayer('root');
     await page.keyboard.press('Escape');
@@ -363,6 +379,7 @@ try {
         check('saved: resized width', Math.abs(Number(findNode(d.root, frame).style.w) - w1) < 2, JSON.stringify(findNode(d.root, frame).style));
         const h = findNode(d.root, heading);
         check('saved: tablet reset, phone kept', !h.tablet?.size && h.phone?.size === 26, JSON.stringify({ tablet: h.tablet, phone: h.phone }));
+        check('saved: icon', findNode(d.root, iconId)?.icon === 'heart' && findNode(d.root, iconId)?.style.color === '#ff4545', JSON.stringify(findNode(d.root, iconId)));
         check('saved: free position', findNode(d.root, fbtn).style.x === x1, JSON.stringify(findNode(d.root, fbtn).style));
         const html = await page.evaluate(async (id: number) => (await fetch(`/preview/page/${id}`)).text(), pageId);
         check('preview renders the design', html.includes('<strong>Designed</strong> by a <a class="pd-link" href="/p/about">test</a>'), html.slice(html.indexOf('pd-root'), html.indexOf('pd-root') + 300));

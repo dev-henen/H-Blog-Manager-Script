@@ -77,14 +77,15 @@ export function label(n) {
         case 'button': return text ? `Button: ${text.slice(0, 30)}` : 'Button';
         case 'frame': return n.tag && n.tag !== 'div' ? n.tag[0].toUpperCase() + n.tag.slice(1) : 'Frame';
         case 'image': return n.alt ? `Image: ${n.alt.slice(0, 30)}` : 'Image';
+        case 'icon': return `Icon: ${n.icon || ''}`;
         default: return TYPE_LABELS[n.type];
     }
 }
 export const TYPE_LABELS = {
-    frame: 'Frame', text: 'Text', image: 'Image', button: 'Button', video: 'Video', divider: 'Divider', spacer: 'Spacer', html: 'HTML code',
+    frame: 'Frame', text: 'Text', image: 'Image', button: 'Button', video: 'Video', divider: 'Divider', spacer: 'Spacer', html: 'HTML code', icon: 'Icon',
 };
 export const TYPE_ICONS = {
-    frame: 'frame', text: 'type', image: 'image', button: 'button', video: 'video', divider: 'divider', spacer: 'spacer', html: 'code',
+    frame: 'frame', text: 'type', image: 'image', button: 'button', video: 'video', divider: 'divider', spacer: 'spacer', html: 'code', icon: 'star',
 };
 export function makeNode(kind) {
     const id = newId();
@@ -98,6 +99,7 @@ export function makeNode(kind) {
         case 'divider': return { id, type: 'divider', style: {} };
         case 'spacer': return { id, type: 'spacer', style: {} };
         case 'html': return { id, type: 'html', html: '<p>HTML</p>', style: {} };
+        case 'icon': return { id, type: 'icon', icon: 'star', style: {} };
     }
 }
 /* ---- editing styles at the current screen size ----------------------------- */

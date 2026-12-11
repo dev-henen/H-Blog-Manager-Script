@@ -71,6 +71,7 @@ The dashboard is TypeScript in `shared/dashboard/src`, compiled to `shared/dashb
   | `layers.ts` | The layers tree (select, drag to reorder, fold, lock, hide) |
   | `inspector.ts` | The settings panel; on tablet/phone edits become overrides with reset buttons |
   | `designer.ts` | Puts it together: toolbar, Insert panel, commands, keyboard, menus, clipboard, page settings, save |
+  | `icon-set.ts` | The icon set for icon layers, generated from `shared/contract/design-icons.json` by `tools/design-icons.mjs` during `npm run build:ts` |
   | `presets.ts` | Built-in sections and layouts (each must pass the server's checks; `tests/design-test.ts` verifies) |
   | `convert.ts` | Turns a page written as text into layers |
   | `views/design.ts` | The Design section: pages, sections and layouts with live thumbnails, the New page picker |

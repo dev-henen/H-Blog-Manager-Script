@@ -38,7 +38,7 @@ interface LibItem { id: number; kind: 'section' | 'layout'; name: string; descri
 
 const ELEMENTS: [InsertKind, string, string, string][] = [
     ['frame', 'Frame', 'frame', 'F'], ['text', 'Text', 'type', 'T'], ['heading', 'Heading', 'type', 'H'], ['image', 'Image', 'image', 'I'],
-    ['button', 'Button', 'button', 'B'], ['video', 'Video', 'video', ''], ['divider', 'Divider', 'divider', ''], ['spacer', 'Spacer', 'spacer', ''],
+    ['button', 'Button', 'button', 'B'], ['icon', 'Icon', 'star', ''], ['video', 'Video', 'video', ''], ['divider', 'Divider', 'divider', ''], ['spacer', 'Spacer', 'spacer', ''],
 ];
 
 const CLIP_KEY = 'penrook-design-clipboard';

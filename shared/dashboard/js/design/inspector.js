@@ -6,6 +6,7 @@
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { find, mergedStyle, setStyle, overrides, parentLayout, label, remapMarks, TYPE_LABELS } from './model.js';
+import { DESIGN_ICONS } from './icon-set.js';
 const resetBtn = (key) => `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>`;
 const resetAll = (count) => `<button type="button" class="link" data-reset-all>Reset ${count} change${count > 1 ? 's' : ''}</button>`;
 const FONT_OPTS = [['', 'Theme font'], ['sans', 'Sans-serif'], ['serif', 'Serif'], ['mono', 'Monospace']];
@@ -65,11 +66,16 @@ export class Inspector {
             content.push(field('Image address', `<input data-prop="src" value="${esc(n.src || '')}" placeholder="/uploads/…">`));
             content.push(field('Alt text', `<input data-prop="alt" value="${esc(n.alt || '')}" placeholder="Describe the picture">`));
         }
+        if (n.type === 'icon') {
+            content.push(`<div class="dz-field"><label>Icon</label><input type="search" class="dz-icon-filter" placeholder="Find an icon" aria-label="Find an icon">
+                <div class="dz-icons" role="listbox" aria-label="Icons">${Object.entries(DESIGN_ICONS).map(([name, shapes]) => `<button type="button" role="option" data-icon="${name}" class="${n.icon === name ? 'on' : ''}" aria-selected="${n.icon === name}" title="${name === 'x-social' ? 'X (Twitter)' : name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg></button>`).join('')}</div></div>`);
+            content.push(field('Label for screen readers', `<input data-prop="alt" value="${esc(n.alt || '')}" placeholder="Leave empty if it is decoration">`));
+        }
         if (n.type === 'video')
             content.push(field('Video link', `<input data-prop="url" value="${esc(n.url || '')}" placeholder="YouTube, Vimeo, Twitch or /uploads/clip.mp4">`));
         if (n.type === 'html')
             content.push(field('HTML code', `<textarea data-prop="html" rows="8" class="mono" ${this.hooks.canHtml ? '' : 'readonly'}>${esc(n.html || '')}</textarea>`));
-        if (['frame', 'text', 'image', 'button'].includes(n.type) && !isRoot) {
+        if (['frame', 'text', 'image', 'button', 'icon'].includes(n.type) && !isRoot) {
             content.push(field('Link', `<input data-prop="href" value="${esc(n.href || '')}" placeholder="https://… or /p/about">`));
             content.push(`<label class="check-row"><input type="checkbox" data-prop="newTab" ${n.newTab ? 'checked' : ''}> Open in a new tab</label>`);
         }
@@ -127,6 +133,8 @@ export class Inspector {
                 html += this.ctl(n, { k: 'box', key: 'padding', label: 'Padding' }, ovr);
             parts.push(sec('Text', html));
         }
+        if (n.type === 'icon')
+            parts.push(sec('Icon', this.ctl(n, { k: 'num', key: 'size', label: 'Size', min: 6, max: 240, unit: 'px' }, ovr) + this.ctl(n, { k: 'color', key: 'color', label: 'Colour' }, ovr)));
         if (n.type === 'image')
             parts.push(sec('Picture', this.ctl(n, { k: 'seg', key: 'fit', label: 'Fit', options: [['cover', 'Fill'], ['contain', 'Fit'], ['fill', 'Stretch']] }, ovr)));
         // Appearance
@@ -300,6 +308,11 @@ export class Inspector {
     }
     onInput(e, committed) {
         const t = e.target;
+        if (t.classList.contains('dz-icon-filter')) {
+            const q = t.value.trim().toLowerCase();
+            this.el.querySelectorAll('[data-icon]').forEach((b) => { b.hidden = !!q && !b.dataset.icon.includes(q); });
+            return;
+        }
         if (t.dataset.prop) {
             const key = t.dataset.prop;
             if (t.type === 'checkbox') {
@@ -427,6 +440,12 @@ export class Inspector {
             const n = this.node;
             if (n)
                 this.resetKeys(overrides(n, this.store.bp));
+            return;
+        }
+        const ic = t.closest('[data-icon]');
+        if (ic) {
+            this.setProp('icon', ic.dataset.icon, false);
+            this.el.querySelectorAll('[data-icon]').forEach((b) => { b.classList.toggle('on', b === ic); b.setAttribute('aria-selected', String(b === ic)); });
             return;
         }
         const pick = t.closest('[data-pick]');

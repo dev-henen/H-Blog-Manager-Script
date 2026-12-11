@@ -19,7 +19,7 @@ A node:
 | Field | Types | Meaning |
 |---|---|---|
 | `id` | all | `[a-z0-9]{1,16}`, unique in the design; the root is `root` |
-| `type` | all | `frame`, `text`, `image`, `button`, `video`, `divider`, `spacer`, `html` |
+| `type` | all | `frame`, `text`, `image`, `button`, `video`, `divider`, `spacer`, `html`, `icon` |
 | `name` | all | Layer name in the designer (up to 80 characters) |
 | `style` | all | Desktop style (below) |
 | `tablet`, `phone` | all | Style overrides for screens up to 1024px and up to 640px |
@@ -29,8 +29,9 @@ A node:
 | `text` | text, button | Plain text; line breaks become `<br>` |
 | `marks` | text | Formatting inside the text: up to 500 `{s, e, b?, i?, href?}`, a range `[s, e)` in characters (Unicode code points) that is bold, italic and/or a link (same rules as `href`; dropped when the whole text is a link). Ranges are clamped to the text; empty ones are dropped |
 | `src`, `alt` | image | Image address (`http(s)://` or a site path) and alternative text |
+| `icon`, `alt` | icon | A name from the icon set [design-icons.json](design-icons.json) (anything else is refused); `alt`, if given, labels it for screen readers |
 | `url` | video | YouTube, Vimeo or Twitch page, or a video file (`.mp4 .webm .ogv .mov .m4v`) |
-| `href`, `newTab` | frame, text, image, button | Link (`http(s)://`, `mailto:`, `tel:`, a site path or `#anchor`); links inside a linked frame are dropped |
+| `href`, `newTab` | frame, text, image, button, icon | Link (`http(s)://`, `mailto:`, `tel:`, a site path or `#anchor`); links inside a linked frame are dropped |
 | `html` | html | Raw HTML, only from users with the `unfiltered_html` capability (admins) |
 | `locked`, `open` | all | Designer state (locked layer, expanded in the layers panel); not rendered |
 
@@ -50,20 +51,20 @@ Style keys (anything else is rejected; numbers are clamped to the ranges):
 | `w`, `h` | `fill`, `hug`, or pixels 1–10000 | all |
 | `minW`, `maxW`, `minH`, `maxH` | pixels | all |
 | `x`, `y` | pixels (−10000–10000), in a free frame | all |
-| `bg`, `borderC`, `color` | `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `transparent` | all / text, button for `color` |
+| `bg`, `borderC`, `color` | `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `transparent` | all / text, button, icon for `color` |
 | `bgImage`, `bgFit` | image address; `cover` (default), `contain` | all |
 | `radius`, `borderW` | 0–999, 0–50 | all |
 | `shadow` | `none`, `sm`, `md`, `lg` | all |
 | `opacity` | 0–1 | all |
 | `font` | `inherit`, `sans`, `serif`, `mono` | text, button |
-| `size`, `weight`, `lh`, `ls` | font size 6–240; 100–900; line height 0.5–4; letter spacing −10–40 | text, button |
+| `size`, `weight`, `lh`, `ls` | font size 6–240; 100–900; line height 0.5–4; letter spacing −10–40 | text, button (`size` also icon: its size in pixels) |
 | `align`, `italic`, `upper`, `underline` | text alignment; booleans | text, button |
 | `fit` | `cover` (default), `contain`, `fill` | image |
 | `show` | boolean (default true): shown at this size | all |
 
 Defaults: frame `{layout: col, w: fill, h: hug, gap: 0, ax: start, ay: start, stack: phone, columns: 3}`;
 text, image, video, html `{w: fill, h: hug}` (image `fit: cover`); button `{w: hug, h: hug, padding: [12,22,12,22],
-bg: #111111, color: #ffffff, radius: 8, weight: 600}`; divider `{w: fill, h: 1, bg: #e4e4e1}`; spacer `{w: fill, h: 40}`.
+bg: #111111, color: #ffffff, radius: 8, weight: 600}`; divider `{w: fill, h: 1, bg: #e4e4e1}`; spacer `{w: fill, h: 40}`; icon `{w: hug, h: hug, size: 32}`.
 
 ## Rendering
 
@@ -73,7 +74,10 @@ The PHP renderer is the reference, line for line; in short:
   (or `<a class="pd-<id> pd-a">` when linked), text its `tag` (a link inside as `<a class="pd-link">`), images
   `<figure>` with an `<img loading="lazy" decoding="async">` (or `<a class="pd-a">` when linked), buttons `<a class="pd-a">`
   or `<span>`, videos a `<div>` with an `<iframe>` (embeds) or `<video controls>`, dividers `<hr>`, spacers an empty
-  `<div aria-hidden="true">`. A text with marks is cut where any mark starts or ends; each piece is wrapped, outermost
+  `<div aria-hidden="true">`, icons a `<span>` (or `<a class="pd-a">` when linked) holding `<svg class="pd-i" viewBox="0 0 24 24"
+  fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">` with the icon's
+  shapes (`role="img" aria-label` when it has `alt`, otherwise `aria-hidden="true"`); the icon rule sets `color` and
+  `font-size` (the size). A text with marks is cut where any mark starts or ends; each piece is wrapped, outermost
   first, in `<a class="pd-link" href>` (the last covering mark with an address), `<strong>` (any covering bold mark)
   and `<em>` (any italic); between pieces, tags are closed from the first level that changes and opened again.
   Text is escaped (`& < > " '` → `&amp; &lt; &gt; &quot; &#39;`); nothing is indented.

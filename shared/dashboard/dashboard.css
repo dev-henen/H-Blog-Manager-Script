@@ -575,6 +575,12 @@ html.resizing .dz-frame, html.moving .dz-frame { pointer-events: none; }
 .dz-toggles { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .dz-img, .dz-bgimg { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .dz-img img, .dz-bgimg img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; background: var(--surface-2); }
+.dz-icon-filter { width: 100%; margin-bottom: 6px; }
+.dz-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 2px; max-height: 188px; overflow: auto; padding: 2px; }
+.dz-icons button { display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 6px; background: none; color: var(--ink-2); cursor: default; }
+.dz-icons button svg { width: 20px; height: 20px; }
+.dz-icons button:hover { background: var(--surface-2); color: var(--ink); }
+.dz-icons button.on { background: var(--accent); color: var(--accent-ink); }
 .dz-more summary { margin: 6px 0; color: var(--ink-2); font-size: 12.5px; cursor: pointer; }
 .dz-row-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Design library */

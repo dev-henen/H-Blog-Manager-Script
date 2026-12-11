@@ -10,6 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { renderDesign } = await import(pathToFileURL(join(here, '..', 'shared', 'dashboard', 'js', 'design', 'render.js')).href);
+const { DESIGN_ICONS } = await import(pathToFileURL(join(here, '..', 'shared', 'dashboard', 'js', 'design', 'icon-set.js')).href);
+const iconSet = JSON.parse(readFileSync(join(here, '..', 'shared', 'contract', 'design-icons.json'), 'utf8')) as Record<string, string>;
 
 let pass = 0, fail = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -47,6 +49,11 @@ const samples: Record<string, unknown> = {
         ] },
         { id: 'g', type: 'frame', style: { layout: 'grid', columns: 4, ay: 'end' }, tablet: { columns: 3 }, phone: { columns: 2 }, children: [] },
     ] } },
+    // Every icon in the set, one of them linked and labelled, one coloured and resized on phones.
+    'icons': { version: 1, root: { id: 'root', type: 'frame', style: { layout: 'row', wrap: true, gap: 8 }, children: [
+        ...Object.keys(iconSet).map((name, i) => ({ id: 'i' + i, type: 'icon', icon: name, style: {} })),
+        { id: 'il', type: 'icon', icon: 'mail', alt: 'Email us', href: 'mailto:a@example.com', newTab: true, style: { size: 20, color: '#ff4545' }, phone: { size: 40 } },
+    ] } },
     'rich text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
         // Overlapping bold, italic and a link; a line break inside a mark; ranges past the end are clamped.
         { id: 't1', type: 'text', text: 'Bold, both, italic and a link.\nNext line & <more>', style: {}, marks: [
@@ -60,6 +67,8 @@ const samples: Record<string, unknown> = {
         { id: 't4', type: 'text', tag: 'h2', text: 'Heading with emphasis', style: {}, marks: [{ s: 13, e: 21, i: true }] },
     ] } },
 };
+
+check('dashboard icon set matches the contract', JSON.stringify(DESIGN_ICONS) === JSON.stringify(iconSet), 'run npm run build:ts');
 
 for (const [name, design] of Object.entries(samples)) {
     const p = php(design);
@@ -77,6 +86,7 @@ const refused: Record<string, unknown> = {
     'CSS injection in a color': { version: 1, root: { id: 'root', type: 'frame', style: { bg: 'red;}body{display:none' } } },
     'image address with quotes': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'image', src: '/a.png" onerror="x', style: {} }] } },
     'javascript: link in a text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'text', text: 'hi', marks: [{ s: 0, e: 2, href: 'javascript:alert(1)' }], style: {} }] } },
+    'unknown icon': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'icon', icon: 'nope', style: {} }] } },
     'duplicate ids': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'spacer', style: {} }, { id: 'x', type: 'spacer', style: {} }] } },
 };
 for (const [name, design] of Object.entries(refused)) {

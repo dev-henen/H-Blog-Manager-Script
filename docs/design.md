@@ -22,7 +22,7 @@ Right-click any card for more actions, such as opening it in a window or deletin
 
 | Area | What it holds |
 |---|---|
-| Toolbar | Insert buttons (frame, text, heading, image, button, video, divider, spacer), undo and redo, screen size, zoom |
+| Toolbar | Insert buttons (frame, text, heading, image, button, icon, video, divider, spacer), undo and redo, screen size, zoom |
 | Left | **Layers**, the page as a tree, and **Insert**, elements and sections to click or drag onto the canvas |
 | Centre | The canvas: the page at the chosen screen width |
 | Right | Settings for the selected layer, or for the page when nothing is selected |
@@ -53,6 +53,8 @@ the content width, background and spacing of the whole page.
   words and use the bar above the text, or Ctrl+B, Ctrl+I and Ctrl+K, for bold, italic and links. Pasted text arrives
   without its formatting. Shift+Enter or Enter starts a new line.
 - **Pictures:** double-click an image to choose one from your media.
+- **Icons:** choose one of about 60 line icons (with a search) in the settings, with its size and colour. Give it a
+  label for screen readers when it means something on its own, such as an icon that is a link.
 - **Zoom** with Ctrl and the mouse wheel or the zoom buttons; click the percentage to fit the page to the window. Drag
   with the middle mouse button, or hold Space and drag, to move around.
 - **Right-click** a layer for copy and paste, copy and paste style, wrap in a frame, move up or down, hide, save as

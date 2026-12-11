@@ -56,7 +56,7 @@ choose what the site is for, and the theme presents everything.
 
 ### Page designer
 
-- **Design pages visually** in the dashboard's *Design* section: frames, text, headings, pictures, buttons, video,
+- **Design pages visually** in the dashboard's *Design* section: frames, text, headings, pictures, buttons, icons, video,
   dividers and spacers, arranged as columns, rows, grids or freely placed with snapping guides.
 - **Drag to arrange** on the canvas or in the layers tree, resize with handles, edit text in place with bold,
   italic and links, zoom and pan.

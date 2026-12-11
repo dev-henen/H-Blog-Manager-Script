@@ -6,8 +6,9 @@
  * shared/contract/DESIGN.md. In editor mode, elements also carry data-pd="<id>" and videos are
  * placeholders, so the canvas can select them.
  */
+import { DESIGN_ICONS } from './icon-set.js';
 
-export type NodeType = 'frame' | 'text' | 'image' | 'button' | 'video' | 'divider' | 'spacer' | 'html';
+export type NodeType = 'frame' | 'text' | 'image' | 'button' | 'video' | 'divider' | 'spacer' | 'html' | 'icon';
 export type Size = 'fill' | 'hug' | number;
 export type Breakpoint = 'desktop' | 'tablet' | 'phone';
 
@@ -60,6 +61,8 @@ export interface DNode {
     marks?: Mark[];
     src?: string;
     alt?: string;
+    /** Icon layers: a name from the icon set (shared/contract/design-icons.json). */
+    icon?: string;
     url?: string;
     href?: string;
     newTab?: boolean;
@@ -84,6 +87,7 @@ export const BASE_CSS = '.pd-root{position:relative}'
     + '.pd-root.pd-root :is(img,video,iframe){display:block;max-width:100%;margin:0;border:0}'
     + '.pd-root.pd-root .pd-a{color:inherit;text-decoration:none}'
     + '.pd-root.pd-root .pd-link{color:inherit}'
+    + '.pd-root.pd-root .pd-i{display:block;width:1em;height:1em}'
     + 'body:has(.pd-bleed){overflow-x:clip}';
 
 export const DEFAULTS: Record<NodeType, Style> = {
@@ -95,6 +99,7 @@ export const DEFAULTS: Record<NodeType, Style> = {
     divider: { w: 'fill', h: 1, bg: '#e4e4e1' },
     spacer: { w: 'fill', h: 40 },
     html: { w: 'fill', h: 'hug' },
+    icon: { w: 'hug', h: 'hug', size: 32 },
 };
 
 export const FONTS: Record<'sans' | 'serif' | 'mono', string> = {
@@ -406,6 +411,10 @@ class Renderer {
             if (s.upper) d['text-transform'] = 'uppercase';
             if (s.underline) d['text-decoration'] = 'underline';
         }
+        if (type === 'icon') {
+            if (s.color != null) d.color = s.color;
+            d['font-size'] = px(s.size as number);
+        }
         if (type === 'button') {
             if (!('display' in d)) d.display = 'inline-flex';
             d['align-items'] = 'center';
@@ -458,6 +467,12 @@ class Renderer {
                     return '<div class="' + cls + '"><iframe src="' + esc(embed) + '" title="Video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
                 }
                 return '<div class="' + cls + '"></div>';
+            }
+            case 'icon': {
+                const svg = '<svg class="pd-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'
+                    + (n.alt != null && n.alt !== '' ? ' role="img" aria-label="' + esc(n.alt) + '"' : ' aria-hidden="true"') + '>'
+                    + (DESIGN_ICONS[n.icon || ''] ?? '') + '</svg>';
+                return link ? '<a class="' + cls + ' pd-a"' + data + a + '>' + svg + '</a>' : '<span class="' + cls + '"' + data + '>' + svg + '</span>';
             }
             case 'divider': return '<hr class="' + cls + '"' + data + '>';
             case 'spacer': return '<div class="' + cls + '"' + data + ' aria-hidden="true"></div>';

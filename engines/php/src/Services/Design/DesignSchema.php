@@ -15,7 +15,7 @@ use App\Core\HttpException;
 final class DesignSchema
 {
     public const VERSION = 1;
-    public const TYPES = ['frame', 'text', 'image', 'button', 'video', 'divider', 'spacer', 'html'];
+    public const TYPES = ['frame', 'text', 'image', 'button', 'video', 'divider', 'spacer', 'html', 'icon'];
     public const MAX_NODES = 3000;
     public const MAX_DEPTH = 40;
 
@@ -139,6 +139,17 @@ final class DesignSchema
             $out['src'] = $this->src($n['src'] ?? '', 'image') ?? '';
             $out['alt'] = mb_substr((string) ($n['alt'] ?? ''), 0, 300);
         }
+        if ($type === 'icon') {
+            $name = (string) ($n['icon'] ?? '');
+            if (!array_key_exists($name, DesignRenderer::icons())) {
+                $this->fail("Unknown icon: $name");
+            }
+            $out['icon'] = $name;
+            $alt = mb_substr(trim((string) ($n['alt'] ?? '')), 0, 300);
+            if ($alt !== '') {
+                $out['alt'] = $alt;
+            }
+        }
         if ($type === 'video') {
             $url = trim((string) ($n['url'] ?? ''));
             if ($url !== '' && !$this->safeUrl($url, true)) {
@@ -152,7 +163,7 @@ final class DesignSchema
             }
             $out['html'] = mb_substr((string) ($n['html'] ?? ''), 0, 100000);
         }
-        if (in_array($type, ['frame', 'text', 'image', 'button'], true) && isset($n['href']) && trim((string) $n['href']) !== '') {
+        if (in_array($type, ['frame', 'text', 'image', 'button', 'icon'], true) && isset($n['href']) && trim((string) $n['href']) !== '') {
             $href = trim((string) $n['href']);
             if (!$this->safeUrl($href, false)) {
                 $this->fail("A link address is not allowed: $href");

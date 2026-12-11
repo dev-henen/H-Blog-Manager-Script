@@ -29,6 +29,7 @@ final class DesignRenderer
         . '.pd-root.pd-root :is(img,video,iframe){display:block;max-width:100%;margin:0;border:0}'
         . '.pd-root.pd-root .pd-a{color:inherit;text-decoration:none}'
         . '.pd-root.pd-root .pd-link{color:inherit}'
+        . '.pd-root.pd-root .pd-i{display:block;width:1em;height:1em}'
         . 'body:has(.pd-bleed){overflow-x:clip}';
 
     private const DEFAULTS = [
@@ -40,6 +41,7 @@ final class DesignRenderer
         'divider' => ['w' => 'fill', 'h' => 1, 'bg' => '#e4e4e1'],
         'spacer' => ['w' => 'fill', 'h' => 40],
         'html' => ['w' => 'fill', 'h' => 'hug'],
+        'icon' => ['w' => 'hug', 'h' => 'hug', 'size' => 32],
     ];
 
     private const FONTS = [
@@ -378,6 +380,12 @@ final class DesignRenderer
                 $d['text-decoration'] = 'underline';
             }
         }
+        if ($type === 'icon') {
+            if (isset($s['color'])) {
+                $d['color'] = $s['color'];
+            }
+            $d['font-size'] = $this->px($s['size']);
+        }
         if ($type === 'button') {
             if (!isset($d['display'])) {
                 $d['display'] = 'inline-flex';
@@ -510,6 +518,11 @@ final class DesignRenderer
                     return '<div class="' . $cls . '"><iframe src="' . self::esc($embed) . '" title="Video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
                 }
                 return '<div class="' . $cls . '"></div>';
+            case 'icon':
+                $svg = '<svg class="pd-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'
+                    . (isset($n['alt']) ? ' role="img" aria-label="' . self::esc($n['alt']) . '"' : ' aria-hidden="true"') . '>'
+                    . (self::icons()[$n['icon']] ?? '') . '</svg>';
+                return $link ? '<a class="' . $cls . ' pd-a"' . $a . '>' . $svg . '</a>' : '<span class="' . $cls . '">' . $svg . '</span>';
             case 'divider':
                 return '<hr class="' . $cls . '">';
             case 'spacer':
@@ -518,6 +531,24 @@ final class DesignRenderer
                 return '<div class="' . $cls . '">' . ($n['html'] ?? '') . '</div>';
         }
         return '';
+    }
+
+    /** @var array<string, string>|null */
+    private static ?array $icons = null;
+
+    /**
+     * The icon set for icon layers (shared/contract/design-icons.json): name => SVG shapes on a 24 x 24 grid.
+     *
+     * @return array<string, string>
+     */
+    public static function icons(): array
+    {
+        if (self::$icons === null) {
+            $file = dirname(__DIR__, 5) . '/shared/contract/design-icons.json';
+            $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+            self::$icons = is_array($data) ? $data : [];
+        }
+        return self::$icons;
     }
 
     public static function esc(string $s): string

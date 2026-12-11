@@ -4,9 +4,9 @@
     "description": "Developer tooling for Penrook. Not needed to run a site: compiled files are committed.",
     "type": "module",
     "scripts": {
-        "build:ts": "tsc -p shared/dashboard && tsc -p shared/theme-runtime && tsc -p shared/client",
+        "build:ts": "node shared/dashboard/tools/design-icons.mjs && tsc -p shared/dashboard && tsc -p shared/theme-runtime && tsc -p shared/client",
         "watch:ts": "tsc -p shared/dashboard --watch",
-        "check:ts": "npm run build:ts && git diff --exit-code -- shared/dashboard/js shared/theme-runtime shared/client/js"
+        "check:ts": "npm run build:ts && git diff --exit-code -- shared/dashboard/js shared/dashboard/src/design/icon-set.ts shared/theme-runtime shared/client/js"
     },
     "devDependencies": {
         "hls.js": "^1.7.4",
