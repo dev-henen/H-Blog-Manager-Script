@@ -1,5 +1,8 @@
 using Penrook.Server;
 
+// The end-to-end tests start real servers: one at a time.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace Penrook.Server.Tests;
 
 public class CatalogueTests

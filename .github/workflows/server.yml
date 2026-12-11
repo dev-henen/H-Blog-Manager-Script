@@ -37,10 +37,11 @@ jobs:
       - name: A Penrook package from this commit (for new sites)
         shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/pkg"
-          git archive --format=tar --prefix=penrook/ HEAD | tar -x -C "$RUNNER_TEMP/pkg"
-          composer install --working-dir="$RUNNER_TEMP/pkg/penrook/engines/php" --no-dev --no-interaction --no-progress
-          cd "$RUNNER_TEMP/pkg" && php -r '$z=new ZipArchive();$z->open("penrook-2.0.1.zip",ZipArchive::CREATE);$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator("penrook",FilesystemIterator::SKIP_DOTS));foreach($it as $f){$z->addFile($f->getPathname(),str_replace("\\","/",$f->getPathname()));}$z->close();'
+          # A relative path: tar on Windows cannot take D:\ paths.
+          mkdir -p .pkg
+          git archive --format=tar --prefix=penrook/ HEAD | tar -x -C .pkg
+          composer install --working-dir=.pkg/penrook/engines/php --no-dev --no-interaction --no-progress
+          cd .pkg && php -r '$z=new ZipArchive();$z->open("penrook-2.0.1.zip",ZipArchive::CREATE);$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator("penrook",FilesystemIterator::SKIP_DOTS));foreach($it as $f){$z->addFile($f->getPathname(),str_replace("\\","/",$f->getPathname()));}$z->close();'
       - name: Tests (end to end included)
         shell: bash
         working-directory: desktop
@@ -48,7 +49,7 @@ jobs:
           PENROOK_SERVER_E2E: '1'
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then H="$GITHUB_WORKSPACE/desktop/helper/target/x86_64-pc-windows-msvc/release/penrook-helper.exe"; else H="$GITHUB_WORKSPACE/desktop/helper/target/release/penrook-helper"; fi
-          export PENROOK_HELPER="$H" PENROOK_PACKAGE="$RUNNER_TEMP/pkg/penrook-2.0.1.zip" PENROOK_E2E_ROOT="$RUNNER_TEMP/e2e"
+          export PENROOK_HELPER="$H" PENROOK_PACKAGE="$GITHUB_WORKSPACE/.pkg/penrook-2.0.1.zip" PENROOK_E2E_ROOT="$RUNNER_TEMP/e2e"
           dotnet test tests/Penrook.Server.Tests --logger "console;verbosity=normal"
 
   package:

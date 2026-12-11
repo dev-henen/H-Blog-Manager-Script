@@ -30,8 +30,9 @@ final class Dialect
     /** Statements run right after connecting. */
     public function sessionInit(): array
     {
+        // A numeric offset (as on MySQL): some PostgreSQL builds ship without time zone data and refuse 'UTC'.
         return $this->isPgsql()
-            ? ["SET TIME ZONE 'UTC'", "SET client_encoding = 'UTF8'"]
+            ? ["SET TIME ZONE INTERVAL '+00:00' HOUR TO MINUTE", "SET client_encoding = 'UTF8'"]
             : ["SET time_zone = '+00:00'"];
     }
 

@@ -33,6 +33,12 @@ public sealed class Postgres(ServerPaths paths, Runtimes runtimes)
         {
             progress?.Report(new Progress("Starting the database"));
             var s = Load()!;
+            // Something else took our port meanwhile: move to a free one (projects find it through Port).
+            if (!Ports.CanBind(s.Port))
+            {
+                s = s with { Port = Ports.Free(s.Port + 1) };
+                await File.WriteAllTextAsync(SettingsFile, JsonSerializer.Serialize(s), ct);
+            }
             var code = await StartServerAsync(s, ct);
             if (code != 0 && !await IsReadyAsync(ct)) throw new InvalidOperationException("The database did not start; see logs/postgres.log.");
         }
@@ -56,10 +62,12 @@ public sealed class Postgres(ServerPaths paths, Runtimes runtimes)
         await File.WriteAllTextAsync(SettingsFile, JsonSerializer.Serialize(settings), ct);
     }
 
+    /// <summary>Our database answers: running from our data folder (not another server on the same port).</summary>
     public async Task<bool> IsReadyAsync(CancellationToken ct = default)
     {
         var s = Load();
         if (s == null || !runtimes.IsInstalled("postgres")) return false;
+        if (!File.Exists(Path.Combine(paths.PostgresData, "postmaster.pid"))) return false;
         var (code, _) = await RunAsync(Bin("pg_isready"), ["-h", "127.0.0.1", "-p", s.Port.ToString(), "-t", "2"], ct: ct);
         return code == 0;
     }
