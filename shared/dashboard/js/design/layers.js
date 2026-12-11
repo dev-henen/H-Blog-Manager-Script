@@ -27,31 +27,70 @@ export class Layers {
         this.el.addEventListener('drop', (e) => this.drop(e));
         this.el.addEventListener('dragend', () => { this.dragId = null; this.clearDrop(); });
     }
-    render() {
-        const sel = new Set(this.store.selection);
+    /** Rows as last drawn (id and markup), so a render only touches what changed. */
+    drawn = [];
+    /**
+     * Draw the tree. Large designs have thousands of rows, so unchanged rows are kept: the whole list is
+     * rebuilt only when rows were added, removed or moved, otherwise only changed rows are replaced, and the
+     * selection is applied by switching classes. force redraws everything.
+     */
+    render(force = false) {
         const bp = this.store.bp;
         const rows = [];
         const visit = (n, depth) => {
             const isFrame = n.type === 'frame';
             const open = n.id === 'root' || n.open !== false;
             const hidden = mergedStyle(n, bp).show === false;
-            rows.push(`<div class="dz-layer${sel.has(n.id) ? ' on' : ''}${hidden ? ' off' : ''}" role="treeitem" tabindex="${sel.has(n.id) || (!sel.size && n.id === 'root') ? 0 : -1}"
-                data-id="${n.id}" draggable="${n.id !== 'root'}" style="--d:${depth}" aria-selected="${sel.has(n.id)}" ${isFrame ? `aria-expanded="${open}"` : ''}>
+            rows.push({ id: n.id, html: `<div class="dz-layer${hidden ? ' off' : ''}" role="treeitem" tabindex="-1"
+                data-id="${n.id}" draggable="${n.id !== 'root'}" style="--d:${depth}" aria-selected="false" ${isFrame ? `aria-expanded="${open}"` : ''}>
                 ${isFrame && n.id !== 'root' ? `<button type="button" class="dz-tw${open ? ' open' : ''}" data-toggle tabindex="-1" aria-label="${open ? 'Collapse' : 'Expand'}">${icon('chevron-right', 12)}</button>` : '<span class="dz-tw"></span>'}
                 <span class="dz-licon">${icon(n.id === 'root' ? 'pages' : TYPE_ICONS[n.type], 14)}</span>
                 <span class="dz-lname">${esc(label(n))}</span>
                 ${n.id !== 'root' ? `<button type="button" class="dz-lbtn${n.locked ? ' on' : ''}" data-lock tabindex="-1" title="${n.locked ? 'Unlock' : 'Lock'}" aria-label="${n.locked ? 'Unlock' : 'Lock'}">${icon(n.locked ? 'lock' : 'unlock', 13)}</button>
                 <button type="button" class="dz-lbtn${hidden ? ' on' : ''}" data-eye tabindex="-1" title="${hidden ? 'Show' : 'Hide'} on this screen size" aria-label="${hidden ? 'Show' : 'Hide'}">${icon(hidden ? 'eye-off' : 'eye', 13)}</button>` : ''}
-            </div>`);
+            </div>` });
             if (isFrame && open)
                 (n.children || []).forEach((c) => visit(c, depth + 1));
         };
         visit(this.store.root, 0);
         const focused = this.el.contains(document.activeElement);
-        this.el.innerHTML = rows.join('');
-        if (focused)
-            this.el.querySelector('.dz-layer.on')?.focus({ preventScroll: true });
-        this.el.querySelector('.dz-layer.on')?.scrollIntoView({ block: 'nearest' });
+        const sameRows = !force && rows.length === this.drawn.length && rows.every((r, i) => r.id === this.drawn[i].id);
+        if (!sameRows) {
+            this.el.innerHTML = rows.map((r) => r.html).join('');
+        }
+        else {
+            const els = this.el.children;
+            rows.forEach((r, i) => {
+                if (r.html === this.drawn[i].html)
+                    return;
+                const old = els[i];
+                old.insertAdjacentHTML('afterend', r.html);
+                old.remove();
+            });
+        }
+        this.drawn = rows;
+        // Selection.
+        const sel = new Set(this.store.selection);
+        let first = null;
+        for (const row of this.el.children) {
+            const on = sel.has(row.dataset.id);
+            if (on && !first)
+                first = row;
+            if (row.classList.contains('on') !== on) {
+                row.classList.toggle('on', on);
+                row.setAttribute('aria-selected', String(on));
+            }
+            const tab = on || (!sel.size && row.dataset.id === 'root') ? '0' : '-1';
+            if (row.getAttribute('tabindex') !== tab)
+                row.setAttribute('tabindex', tab);
+        }
+        if (focused && first && document.activeElement !== first && !this.el.querySelector('.dz-lrename'))
+            first.focus({ preventScroll: true });
+        if (first) {
+            const r = first.getBoundingClientRect(), box = this.el.getBoundingClientRect();
+            if (r.top < box.top || r.bottom > box.bottom)
+                first.scrollIntoView({ block: 'nearest' });
+        }
     }
     rowId(e) {
         return e.target.closest('.dz-layer')?.dataset.id ?? null;
@@ -127,7 +166,7 @@ export class Layers {
                         delete x.name;
                 } });
             else
-                this.render();
+                this.render(true);
         };
         input.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter')
             finish(true); if (ev.key === 'Escape')
