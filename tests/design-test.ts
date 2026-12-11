@@ -339,6 +339,15 @@ try {
     await page.mouse.up();
     await sleep(200);
     const picked = await page.$$eval(`${H} .dz-layer.on`, (els: HTMLElement[]) => els.map((e) => e.dataset.id));
+    // Rulers: shown by default, Shift+R hides and shows them.
+    const rulersOn = (): Promise<boolean> => page.$eval(`${H} .dz-center`, (el: Element) => el.classList.contains('rulers') && getComputedStyle(el.querySelector('.dz-ruler-top') as Element).display !== 'none');
+    check('rulers are shown', await rulersOn());
+    await page.keyboard.down('Shift'); await page.keyboard.press('R'); await page.keyboard.up('Shift');
+    await sleep(150);
+    check('Shift+R hides the rulers', !(await rulersOn()));
+    await page.click(`${H} [data-cmd="rulers"]`);
+    await sleep(150);
+    check('the ruler button shows them again', await rulersOn());
     check('a selection box selects the frame inside it', picked.length === 1 && picked[0] === free, picked.join(','));
 
     // ---- Drop a built-in section from the Insert panel ---------------------------------

@@ -513,6 +513,12 @@ form.panel .seg { margin-bottom: 14px; }
 .dz-split:hover, .dz-split.dragging { background: var(--surface-3); }
 .dz-center { position: relative; min-width: 0; min-height: 0; background: var(--surface-2); }
 .dz-canvas { position: absolute; inset: 0; overflow: auto; padding: 32px; outline: none; }
+.dz-center.rulers .dz-canvas { inset: 20px 0 0 20px; }
+.dz-ruler, .dz-ruler-corner { position: absolute; display: none; z-index: 1; }
+.dz-center.rulers .dz-ruler, .dz-center.rulers .dz-ruler-corner { display: block; }
+.dz-ruler-top { left: 20px; top: 0; }
+.dz-ruler-left { left: 0; top: 20px; }
+.dz-ruler-corner { left: 0; top: 0; width: 20px; height: 20px; background: var(--surface); box-shadow: inset -1px -1px 0 var(--line); }
 .dz-textbar { position: absolute; z-index: 5; display: flex; gap: 2px; padding: 4px; background: var(--surface); color: var(--ink); border-radius: 9px; box-shadow: var(--float); transform-origin: bottom left; animation: menu-in var(--dur-1) var(--ease-out); }
 .dz-textbar button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: inherit; cursor: default; }
 .dz-textbar button:hover, .dz-textbar button:focus-visible { background: var(--surface-2); outline: none; }

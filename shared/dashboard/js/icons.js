@@ -40,6 +40,7 @@ const ICONS = {
     'dist-h': '<path d="M4 3v18M20 3v18"/><rect x="9" y="7" width="6" height="10" rx="1"/>',
     'dist-v': '<path d="M3 4h18M3 20h18"/><rect x="7" y="9" width="10" height="6" rx="1"/>',
     'draw-frame': '<rect x="3.5" y="3.5" width="13" height="13" rx="1.5" stroke-dasharray="2.6 2.4"/><path d="M19 14.5v7M15.5 18h7"/>',
+    ruler: '<path d="M3 16.5 16.5 3 21 7.5 7.5 21z"/><path d="M7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/>',
     bold: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
     italic: '<path d="M10 5h8M6 19h8M14 5l-4 14"/>',
     quote: '<path d="M5 18c2.5-1 4-3 4-6V7H4.5v5H9M15 18c2.5-1 4-3 4-6V7h-4.5v5H19"/>',

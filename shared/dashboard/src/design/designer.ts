@@ -28,6 +28,7 @@ import type { InsertKind } from './model.js';
 import { Canvas, WIDTHS } from './canvas.js';
 import { Inspector } from './inspector.js';
 import { Layers } from './layers.js';
+import { Rulers } from './rulers.js';
 import { SECTIONS, LAYOUTS } from './presets.js';
 import { htmlToDesign } from './convert.js';
 
@@ -43,6 +44,8 @@ const ELEMENTS: [InsertKind, string, string, string][] = [
 ];
 
 const CLIP_KEY = 'penrook-design-clipboard';
+/** Elements with a toolbar button (all of them are under Insert). */
+const TOOLBAR: InsertKind[] = ['frame', 'text', 'heading', 'image', 'button', 'icon', 'form'];
 
 export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocKind, idParam: string, query: URLSearchParams): Promise<Cleanup | void> {
     const canHtml = can('unfiltered_html');
@@ -110,8 +113,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         <div class="dz">
             <div class="dz-toolbar" role="toolbar" aria-label="Designer">
                 <div class="dz-tools">
-                    ${ELEMENTS.map(([k, l, ic, key]) => `<button type="button" class="dz-tool" data-insert="${k}" title="${l}${key ? ` (${key})` : ''}" aria-label="Insert ${l.toLowerCase()}">${icon(ic, 17)}</button>`).join('')}
-                    ${canHtml ? `<button type="button" class="dz-tool" data-insert="html" title="HTML code" aria-label="Insert HTML code">${icon('code', 17)}</button>` : ''}
+                    ${ELEMENTS.filter(([k]) => TOOLBAR.includes(k)).map(([k, l, ic, key]) => `<button type="button" class="dz-tool" data-insert="${k}" title="${l}${key ? ` (${key})` : ''}" aria-label="Insert ${l.toLowerCase()}">${icon(ic, 17)}</button>`).join('')}
                     <button type="button" class="dz-tool" data-cmd="draw" title="Draw a frame (R)" aria-label="Draw a frame" aria-pressed="false">${icon('draw-frame', 17)}</button>
                     <span class="dz-sep"></span>
                     <button type="button" class="dz-tool" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${icon('undo', 17)}</button>
@@ -121,6 +123,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
                     ${(['desktop', 'tablet', 'phone'] as Breakpoint[]).map((bp) => `<button type="button" data-bp="${bp}" class="${bp === 'desktop' ? 'on' : ''}" title="${bp[0].toUpperCase() + bp.slice(1)} (${WIDTHS[bp]}px)">${icon(bp, 17)}<span>${WIDTHS[bp]}</span></button>`).join('')}
                 </div>
                 <div class="dz-zoom">
+                    <button type="button" class="dz-tool" data-cmd="rulers" title="Rulers (Shift+R)" aria-label="Rulers" aria-pressed="false">${icon('ruler', 17)}</button>
                     <button type="button" class="dz-tool" data-cmd="zoom-out" title="Zoom out (Ctrl+-)" aria-label="Zoom out">${icon('zoom-out', 17)}</button>
                     <button type="button" class="dz-zoomval" data-cmd="fit" title="Fit to the window (Ctrl+0)">100%</button>
                     <button type="button" class="dz-tool" data-cmd="zoom-in" title="Zoom in (Ctrl+=)" aria-label="Zoom in">${icon('zoom-in', 17)}</button>
@@ -167,6 +170,13 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         },
     });
     (root.querySelector('.dz-center') as HTMLElement).appendChild(canvas.el);
+    const rulers = new Rulers(root.querySelector('.dz-center') as HTMLElement, canvas);
+    const syncRulerButton = (): void => {
+        const b = root.querySelector<HTMLElement>('[data-cmd="rulers"]');
+        b?.classList.toggle('on', rulers.visible);
+        b?.setAttribute('aria-pressed', String(rulers.visible));
+    };
+    syncRulerButton();
     const layers = new Layers(store, (id) => canvas.reveal(id));
     (root.querySelector('[data-pane="layers"]') as HTMLElement).appendChild(layers.el);
     const inspector = new Inspector(store, {
@@ -212,6 +222,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         }
         if (what === 'history') syncHistory();
         if (what === 'design') keepDraft();
+        rulers.draw();
         if (dirty() !== wasDirty) { wasDirty = dirty(); header(); }
     });
     const syncHistory = (): void => {
@@ -420,6 +431,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
             case 'redo': store.redo(); inspector.render(); return;
             case 'zoom-in': canvas.zoomIn(); return;
             case 'draw': if (canvas.isDrawing) canvas.cancelDraw(); else canvas.startDraw(); return;
+            case 'rulers': rulers.toggle(); syncRulerButton(); return;
             case 'zoom-out': canvas.zoomOut(); return;
             case 'fit': canvas.fitZoom(); return;
             case 'delete':
@@ -733,6 +745,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
             } else command(k === 'arrowup' || k === 'arrowleft' ? 'up' : 'down');
             return;
         }
+        if (k === 'r' && e.shiftKey) { e.preventDefault(); command('rulers'); return; }
         if (k === 'r') { e.preventDefault(); command('draw'); return; }
         const map: Record<string, InsertKind> = { f: 'frame', t: 'text', h: 'heading', i: 'image', b: 'button' };
         if (map[k]) { e.preventDefault(); insertKind(map[k]); }
@@ -797,6 +810,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         offMenu();
         offSplits.forEach((f) => f());
         canvas.destroy();
+        rulers.destroy();
         root.removeEventListener('keydown', onKey);
         root.classList.remove('dz-host');
     };

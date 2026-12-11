@@ -683,6 +683,17 @@ export class Canvas {
 
     get isEditing(): boolean { return this.editing !== null; }
 
+    /** Where the page is on screen (for the rulers). */
+    frameRect(): DOMRect { return this.iframe.getBoundingClientRect(); }
+
+    /** The box around the selected layers, in design pixels (null when nothing is selected). */
+    selectionBox(): Rect | null {
+        const rs = this.store.selection.map((id) => this.rect(id)).filter((r): r is Rect => !!r);
+        if (!rs.length) return null;
+        const x = Math.min(...rs.map((r) => r.x)), y = Math.min(...rs.map((r) => r.y));
+        return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
+    }
+
     /* ------------------------------------------------------------- dragging */
 
     private dragStart(id: string, sx: number, sy: number, ev: PointerEvent): void {
