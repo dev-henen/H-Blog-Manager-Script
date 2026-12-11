@@ -1,0 +1,71 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Penrook.Server.App.App"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="PageBrush">#f4f4f2</SolidColorBrush>
+          <SolidColorBrush x:Key="SurfaceBrush">#ffffff</SolidColorBrush>
+          <SolidColorBrush x:Key="Surface2Brush">#ececea</SolidColorBrush>
+          <SolidColorBrush x:Key="MutedBrush">#6b6b67</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="PageBrush">#111111</SolidColorBrush>
+          <SolidColorBrush x:Key="SurfaceBrush">#1c1c1c</SolidColorBrush>
+          <SolidColorBrush x:Key="Surface2Brush">#2a2a2a</SolidColorBrush>
+          <SolidColorBrush x:Key="MutedBrush">#9a9a95</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <Color x:Key="SystemAccentColor">#ff4545</Color>
+      <Color x:Key="SystemAccentColorDark1">#e53b3b</Color>
+      <Color x:Key="SystemAccentColorLight1">#ff6a6a</Color>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window">
+      <Setter Property="Background" Value="{DynamicResource PageBrush}" />
+      <Setter Property="FontFamily" Value="Segoe UI, SF Pro Text, Ubuntu, Cantarell, Noto Sans, sans-serif" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+    <Style Selector="Border.sidebar">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+    <Style Selector="Border.skeleton">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.accent">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="12,9" />
+      <Setter Property="CornerRadius" Value="9" />
+    </Style>
+    <Style Selector="Button.nav.on">
+      <Setter Property="Background" Value="#ff4545" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.nav.on /template/ ContentPresenter">
+      <Setter Property="Background" Value="#ff4545" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+  </Application.Styles>
+</Application>
