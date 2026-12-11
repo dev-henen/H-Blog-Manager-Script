@@ -10,7 +10,7 @@
  * Ctrl+Shift+G unwrap, Ctrl+S save, arrows nudge (free frames) or reorder, Enter edits text or goes into a
  * frame, Esc selects the parent, F T H I B insert a frame, text, heading, image or button.
  */
-import { api, esc, toast, showError, confirmDialog, modal, can, boot, emit, on, uid } from '../ui.js';
+import { api, esc, toast, showError, confirmDialog, modal, can, boot, emit, on, uid, debounce } from '../ui.js';
 import { openUrl } from '../workspace.js';
 import type { ViewHost, Cleanup } from '../ui.js';
 import { icon } from '../icons.js';
@@ -49,6 +49,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
     let page: PageDoc = { title: '', slug: '', status: 'published', show_in_menu: true, meta_description: '', layout: 'theme' };
     let lib: LibDoc = { name: '', description: '', layout: 'theme' };
     let design: Design = emptyDesign();
+    let savedAt = 0; // when the loaded version was saved (for offering a newer unsaved draft)
     const isNew = idParam === 'new';
     let docId: number | undefined = isNew ? undefined : Number(idParam);
     host.setHeader(isNew ? `New ${kind}` : 'Design');
@@ -56,12 +57,14 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
     // ---- load ----
     try {
         if (kind === 'page' && !isNew) {
-            const p = (await api<{ page: PageDoc & { design: Design | null; content: string; show_in_menu: number | boolean; is_system: number | boolean } }>(`/pages/${docId}`)).page;
+            const p = (await api<{ page: PageDoc & { design: Design | null; content: string; show_in_menu: number | boolean; is_system: number | boolean; updated_at?: string } }>(`/pages/${docId}`)).page;
+            savedAt = Date.parse(String(p.updated_at || '1970-01-01').replace(' ', 'T') + (String(p.updated_at || '').endsWith('Z') ? '' : 'Z')) || 0;
             page = { id: p.id, title: p.title, slug: p.slug, status: p.status, show_in_menu: !!Number(p.show_in_menu), meta_description: p.meta_description || '', layout: p.layout === 'canvas' ? 'canvas' : 'theme', is_system: !!Number(p.is_system) };
             design = p.design ?? htmlToDesign(p.content || '', p.title, canHtml);
             if (!p.design) toast('This page was written as text. It has been turned into layers; save to keep the design.', 'info', 7000);
         } else if (kind !== 'page' && !isNew) {
             const it = (await api<{ item: LibItem }>(`/design/library/${docId}`)).item;
+            savedAt = Date.parse(String(it.updated_at || '1970-01-01').replace(' ', 'T') + (String(it.updated_at || '').endsWith('Z') ? '' : 'Z')) || 0;
             lib = { id: it.id, name: it.name, description: it.description, layout: it.design.layout === 'canvas' ? 'canvas' : 'theme' };
             design = it.design;
         } else {
@@ -193,6 +196,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
             root.querySelectorAll<HTMLElement>('[data-bp]').forEach((b) => b.classList.toggle('on', b.dataset.bp === store.bp));
         }
         if (what === 'history') syncHistory();
+        if (what === 'design') keepDraft();
         if (dirty() !== wasDirty) { wasDirty = dirty(); header(); }
     });
     const syncHistory = (): void => {
@@ -208,6 +212,33 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
     layers.render();
     inspector.render();
     syncHistory();
+
+    // ---- unsaved work is kept in this browser, and offered again when the design is opened ----
+    // A new design's draft is kept per starting point (blank, a layout, a section).
+    const newKey = `penrook-design-draft-${kind}-new${query.get('from') ? '-' + query.get('from') : ''}`;
+    const draftKey = (): string => docId ? `penrook-design-draft-${kind}-${docId}` : newKey;
+    interface Draft { design: Design; page?: PageDoc; lib?: LibDoc; at: number }
+    let draft: Draft | null = null;
+    try { draft = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch { /* none */ }
+    const keepDraft = debounce(() => {
+        if (!dirty()) return;
+        try { localStorage.setItem(draftKey(), JSON.stringify({ design: store.design, page, lib, at: Date.now() } satisfies Draft)); } catch { /* full */ }
+    }, 1000);
+    const clearDraft = (): void => {
+        try { localStorage.removeItem(draftKey()); if (isNew) localStorage.removeItem(newKey); } catch { /* ignore */ }
+    };
+    if (draft?.design?.root && draft.at > savedAt && JSON.stringify(draft.design.root) !== JSON.stringify(store.design.root)) {
+        const when = new Date(draft.at).toLocaleString();
+        if (await confirmDialog(`There are unsaved changes to this ${kind} in this browser, from ${when}. Restore them?`, { title: 'Restore unsaved changes?', confirm: 'Restore' })) {
+            const d = draft;
+            store.change((x) => { x.root = JSON.parse(JSON.stringify(d.design.root)); });
+            if (kind === 'page' && d.page) page = { ...d.page, id: page.id, is_system: page.is_system };
+            if (kind !== 'page' && d.lib) lib = { ...d.lib, id: lib.id };
+            metaDirty = true;
+            header();
+            inspector.render();
+        } else clearDraft();
+    }
 
     // ---- toolbar ----
     root.querySelector('.dz-toolbar')?.addEventListener('click', (e) => {
@@ -356,6 +387,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
                 if (kind === 'page') (page as unknown as Record<string, unknown>)[k] = v; else (lib as unknown as Record<string, unknown>)[k] = v;
                 metaDirty = true;
                 header();
+                keepDraft();
             };
             input.addEventListener('input', onChange);
             input.addEventListener('change', onChange);
@@ -663,6 +695,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
                 toast(r.message);
             }
             store.dirty = false;
+            clearDraft();
             metaDirty = false;
             wasDirty = false;
             header();

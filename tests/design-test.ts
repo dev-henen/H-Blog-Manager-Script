@@ -555,6 +555,11 @@ try {
     // ---- Touch: tap selects, dragging the selected layer moves it, a swipe elsewhere scrolls ---------
     await page.setViewport({ width: 1600, height: 1000, hasTouch: true });
     await sleep(400);
+    // Turning on touch reloads the page: the designer offers the unsaved changes made above. Decline.
+    if (await page.waitForSelector('dialog[open]', { timeout: 3000 }).then(() => true).catch(() => false)) {
+        await page.click('dialog[open] footer .btn:first-child');
+        await sleep(400);
+    }
     const numbers = (await byName(/^Numbers$/)) as Layer, features = (await byName(/^Features$/)) as Layer;
     const nb = (await screenBox(numbers.id)) as Box;
     await page.touchscreen.tap(nb.x + 40, nb.y + 4);
@@ -595,6 +600,24 @@ try {
         await sleep(400);
         const title = await page.$eval(`${H} input[name=title], ${H} .title-input`, (el: HTMLInputElement) => el.value).catch(() => '');
         check('Pages opens the page settings', title === 'Design test ' + stamp, title);
+    }
+
+    // ---- Unsaved work is kept in the browser and offered after a reload -------------------------------
+    if (pageId) {
+        await page.goto(BASE + '/dashboard/design/page/' + pageId, { waitUntil: 'networkidle0' });
+        await page.waitForSelector(`${H} .dz-frame`);
+        await sleep(500);
+        await selectLayer(para);
+        await setField('[data-prop="text"]', 'Unsaved words');
+        await sleep(1400);
+        await page.reload({ waitUntil: 'networkidle0' });
+        const offered = await page.waitForSelector('dialog[open]', { timeout: 5000 }).then(() => true).catch(() => false);
+        check('unsaved changes are offered after a reload', offered && /unsaved changes/i.test(await page.$eval('dialog[open]', (d: Element) => d.textContent || '')));
+        if (offered) {
+            await page.click('dialog[open] footer .btn:last-child');
+            await sleep(600);
+            check('and come back', !!(await byName(/^Unsaved words$/)), (await layers()).map((l) => l.name).join('|').slice(0, 200));
+        }
     }
 } finally {
     if (pageId) await page.evaluate(async (id: number) => {

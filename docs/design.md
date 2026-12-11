@@ -93,7 +93,8 @@ status (published or draft), whether it appears in the site menu, the descriptio
 ### Saving and previewing
 
 **Save** (or Ctrl+S) stores the page; the tab shows a dot while there are unsaved changes, and you are asked before
-closing a tab with unsaved work. **Preview** opens the page as visitors will see it, with your theme's colours and
+closing a tab with unsaved work. Unsaved work is also kept in this browser as you go: if the tab or browser closes
+before you save, opening the design again offers to restore it. **Preview** opens the page as visitors will see it, with your theme's colours and
 fonts. For pages inside the theme, the canvas already shows the theme's fonts, text colour and background (and its dark
 mode); full-canvas pages are shown on a plain white page, as visitors get them. Colour settings offer the theme's colours
 as swatches; a swatch copies the colour, so changing theme later does not change it.
