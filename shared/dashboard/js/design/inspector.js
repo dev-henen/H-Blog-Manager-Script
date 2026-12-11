@@ -5,8 +5,20 @@
  */
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
-import { find, mergedStyle, setStyle, overrides, parentLayout, label, TYPE_LABELS } from './model.js';
-const FONT_OPTS = [['', 'Theme font'], ['sans', 'Sans-serif'], ['serif', 'Serif'], ['mono', 'Monospace']];
+import { find, parentOf, mergedStyle, setStyle, overrides, parentLayout, label, remapMarks, TYPE_LABELS } from './model.js';
+import { DESIGN_ICONS } from './icon-set.js';
+import { DESIGN_FONTS } from './font-set.js';
+/** Align (and, for three or more layers, distribute) buttons for layers in a free frame. */
+function alignBar(distribute, label = 'Align') {
+    const b = (cmd, ic, title) => `<button type="button" data-act="${cmd}" title="${title}" aria-label="${title}">${icon(ic, 16)}</button>`;
+    return `<div class="dz-field"><label>${label}</label><div class="dz-align-bar" role="group" aria-label="Align">
+        ${b('align-left', 'align-left', 'Align left (Alt+A)')}${b('align-hcenter', 'align-hcenter', 'Centre horizontally (Alt+H)')}${b('align-right', 'align-right', 'Align right (Alt+D)')}
+        <span class="dz-sep"></span>${b('align-top', 'align-top', 'Align top (Alt+W)')}${b('align-vcenter', 'align-vcenter', 'Centre vertically (Alt+V)')}${b('align-bottom', 'align-bottom', 'Align bottom (Alt+S)')}
+        ${distribute ? `<span class="dz-sep"></span>${b('dist-h', 'dist-h', 'Space evenly across')}${b('dist-v', 'dist-v', 'Space evenly down')}` : ''}</div></div>`;
+}
+const resetBtn = (key) => `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>`;
+const resetAll = (count) => `<button type="button" class="link" data-reset-all>Reset ${count} change${count > 1 ? 's' : ''}</button>`;
+const FONT_OPTS = [['', 'Theme font'], ['sans', 'Sans-serif (system)'], ['serif', 'Serif (system)'], ['mono', 'Monospace (system)'], ...Object.entries(DESIGN_FONTS).map(([id, f]) => [id, f.name])];
 const WEIGHTS = [['', 'Default'], ['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'], ['700', 'Bold'], ['800', 'Extra bold'], ['900', 'Black']];
 export class Inspector {
     store;
@@ -30,7 +42,10 @@ export class Inspector {
             return;
         }
         if (sel.length > 1) {
+            const p0 = parentLayout(this.store.root, sel[0].id, this.store.bp);
+            const sameFree = p0 === 'free' && sel.every((x) => parentOf(this.store.root, x.id)?.id === parentOf(this.store.root, sel[0].id)?.id);
             this.el.innerHTML = `<div class="dz-sec"><h4>${sel.length} layers selected</h4>
+                ${sameFree ? alignBar(sel.length >= 3) : ''}
                 <div class="dz-row-btns">
                     <button type="button" class="btn ghost small" data-act="wrap">${icon('frame', 15)} Wrap in frame</button>
                     <button type="button" class="btn ghost small" data-act="duplicate">${icon('copy', 15)} Duplicate</button>
@@ -48,7 +63,7 @@ export class Inspector {
             <div class="dz-type">${esc(isRoot ? 'Page frame' : TYPE_LABELS[n.type])}</div>
             ${isRoot ? '' : `<input class="dz-name" data-prop="name" value="${esc(n.name || '')}" placeholder="${esc(label(n))}" aria-label="Layer name">`}
             ${bp !== 'desktop' ? `<p class="dz-note">${icon(bp, 14)} Changes apply to ${bp === 'tablet' ? 'tablets and phones' : 'phones'} only.
-                ${ovr.length ? `<button type="button" class="link" data-reset-all>Reset ${ovr.length} change${ovr.length > 1 ? 's' : ''}</button>` : ''}</p>` : ''}
+                ${ovr.length ? resetAll(ovr.length) : ''}</p>` : ''}
         </div>`);
         // Content
         const content = [];
@@ -63,11 +78,41 @@ export class Inspector {
             content.push(field('Image address', `<input data-prop="src" value="${esc(n.src || '')}" placeholder="/uploads/…">`));
             content.push(field('Alt text', `<input data-prop="alt" value="${esc(n.alt || '')}" placeholder="Describe the picture">`));
         }
+        if (n.type === 'icon') {
+            content.push(`<div class="dz-field"><label>Icon</label><input type="search" class="dz-icon-filter" placeholder="Find an icon" aria-label="Find an icon">
+                <div class="dz-icons" role="listbox" aria-label="Icons">${Object.entries(DESIGN_ICONS).map(([name, shapes]) => `<button type="button" role="option" data-icon="${name}" class="${n.icon === name ? 'on' : ''}" aria-selected="${n.icon === name}" title="${name === 'x-social' ? 'X (Twitter)' : name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg></button>`).join('')}</div></div>`);
+            content.push(field('Label for screen readers', `<input data-prop="alt" value="${esc(n.alt || '')}" placeholder="Leave empty if it is decoration">`));
+        }
+        if (n.type === 'component') {
+            content.push(`<p class="help">This is linked to the saved section${n.name ? ` <strong>${esc(n.name)}</strong>` : ''}: it shows the section as it is now, on every page that uses it. Change it in the section itself.</p>
+                <div class="dz-acts"><button type="button" class="btn ghost small" data-act="edit-section">${icon('pen', 15)} Edit section</button>
+                <button type="button" class="btn ghost small" data-act="unlink">${icon('unlink', 15)} Unlink, keep a copy</button></div>`);
+        }
+        if (n.type === 'form') {
+            const kinds = [['text', 'Short text'], ['email', 'Email'], ['tel', 'Phone'], ['textarea', 'Long text'], ['select', 'Choice'], ['checkbox', 'Tick box']];
+            const fields = n.fields || [];
+            content.push(`<div class="dz-field"><label>Fields</label><div class="dz-ff-list">${fields.map((fl, i) => `
+                <div class="dz-ff" data-i="${i}">
+                    <div class="dz-ff-top"><input data-ff="label" value="${esc(fl.label)}" placeholder="Label" aria-label="Field label">
+                        <button type="button" class="icon-btn" data-ff-act="up" title="Move up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${icon('arrow-up', 14)}</button>
+                        <button type="button" class="icon-btn" data-ff-act="down" title="Move down" aria-label="Move down" ${i === fields.length - 1 ? 'disabled' : ''}>${icon('arrow-down', 14)}</button>
+                        <button type="button" class="icon-btn" data-ff-act="remove" title="Remove field" aria-label="Remove field">${icon('trash', 14)}</button></div>
+                    <div class="dz-ff-row"><select data-ff="kind" aria-label="Kind">${kinds.map(([v, l]) => `<option value="${v}" ${fl.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+                        <label class="check-row"><input type="checkbox" data-ff="required" ${fl.required ? 'checked' : ''}> Required</label></div>
+                    ${fl.kind === 'select' ? `<textarea data-ff="options" rows="3" placeholder="One choice per line" aria-label="Choices">${esc((fl.options || []).join('\n'))}</textarea>`
+                : fl.kind === 'checkbox' ? '' : `<input data-ff="placeholder" value="${esc(fl.placeholder || '')}" placeholder="Hint inside the field (optional)" aria-label="Hint">`}
+                </div>`).join('')}</div>
+                <button type="button" class="btn ghost small" data-ff-act="add">${icon('plus', 15)} Add field</button></div>`);
+            content.push(field('Button', `<input data-prop="submit" value="${esc(n.submit || '')}" placeholder="Send">`));
+            content.push(field('Message after sending', `<textarea data-prop="success" rows="2">${esc(n.success || '')}</textarea>`));
+            content.push(`<label class="check-row"><input type="checkbox" data-prop="notify" ${n.notify ? 'checked' : ''}> Email the site's admins about each entry</label>
+                <p class="help">Entries are listed in Design, Form entries.</p>`);
+        }
         if (n.type === 'video')
             content.push(field('Video link', `<input data-prop="url" value="${esc(n.url || '')}" placeholder="YouTube, Vimeo, Twitch or /uploads/clip.mp4">`));
         if (n.type === 'html')
             content.push(field('HTML code', `<textarea data-prop="html" rows="8" class="mono" ${this.hooks.canHtml ? '' : 'readonly'}>${esc(n.html || '')}</textarea>`));
-        if (['frame', 'text', 'image', 'button'].includes(n.type) && !isRoot) {
+        if (['frame', 'text', 'image', 'button', 'icon'].includes(n.type) && !isRoot) {
             content.push(field('Link', `<input data-prop="href" value="${esc(n.href || '')}" placeholder="https://… or /p/about">`));
             content.push(`<label class="check-row"><input type="checkbox" data-prop="newTab" ${n.newTab ? 'checked' : ''}> Open in a new tab</label>`);
         }
@@ -104,6 +149,8 @@ export class Inspector {
             size.push({ k: 'num', key: 'maxW', label: 'Content width', min: 0, max: 10000, unit: 'px' }, { k: 'size', key: 'h', label: 'Height' });
         let sizeHtml = size.map((c) => this.ctl(n, c, ovr)).join('');
         if (pl === 'free')
+            sizeHtml += alignBar(false, 'In its frame');
+        if (pl === 'free')
             sizeHtml += `<div class="dz-pair">${this.ctl(n, { k: 'num', key: 'x', label: 'X', unit: 'px' }, ovr)}${this.ctl(n, { k: 'num', key: 'y', label: 'Y', unit: 'px' }, ovr)}</div>`;
         sizeHtml += `<details class="dz-more"><summary>Minimum and maximum</summary><div class="dz-pair">${this.ctl(n, { k: 'num', key: 'minW', label: 'Min W', unit: 'px' }, ovr)}${isRoot ? '' : this.ctl(n, { k: 'num', key: 'maxW', label: 'Max W', unit: 'px' }, ovr)}</div>
             <div class="dz-pair">${this.ctl(n, { k: 'num', key: 'minH', label: 'Min H', unit: 'px' }, ovr)}${this.ctl(n, { k: 'num', key: 'maxH', label: 'Max H', unit: 'px' }, ovr)}</div></details>`;
@@ -125,6 +172,13 @@ export class Inspector {
                 html += this.ctl(n, { k: 'box', key: 'padding', label: 'Padding' }, ovr);
             parts.push(sec('Text', html));
         }
+        if (n.type === 'form')
+            parts.push(sec('Form', this.ctl(n, { k: 'num', key: 'gap', label: 'Space between fields', min: 0, max: 400, unit: 'px' }, ovr)
+                + this.ctl(n, { k: 'box', key: 'padding', label: 'Padding' }, ovr)
+                + this.ctl(n, { k: 'color', key: 'color', label: 'Text colour' }, ovr)
+                + this.ctl(n, { k: 'color', key: 'accent', label: 'Button colour' }, ovr)));
+        if (n.type === 'icon')
+            parts.push(sec('Icon', this.ctl(n, { k: 'num', key: 'size', label: 'Size', min: 6, max: 240, unit: 'px' }, ovr) + this.ctl(n, { k: 'color', key: 'color', label: 'Colour' }, ovr)));
         if (n.type === 'image')
             parts.push(sec('Picture', this.ctl(n, { k: 'seg', key: 'fit', label: 'Fit', options: [['cover', 'Fill'], ['contain', 'Fit'], ['fill', 'Stretch']] }, ovr)));
         // Appearance
@@ -190,7 +244,23 @@ export class Inspector {
                 input.value = String(n[key] ?? '');
         });
         const ovr = overrides(n, this.store.bp);
-        this.el.querySelectorAll('[data-row]').forEach((row) => row.classList.toggle('ovr', ovr.includes(row.dataset.row)));
+        this.el.querySelectorAll('[data-row]').forEach((row) => {
+            const on = ovr.includes(row.dataset.row);
+            row.classList.toggle('ovr', on);
+            // A field row's label carries the reset button while it is overridden.
+            const lab = row.classList.contains('dz-field') ? row.querySelector(':scope > label') : null;
+            const btn = lab?.querySelector('[data-reset]');
+            if (on && lab && !btn)
+                lab.insertAdjacentHTML('beforeend', resetBtn(row.dataset.row));
+            else if (!on)
+                btn?.remove();
+        });
+        const note = this.el.querySelector('.dz-note');
+        if (note) {
+            note.querySelector('[data-reset-all]')?.remove();
+            if (ovr.length)
+                note.insertAdjacentHTML('beforeend', resetAll(ovr.length));
+        }
     }
     /* ------------------------------------------------------------ controls */
     ctl(n, c, ovr) {
@@ -223,6 +293,9 @@ export class Inspector {
                 input = `<div class="dz-color"><input type="color" data-key="${key}" data-kind="color" value="${toHex6(str || '#ffffff')}" aria-label="${esc(c.label)}">
                     <input data-key="${key}" data-kind="color-text" value="${esc(str)}" placeholder="${key === 'color' ? 'Theme colour' : 'None'}" spellcheck="false">
                     <button type="button" class="icon-btn" data-clear="${key}" title="Clear" aria-label="Clear">${icon('close', 13)}</button></div>`;
+                const swatches = this.themeColors();
+                if (swatches.length)
+                    input += `<div class="dz-swatches" role="group" aria-label="Theme colours">${swatches.map((sw) => `<button type="button" data-swatch="${key}" data-val="${sw.hex}" style="--sw:${sw.hex}" class="${str.toLowerCase() === sw.hex ? 'on' : ''}" title="${esc(sw.name)} (${sw.hex})" aria-label="Theme colour ${esc(sw.name)}"></button>`).join('')}</div>`;
                 break;
             }
             case 'size': {
@@ -243,7 +316,7 @@ export class Inspector {
                 break;
             }
         }
-        return `<div class="dz-field${o}" data-row="${key}"><label>${esc(c.label)}${o ? `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>` : ''}</label>${input}</div>`;
+        return `<div class="dz-field${o}" data-row="${key}"><label>${esc(c.label)}${o ? resetBtn(key) : ''}</label>${input}</div>`;
     }
     /* ------------------------------------------------------------- editing */
     setStyle(patch, merge) {
@@ -263,6 +336,13 @@ export class Inspector {
             const x = find(d.root, id);
             if (!x)
                 return;
+            if (key === 'text' && x.type === 'text') {
+                const marks = remapMarks(String(x.text ?? ''), String(value ?? ''), x.marks);
+                if (marks)
+                    x.marks = marks;
+                else
+                    delete x.marks;
+            }
             if (value === '' || value === false || value == null) {
                 if (key === 'text' || key === 'src' || key === 'alt' || key === 'url' || key === 'html')
                     x[key] = '';
@@ -275,6 +355,15 @@ export class Inspector {
     }
     onInput(e, committed) {
         const t = e.target;
+        if (t.dataset.ff) {
+            this.onField(t, committed);
+            return;
+        }
+        if (t.classList.contains('dz-icon-filter')) {
+            const q = t.value.trim().toLowerCase();
+            this.el.querySelectorAll('[data-icon]').forEach((b) => { b.hidden = !!q && !b.dataset.icon.includes(q); });
+            return;
+        }
         if (t.dataset.prop) {
             const key = t.dataset.prop;
             if (t.type === 'checkbox') {
@@ -366,6 +455,81 @@ export class Inspector {
             }
         }
     }
+    /** A form field's label, kind, required flag, hint or choices changed. */
+    onField(t, committed) {
+        const n = this.node;
+        const i = Number(t.closest('[data-i]')?.dataset.i ?? -1);
+        if (!n || n.type !== 'form' || i < 0)
+            return;
+        const key = t.dataset.ff;
+        const isText = key === 'label' || key === 'placeholder' || key === 'options';
+        if (isText ? committed : !committed)
+            return; // text applies as you type, the rest on change
+        const id = n.id;
+        this.store.change((d) => {
+            const f = find(d.root, id)?.fields?.[i];
+            if (!f)
+                return;
+            if (key === 'label')
+                f.label = t.value;
+            else if (key === 'placeholder') {
+                if (t.value)
+                    f.placeholder = t.value;
+                else
+                    delete f.placeholder;
+            }
+            else if (key === 'options')
+                f.options = t.value.split('\n').map((o) => o.trim()).filter(Boolean);
+            else if (key === 'required') {
+                if (t.checked)
+                    f.required = true;
+                else
+                    delete f.required;
+            }
+            else if (key === 'kind') {
+                f.kind = t.value;
+                if (f.kind === 'select')
+                    f.options = f.options?.length ? f.options : ['First choice', 'Second choice'];
+                else
+                    delete f.options;
+                if (f.kind === 'checkbox' || f.kind === 'select')
+                    delete f.placeholder;
+            }
+        }, isText ? `ff:${id}:${i}:${key}` : '');
+        if (key === 'kind')
+            this.render();
+    }
+    /** Add, move or remove a form field. */
+    fieldAction(act, i) {
+        const n = this.node;
+        if (!n || n.type !== 'form')
+            return;
+        const id = n.id;
+        this.store.change((d) => {
+            const x = find(d.root, id);
+            if (!x)
+                return;
+            const fields = x.fields = x.fields || [];
+            if (act === 'add') {
+                let fid = 'field';
+                for (let k = 2; fields.some((f) => f.id === fid); k++)
+                    fid = 'field' + k;
+                fields.push({ id: fid, kind: 'text', label: 'New field' });
+            }
+            else if (act === 'remove' && i >= 0)
+                fields.splice(i, 1);
+            else if ((act === 'up' || act === 'down') && i >= 0) {
+                const j = act === 'up' ? i - 1 : i + 1;
+                if (j >= 0 && j < fields.length)
+                    [fields[i], fields[j]] = [fields[j], fields[i]];
+            }
+        });
+        this.render();
+        if (act === 'add')
+            this.el.querySelector('.dz-ff:last-child [data-ff="label"]')?.select();
+    }
+    /** The theme's colours, offered as swatches (from the canvas). */
+    themeColors = () => [];
     /** Current size of a layer on the canvas (for switching to a fixed size). */
     measure = () => ({ w: 0, h: 0 });
     async onClick(e) {
@@ -386,6 +550,12 @@ export class Inspector {
             this.setStyle({ ax: ax, ay: ay }, '');
             return;
         }
+        const sw = t.closest('[data-swatch]');
+        if (sw) {
+            this.setStyle({ [sw.dataset.swatch]: sw.dataset.val }, '');
+            this.render();
+            return;
+        }
         const clear = t.closest('[data-clear]');
         if (clear) {
             this.setStyle({ [clear.dataset.clear]: undefined }, '');
@@ -402,6 +572,17 @@ export class Inspector {
             const n = this.node;
             if (n)
                 this.resetKeys(overrides(n, this.store.bp));
+            return;
+        }
+        const ffAct = t.closest('[data-ff-act]');
+        if (ffAct) {
+            this.fieldAction(ffAct.dataset.ffAct, Number(ffAct.closest('[data-i]')?.dataset.i ?? -1));
+            return;
+        }
+        const ic = t.closest('[data-icon]');
+        if (ic) {
+            this.setProp('icon', ic.dataset.icon, false);
+            this.el.querySelectorAll('[data-icon]').forEach((b) => { b.classList.toggle('on', b === ic); b.setAttribute('aria-selected', String(b === ic)); });
             return;
         }
         const pick = t.closest('[data-pick]');

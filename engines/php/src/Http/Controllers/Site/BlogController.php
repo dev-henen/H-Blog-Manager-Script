@@ -199,7 +199,9 @@ final class BlogController extends SiteController
         if ($row === null) {
             throw HttpException::notFound('Page not found');
         }
-        return $this->renderPage($row)->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'no-store');
+        // The dashboard shows previews in its page cards, so the site itself may frame them.
+        return $this->renderPage($row)->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'no-store')
+            ->header('X-Frame-Options', 'SAMEORIGIN')->header('Content-Security-Policy', "frame-ancestors 'self'");
     }
 
     private function renderPage(array $row): Response
@@ -210,8 +212,9 @@ final class BlogController extends SiteController
             'page' => $page,
             'og' => $this->og($page['title'], $page['meta_description'], null, $page['url']),
         ];
-        // A full-canvas design is the whole page: no theme around it (and no App-style rendering).
-        if ($page['design'] && $page['layout'] === 'canvas' && !$this->app->view()->wantsContext()) {
+        // A full-canvas design is the whole page: no theme around it. App-style requests get the HTML too, which
+        // tells the client to load the page normally.
+        if ($page['design'] && $page['layout'] === 'canvas') {
             return Response::html($this->app->view()->renderCanvas($context));
         }
         return $this->render('page', $context);

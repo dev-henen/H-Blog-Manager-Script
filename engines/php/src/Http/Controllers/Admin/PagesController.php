@@ -10,7 +10,7 @@ use App\Core\Response;
 use App\Repositories\ActivityRepository;
 use App\Repositories\PageRepository;
 use App\Services\ContentSanitizer;
-use App\Services\Design\DesignRenderer;
+use App\Services\Design\Components;
 use App\Services\Design\DesignSchema;
 use App\Services\Markdown;
 
@@ -37,7 +37,7 @@ final class PagesController extends AdminController
         $this->authorize('manage_pages');
         $layout = $request->string('layout') === 'canvas' ? 'canvas' : 'theme';
         $design = (new DesignSchema($this->auth()->can('unfiltered_html')))->validate($this->designInput($request));
-        return $this->ok(['html' => $this->app->get(DesignRenderer::class)->render($design, $layout, $this->host())]);
+        return $this->ok(['html' => $this->app->get(Components::class)->render($design, $layout)]);
     }
 
     public function store(Request $request): Response
@@ -103,13 +103,13 @@ final class PagesController extends AdminController
             // A designed page: the design is validated and rendered to HTML now.
             $design = (new DesignSchema($this->auth()->can('unfiltered_html')))->validate($this->designInput($request));
             $markdown = null;
-            $content = $this->app->get(DesignRenderer::class)->render($design, $layout, $this->host());
+            $content = $this->app->get(Components::class)->render($design, $layout);
             $designJson = json_encode($design, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         } elseif (!$request->has('design') && $existing !== null && $existing['design'] !== null) {
             // Saved without the design (e.g. "show in menu" from the list): keep it; re-render for the layout.
             $design = json_decode((string) $existing['design'], true);
             $markdown = null;
-            $content = $this->app->get(DesignRenderer::class)->render($design, $layout, $this->host());
+            $content = $this->app->get(Components::class)->render($design, $layout);
             $designJson = (string) $existing['design'];
         } elseif (!$request->has('content') && $existing !== null) {
             // Settings only (Pages is page management): the written content stays as it is.
@@ -153,11 +153,6 @@ final class PagesController extends AdminController
     }
 
     /** The site's host name (video embeds that need it, e.g. Twitch). */
-    private function host(): string
-    {
-        return (string) parse_url($this->app->url('/'), PHP_URL_HOST);
-    }
-
     private function repo(): PageRepository
     {
         return $this->app->get(PageRepository::class);

@@ -1,4 +1,4 @@
-// Drives the dashboard workspace in headless Chrome: side panel editing, right-click menus,
+// Drives the dashboard workspace in headless Chrome: editing in tabs, right-click menus,
 // windows, tabs, the command palette and the resizable sidebar. Fails on console/page errors.
 //
 //   node tests/workspace-test.ts     (Node 22.18+ runs TypeScript directly)
@@ -52,35 +52,35 @@ try {
     const activeTitle = () => page.$eval('.tab-panels > .host:not([hidden]) .host-title', (el: Element) => el.textContent);
     const tabCount = () => page.$$eval('.tab', (els: Element[]) => els.length);
 
-    // ---- Edit in the side panel ---------------------------------------------
+    // ---- Edit opens in its own tab --------------------------------------------
+    const editTabsBefore = await tabCount();
     await page.click('tr[data-id] .actions .btn');
-    await page.waitForSelector('#drawer:not([hidden]) .host .title-input');
+    await page.waitForSelector('.tab-panels > .host:not([hidden]) .title-input');
     await sleep(400);
-    check('edit opens the side panel', await page.$eval('#drawer', (el: Element) => !(el as HTMLElement).hidden));
-    check('list stays in the tab (URL unchanged)', new URL(page.url()).pathname === '/dashboard/posts', page.url());
-    const drawerTitle = await page.$eval('#drawer .host-title', (el: Element) => el.textContent);
-    check('side panel shows the page title', !!drawerTitle && drawerTitle !== 'Edit page', String(drawerTitle));
-    await page.screenshot({ path: join(OUT, 'ws-drawer.png') });
+    check('edit opens a new tab', (await tabCount()) === editTabsBefore + 1, `${editTabsBefore} -> ${await tabCount()}`);
+    check('address bar shows the post', /^\/dashboard\/posts\/\d+$/.test(new URL(page.url()).pathname), page.url());
+    const editTitle = await activeTitle();
+    check('editor tab shows the post title', !!editTitle && editTitle !== 'Edit page', String(editTitle));
+    check('no side panel any more', (await page.$('#drawer, .drawer')) === null);
+    await page.screenshot({ path: join(OUT, 'ws-edit-tab.png') });
 
-    // Save from the drawer: the list hears about it.
-    await page.click('#drawer button[type=submit]');
+    // Save from the editor tab.
+    await page.click('.tab-panels > .host:not([hidden]) button[type=submit]');
     await sleep(700);
     const toast = await page.$eval('#toasts', (el: Element) => el.textContent || '');
-    check('save in the side panel', /saved|updated|published/i.test(toast), toast);
+    check('save in the editor tab', /saved|updated|published/i.test(toast), toast);
 
-    // Resize the drawer by dragging its edge.
-    const before = await page.$eval('#drawer', (el: Element) => el.getBoundingClientRect().width);
-    const h = await page.$eval('.drawer-handle', (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 200 }; });
-    await page.mouse.move(h.x, h.y); await page.mouse.down(); await page.mouse.move(h.x - 120, h.y, { steps: 6 }); await page.mouse.up();
-    const after = await page.$eval('#drawer', (el: Element) => el.getBoundingClientRect().width);
-    check('side panel resizes', Math.abs(after - before - 120) < 6, `${before} -> ${after}`);
-
-    // Esc closes it.
-    await page.click('#drawer .host-title');
-    await page.keyboard.press('Escape');
-    await sleep(200);
-    check('Esc closes the side panel', await page.$eval('#drawer', (el: Element) => (el as HTMLElement).hidden));
-
+    // Back to the list; editing the same post again switches to its tab instead of opening another.
+    await page.click('.tab:first-child');
+    await page.waitForSelector('.tab-panels > .host:not([hidden]) tr[data-id] .title-cell');
+    await page.click('tr[data-id] .actions .btn');
+    await sleep(400);
+    check('same post reuses its tab', (await tabCount()) === editTabsBefore + 1, String(await tabCount()));
+    check('and shows it', /^\/dashboard\/posts\/\d+$/.test(new URL(page.url()).pathname), page.url());
+    await page.click('.tab.active .tab-close');
+    await sleep(400);
+    await page.click('.tab:first-child');
+    await page.waitForSelector('.tab-panels > .host:not([hidden]) tr[data-id] .title-cell');
     // ---- Right-click menu on a row ------------------------------------------
     const row = await page.$('tr[data-id] .title-cell small');
     const box = await row.boundingBox();
@@ -115,8 +115,10 @@ try {
 
     // Minimise and restore from the window bar.
     await page.click('.win [data-win="min"]');
+    await sleep(400); // it shrinks into its chip first
     check('minimise hides the window', await page.$eval('.win', (el: Element) => (el as HTMLElement).hidden));
     await page.click('.win-chip');
+    await sleep(400); // it grows back out of its chip
     check('window bar restores it', await page.$eval('.win', (el: Element) => !(el as HTMLElement).hidden));
     // Move it to a tab.
     const tabsBefore = await tabCount();
@@ -160,6 +162,7 @@ try {
     const sbw2 = await page.$eval('#sidebar', (el: Element) => el.getBoundingClientRect().width);
     check('sidebar resizes', Math.abs(sbw2 - sbw - 60) < 6, `${sbw} -> ${sbw2}`);
     await page.click('#collapse-btn');
+    await sleep(400); // the sidebar glides closed
     const collapsed = await page.$eval('#sidebar', (el: Element) => el.getBoundingClientRect().width);
     check('sidebar collapses to icons', collapsed === 64, String(collapsed));
     await page.screenshot({ path: join(OUT, 'ws-collapsed.png') });

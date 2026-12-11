@@ -3,7 +3,7 @@ import { api, html, raw, esc, num, short, bytes, fmtDate, timeAgo, showError, ca
 import { icon } from '../icons.js';
 let chart = null;
 export async function render(root, { host }) {
-    host.setHeader(`Welcome back, ${boot.user.name.split(' ')[0]}`, can('publish_posts') ? `<a class="btn" href="/dashboard/posts/new" data-open="drawer">${icon('plus', 16)} New post</a>` : '');
+    host.setHeader(`Welcome back, ${boot.user.name.split(' ')[0]}`, can('publish_posts') ? `<a class="btn" href="/dashboard/posts/new" data-open="tab">${icon('plus', 16)} New post</a>` : '');
     root.innerHTML = `
         <div class="stats" data-stats>${'<div class="stat skeleton"></div>'.repeat(4)}</div>
         <div class="cols-2">

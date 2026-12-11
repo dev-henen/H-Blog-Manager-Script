@@ -6,6 +6,8 @@
  * shared/contract/DESIGN.md. In editor mode, elements also carry data-pd="<id>" and videos are
  * placeholders, so the canvas can select them.
  */
+import { DESIGN_ICONS } from './icon-set.js';
+import { DESIGN_FONTS } from './font-set.js';
 export const BREAKPOINTS = { tablet: 1024, phone: 640 };
 export const BASE_CSS = '.pd-root{position:relative}'
     + '.pd-root,.pd-root *,.pd-root *::before,.pd-root *::after{box-sizing:border-box}'
@@ -14,6 +16,20 @@ export const BASE_CSS = '.pd-root{position:relative}'
     + '.pd-root.pd-root :is(img,video,iframe){display:block;max-width:100%;margin:0;border:0}'
     + '.pd-root.pd-root .pd-a{color:inherit;text-decoration:none}'
     + '.pd-root.pd-root .pd-link{color:inherit}'
+    + '.pd-root.pd-root .pd-i{display:block;width:1em;height:1em}'
+    + '.pd-root.pd-root .pd-form{position:relative}'
+    + '.pd-root.pd-root .pd-f{display:flex;flex-direction:column;gap:6px}'
+    + '.pd-root.pd-root .pd-f label{font-size:.9em;font-weight:600}'
+    + '.pd-root.pd-root .pd-f :is(input,textarea,select){font:inherit;width:100%;margin:0;padding:10px 12px;border:1px solid #c9c9c4;border-radius:8px;background:#ffffff;color:#111111}'
+    + '.pd-root.pd-root .pd-f textarea{min-height:120px;resize:vertical}'
+    + '.pd-root.pd-root .pd-check{flex-direction:row;align-items:center;gap:8px}'
+    + '.pd-root.pd-root .pd-check input{width:auto}'
+    + '.pd-root.pd-root .pd-check label{font-weight:400}'
+    + '.pd-root.pd-root .pd-submit{align-self:flex-start;padding:12px 22px;border:0;border-radius:8px;background:var(--pd-accent,#111111);color:#ffffff;font:inherit;font-weight:600;cursor:pointer}'
+    + '.pd-root.pd-root .pd-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}'
+    + '.pd-root.pd-root .pd-msg{display:none;margin:0}'
+    + '.pd-root.pd-root .pd-msg:target{display:block}'
+    + '.pd-root.pd-root .pd-form:has(.pd-ok:target)>:not(.pd-ok){display:none}'
     + 'body:has(.pd-bleed){overflow-x:clip}';
 export const DEFAULTS = {
     frame: { layout: 'col', w: 'fill', h: 'hug', gap: 0, ax: 'start', ay: 'start', stack: 'phone', columns: 3 },
@@ -24,6 +40,9 @@ export const DEFAULTS = {
     divider: { w: 'fill', h: 1, bg: '#e4e4e1' },
     spacer: { w: 'fill', h: 40 },
     html: { w: 'fill', h: 'hug' },
+    icon: { w: 'hug', h: 'hug', size: 32 },
+    form: { w: 'fill', h: 'hug', gap: 16 },
+    component: { w: 'fill', h: 'hug' },
 };
 export const FONTS = {
     sans: 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif',
@@ -46,15 +65,45 @@ const RESETS = {
 /** One <style> block and the HTML, exactly as the server renders it. */
 export function renderDesign(design, opts = {}) {
     const r = new Renderer(opts);
-    return '<style>' + r.css(design.root) + '</style><div class="pd-root"' + (opts.editor ? ' data-pd="root"' : '') + '>' + r.childrenHtml(design.root) + '</div>';
+    const root = expand(design.root, opts.components || {});
+    return '<style>' + r.css(root) + '</style><div class="pd-root"' + (opts.editor ? ' data-pd="root"' : '') + '>' + r.childrenHtml(root) + '</div>';
 }
 /** Only the CSS (the canvas updates it alone while dragging). */
 export function designCss(design, opts = {}) {
-    return new Renderer(opts).css(design.root);
+    return new Renderer(opts).css(expand(design.root, opts.components || {}));
 }
 /** Only the HTML of the root's children. */
 export function designHtml(design, opts = {}) {
-    return new Renderer(opts).childrenHtml(design.root);
+    return new Renderer(opts).childrenHtml(expand(design.root, opts.components || {}));
+}
+/**
+ * Linked sections drawn in, as DesignRenderer::expand: each component layer becomes a frame (its own id, style and
+ * sizes) holding the saved section's layers, their ids prefixed with "<component>-"; loops and missing sections
+ * come out empty.
+ */
+export function expand(node, components, stack = [], prefix = '', inner = false) {
+    const id = prefix !== '' ? prefix + '-' + node.id : node.id;
+    if (node.type === 'component') {
+        const ref = node.ref ?? 0;
+        const out = { id, type: 'frame', style: node.style || {} };
+        if (node.tablet)
+            out.tablet = node.tablet;
+        if (node.phone)
+            out.phone = node.phone;
+        const section = components[ref];
+        out.children = section && !stack.includes(ref) ? (section.root.children || []).map((c) => expand(c, components, [...stack, ref], id, true)) : [];
+        if (inner)
+            out._in = true;
+        if (!section)
+            out._missing = true;
+        return out;
+    }
+    const out = { ...node, id };
+    if (inner)
+        out._in = true;
+    if (node.children)
+        out.children = node.children.map((c) => expand(c, components, stack, prefix, inner));
+    return out;
 }
 /** The style a node has at a size: defaults, then desktop, then tablet, then phone. */
 export function mergedStyle(node, bp) {
@@ -82,6 +131,57 @@ export function esc(s) {
     return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const textHtml = (s) => esc(s).split('\n').join('<br>');
+/**
+ * Text with its formatting (marks), as DesignRenderer::rich: cut where any mark starts or ends; each piece is bold
+ * or italic when a mark covers it, and a link to the last covering mark's address; tags nest as a, strong, em.
+ */
+export function richHtml(text, marks, links) {
+    if (!marks || !marks.length)
+        return textHtml(text);
+    const chars = Array.from(text);
+    const n = chars.length;
+    const cutSet = new Set([0, n]);
+    for (const m of marks) {
+        cutSet.add(Math.min(n, m.s));
+        cutSet.add(Math.min(n, m.e));
+    }
+    const cuts = [...cutSet].sort((x, y) => x - y);
+    let out = '';
+    let cur = [null, false, false];
+    for (let k = 0; k + 1 < cuts.length; k++) {
+        const a = cuts[k], b = cuts[k + 1];
+        const st = [null, false, false];
+        for (const m of marks) {
+            if (m.s <= a && m.e >= b) {
+                if (links && m.href != null)
+                    st[0] = m.href;
+                if (m.b)
+                    st[1] = true;
+                if (m.i)
+                    st[2] = true;
+            }
+        }
+        out += switchTags(cur, st) + textHtml(chars.slice(a, b).join(''));
+        cur = st;
+    }
+    return out + switchTags(cur, [null, false, false]);
+}
+function switchTags(from, to) {
+    let level = 0;
+    while (level < 3 && from[level] === to[level])
+        level++;
+    if (level === 3)
+        return '';
+    let html = '';
+    for (let l = 2; l >= level; l--)
+        if (from[l] !== null && from[l] !== false)
+            html += ['</a>', '</strong>', '</em>'][l];
+    for (let l = level; l < 3; l++) {
+        if (to[l] !== null && to[l] !== false)
+            html += l === 0 ? '<a class="pd-link" href="' + esc(to[0]) + '">' : ['', '<strong>', '<em>'][l];
+    }
+    return html;
+}
 /** Same rules as App\Support\Embed::src. */
 export function embedSrc(url, host = '') {
     url = url.trim();
@@ -113,7 +213,7 @@ class Renderer {
         const maps = { desktop: {}, tablet: {}, phone: {} };
         for (const bp of ['desktop', 'tablet', 'phone'])
             this.collect(root, null, bp, maps[bp]);
-        let out = BASE_CSS;
+        let out = fontFaces(root) + BASE_CSS;
         for (const [sel, decls] of Object.entries(maps.desktop)) {
             if (Object.keys(decls).length)
                 out += sel + '{' + declString(decls) + '}';
@@ -224,7 +324,13 @@ class Renderer {
                     d.gap = px(s.gap);
             }
         }
-        if ((type === 'frame' || type === 'text' || type === 'button') && s.padding && Math.max(...s.padding) > 0) {
+        if (type === 'form') {
+            d.display = 'flex';
+            d['flex-direction'] = 'column';
+            if ((s.gap ?? 0) > 0)
+                d.gap = px(s.gap);
+        }
+        if ((type === 'frame' || type === 'text' || type === 'button' || type === 'form') && s.padding && Math.max(...s.padding) > 0) {
             d.padding = s.padding.map(px).join(' ');
         }
         const w = s.w;
@@ -318,7 +424,7 @@ class Renderer {
             if (s.color != null)
                 d.color = s.color;
             if (s.font != null && s.font !== 'inherit')
-                d['font-family'] = FONTS[s.font];
+                d['font-family'] = fontFamily(s.font);
             if (s.size != null)
                 d['font-size'] = px(s.size);
             if (s.weight != null)
@@ -336,6 +442,17 @@ class Renderer {
             if (s.underline)
                 d['text-decoration'] = 'underline';
         }
+        if (type === 'form') {
+            if (s.color != null)
+                d.color = s.color;
+            if (s.accent != null)
+                d['--pd-accent'] = s.accent;
+        }
+        if (type === 'icon') {
+            if (s.color != null)
+                d.color = s.color;
+            d['font-size'] = px(s.size);
+        }
         if (type === 'button') {
             if (!('display' in d))
                 d.display = 'inline-flex';
@@ -350,11 +467,13 @@ class Renderer {
     }
     html(n, inLink, rootChild = false) {
         const cls = 'pd-' + n.id;
-        const data = this.editor ? ` data-pd="${n.id}"` : '';
+        const data = this.editor && !n._in ? ` data-pd="${n.id}"` : '';
         const link = n.href != null && n.href !== '' && !inLink;
         const a = link ? ' href="' + esc(n.href) + '"' + (n.newTab ? ' target="_blank" rel="noopener"' : '') : '';
         switch (n.type) {
             case 'frame': {
+                if (this.editor && n._missing)
+                    return '<div class="' + cls + ' pd-ph"' + data + '><span>Linked section not found</span></div>';
                 const kids = (n.children || []).map((c) => this.html(c, inLink || link)).join('');
                 if (link)
                     return '<a class="' + cls + ' pd-a"' + data + a + '>' + kids + '</a>';
@@ -363,7 +482,7 @@ class Renderer {
                 return '<' + tag + ' class="' + cls + bleed + '"' + data + '>' + kids + '</' + tag + '>';
             }
             case 'text': {
-                const text = textHtml(n.text || '');
+                const text = richHtml(n.text || '', n.marks, !link);
                 const tag = n.tag || 'p';
                 return '<' + tag + ' class="' + cls + '"' + data + '>' + (link ? '<a class="pd-link"' + a + '>' + text + '</a>' : text) + '</' + tag + '>';
             }
@@ -390,12 +509,69 @@ class Renderer {
                 }
                 return '<div class="' + cls + '"></div>';
             }
+            case 'icon': {
+                const svg = '<svg class="pd-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'
+                    + (n.alt != null && n.alt !== '' ? ' role="img" aria-label="' + esc(n.alt) + '"' : ' aria-hidden="true"') + '>'
+                    + (DESIGN_ICONS[n.icon || ''] ?? '') + '</svg>';
+                return link ? '<a class="' + cls + ' pd-a"' + data + a + '>' + svg + '</a>' : '<span class="' + cls + '"' + data + '>' + svg + '</span>';
+            }
+            case 'form': return formHtml(n, cls, data);
             case 'divider': return '<hr class="' + cls + '"' + data + '>';
             case 'spacer': return '<div class="' + cls + '"' + data + ' aria-hidden="true"></div>';
             case 'html': return '<div class="' + cls + '"' + data + '>' + (n.html || '') + '</div>';
         }
         return '';
     }
+}
+/** A form layer, as DesignRenderer::formHtml. */
+function formHtml(n, cls, data) {
+    const id = n.id;
+    let html = '<form class="' + cls + ' pd-form"' + data + ' id="pdf-' + id + '" method="post" action="/forms/' + id + '">';
+    for (const f of n.fields || []) {
+        const fid = 'pdf-' + id + '-' + f.id;
+        const req = f.required ? ' required' : '';
+        const label = esc(f.label) + (f.required ? '<span class="pd-req" aria-hidden="true"> *</span>' : '');
+        const ph = f.placeholder != null ? ' placeholder="' + esc(f.placeholder) + '"' : '';
+        const name = ' id="' + fid + '" name="' + f.id + '"';
+        if (f.kind === 'checkbox') {
+            html += '<div class="pd-f pd-check"><input type="checkbox"' + name + ' value="yes"' + req + '><label for="' + fid + '">' + label + '</label></div>';
+            continue;
+        }
+        let control;
+        if (f.kind === 'textarea')
+            control = '<textarea' + name + ' rows="5"' + ph + req + '></textarea>';
+        else if (f.kind === 'select')
+            control = '<select' + name + req + '><option value="">Choose…</option>' + (f.options || []).map((o) => '<option>' + esc(o) + '</option>').join('') + '</select>';
+        else
+            control = '<input type="' + f.kind + '"' + name + ph + req + '>';
+        html += '<div class="pd-f"><label for="' + fid + '">' + label + '</label>' + control + '</div>';
+    }
+    return html + '<div class="pd-hp" aria-hidden="true"><label>Leave this empty <input name="_hp" tabindex="-1" autocomplete="off"></label></div>'
+        + '<button type="submit" class="pd-submit">' + esc(n.submit ?? 'Send') + '</button>'
+        + '<p class="pd-msg pd-ok" id="pdf-' + id + '-ok" role="status">' + esc(n.success ?? '') + '</p>'
+        + '<p class="pd-msg pd-err" id="pdf-' + id + '-err" role="alert">The form could not be sent. Please check it and try again.</p></form>';
+}
+/** @font-face rules for the bundled fonts a design uses, as DesignRenderer::fontFaces. */
+function fontFaces(root) {
+    const used = [];
+    const walk = (n) => {
+        for (const k of ['style', 'tablet', 'phone']) {
+            const font = n[k]?.font;
+            if (font != null && DESIGN_FONTS[font] && !used.includes(font))
+                used.push(font);
+        }
+        (n.children || []).forEach(walk);
+    };
+    walk(root);
+    return used.map((id) => {
+        const f = DESIGN_FONTS[id];
+        return '@font-face{font-family:"' + f.name + '";src:url("/fonts/' + f.file + '") format("woff2");font-weight:' + f.weight + ';font-style:normal;font-display:swap}';
+    }).join('');
+}
+/** The CSS font stack for a font setting, as DesignRenderer::fontFamily. */
+function fontFamily(font) {
+    const web = DESIGN_FONTS[font];
+    return web ? '"' + web.name + '",' + FONTS[web.kind] : FONTS[font];
 }
 function declString(d) {
     return Object.entries(d).map(([p, v]) => p + ':' + v).join(';');

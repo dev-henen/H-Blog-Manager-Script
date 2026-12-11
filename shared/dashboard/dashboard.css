@@ -10,8 +10,11 @@
     --accent: #ff4545; --accent-hover: #f03535; --accent-ink: #ffffff; --accent-text: #d42a2a; --accent-soft: color-mix(in srgb, #ff4545 14%, transparent);
     --danger: #b42318; --danger-soft: #fbe9e7; --ok: #2f6f4f; --warn: #8a5a00; --blue: var(--ink-2);
     --radius: 12px; --float: 0 12px 40px -12px rgb(0 0 0 / .28), 0 2px 6px rgb(0 0 0 / .06);
+    /* Motion: short, eased, and off when the system asks for reduced motion (see the Motion section at the end). */
+    --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.4, 0, 1, 1); --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
+    --dur-1: .12s; --dur-2: .2s; --dur-3: .3s;
     --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --sidebar-w: 236px; --drawer: 640px; color-scheme: light;
+    --sidebar-w: 236px; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -87,11 +90,10 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .sidebar-foot a:hover { color: var(--ink); }
 .version { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .sidebar-handle { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 5; }
-.sidebar-handle::after, .drawer-handle::after, .split-handle::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; border-radius: 2px; background: transparent; transition: background .15s; }
+.sidebar-handle::after, .split-handle::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; border-radius: 2px; background: transparent; transition: background .15s; }
 .sidebar-handle:hover::after, .sidebar-handle.dragging::after, .sidebar-handle:focus-visible::after,
-.drawer-handle:hover::after, .drawer-handle.dragging::after, .drawer-handle:focus-visible::after,
 .split-handle:hover::after, .split-handle.dragging::after, .split-handle:focus-visible::after { background: var(--surface-3); }
-.sidebar-handle:focus-visible, .drawer-handle:focus-visible, .split-handle:focus-visible, .pane-handle:focus-visible { outline: none; }
+.sidebar-handle:focus-visible, .split-handle:focus-visible, .pane-handle:focus-visible { outline: none; }
 /* Collapsed sidebar: icons only. */
 .sidebar-collapsed .sidebar { padding-inline: 8px; }
 .sidebar-collapsed .sidebar-top { flex-direction: column; padding-right: 0; }
@@ -121,9 +123,9 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .palette-btn span { flex: 1; text-align: left; white-space: nowrap; }
 .palette-btn:hover { background: var(--surface-3); color: var(--ink-2); }
 kbd { font: 11px/1.4 var(--mono); padding: 1px 5px; border-radius: 5px; background: var(--surface); color: var(--ink-2); white-space: nowrap; }
-.menu-btn { display: none; }
+.icon-btn.menu-btn { display: none; } /* .icon-btn (later in the file) would otherwise show it on desktop */
 
-/* Workspace: tabs' views, the side drawer and floating windows. */
+/* Workspace: tabs' views and floating windows. */
 .workspace { position: relative; flex: 1; min-height: 0; display: flex; }
 .tab-panels { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .host { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -136,14 +138,6 @@ kbd { font: 11px/1.4 var(--mono); padding: 1px 5px; border-radius: 5px; backgrou
 .host-body { flex: 1; min-height: 0; overflow: auto; padding: 20px 24px 64px; container-type: inline-size; }
 .host-body.no-contain { container-type: normal; }
 .host-body:focus { outline: none; }
-
-.drawer { position: relative; z-index: 15; flex: none; display: flex; width: min(var(--drawer), 100%); min-width: 0; background: var(--bg); box-shadow: -1px 0 0 var(--line); }
-.drawer[hidden] { display: none; }
-.drawer > .host { flex: 1; }
-.drawer .host-head { box-shadow: 0 1px 0 var(--line); padding-right: 14px; }
-.drawer .host-title { font-size: 15.5px; }
-.drawer .host-body { padding: 16px 18px 48px; }
-.drawer-handle { position: absolute; top: 0; left: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 4; }
 
 .windows-layer { position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
 .win { position: absolute; display: flex; min-width: 320px; min-height: 220px; pointer-events: auto; background: var(--bg); border-radius: 12px; box-shadow: var(--float); overflow: hidden; }
@@ -199,17 +193,15 @@ dialog.palette::backdrop { background: rgb(0 0 0 / .35); }
 
 @media (max-width: 900px) {
     .app, .sidebar-collapsed .app { grid-template-columns: 1fr; }
-    .sidebar { position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: 264px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--float); }
+    .sidebar { position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: 264px; transform: translateX(-100%); transition: transform var(--dur-3) var(--ease-out); box-shadow: var(--float); }
     .sidebar.open { transform: none; }
-    .sidebar-handle, .collapse-btn { display: none; }
+    .sidebar-handle, .icon-btn.collapse-btn { display: none; }
     .sidebar-collapsed .logo span, .sidebar-collapsed .nav a span, .sidebar-collapsed .sidebar-foot a span, .sidebar-collapsed .version { display: revert; }
     .sidebar-collapsed .nav a { justify-content: flex-start; padding: 7px 12px; }
     .sidebar-collapsed .sidebar-top { flex-direction: row; }
-    .menu-btn { display: inline-grid; }
+    .icon-btn.menu-btn { display: inline-grid; }
     .palette-btn { min-width: 0; } .palette-btn span, .palette-btn kbd { display: none; }
     .host-head { padding-inline: 16px; } .host-body { padding-inline: 16px; }
-    .drawer { position: absolute; inset: 0 0 0 auto; width: 100%; box-shadow: var(--float); }
-    .drawer-handle { display: none; }
 }
 @container (max-width: 900px) { .hide-sm { display: none; } }
 @container (max-width: 640px) { .lbl { display: none; } .title-cell { min-width: 0; } }
@@ -313,6 +305,24 @@ a.stat:hover { background: var(--surface-2); }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; }
 .tabs a { padding: 7px 14px; color: var(--ink-2); text-decoration: none; border-radius: 999px; font-weight: 500; }
 .tabs a:hover { background: var(--surface-2); color: var(--ink); }
+.tabs .count { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 11.5px; font-weight: 700; line-height: 18px; text-align: center; }
+.tabs a.on .count { background: var(--accent-ink); color: var(--accent-text); }
+.fe-head { gap: 8px; }
+.fe-head select { width: auto; min-width: 200px; }
+.fe-list { display: grid; gap: 6px; }
+.fe { background: var(--surface); border-radius: 10px; }
+.fe summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: default; list-style: none; }
+.fe summary::-webkit-details-marker { display: none; }
+.fe summary:hover { background: var(--surface-2); border-radius: 10px; }
+.fe-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: transparent; }
+.fe.unread .fe-dot { background: var(--accent); }
+.fe:not(.unread) summary strong { font-weight: 500; }
+.fe-sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-data { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; padding: 4px 14px 8px 32px; }
+.fe-data dt { color: var(--ink-2); font-weight: 600; }
+.fe-data dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fe-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 14px 14px 32px; }
+@container (max-width: 560px) { .fe-data { grid-template-columns: 1fr; padding-left: 14px; } .fe-data dd { margin-bottom: 6px; } .fe-actions { padding-left: 14px; } .fe summary time { display: none; } }
 .tabs a.on { background: var(--accent); color: var(--accent-ink); }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; } .facts dt { color: var(--muted); } .facts dd { margin: 0; overflow-wrap: anywhere; }
 .callout { padding: 14px 16px; border-radius: 10px; background: var(--surface-2); margin: 0 0 16px; }
@@ -465,6 +475,7 @@ form.panel .seg { margin-bottom: 14px; }
 /* Features page */
 .lead { max-width: 760px; }
 .feature-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 10px; }
+.feature-list > .section-title { grid-column: 1 / -1; margin: 8px 0 0; }
 .feature-card { display: flex; gap: 16px; align-items: flex-start; padding: 18px; border-radius: var(--radius); background: var(--surface); }
 .feature-card h3 { margin: 0 0 4px; font-size: 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .feature-card p { margin: 0 0 6px; }
@@ -488,6 +499,7 @@ form.panel .seg { margin-bottom: 14px; }
 .dz-tool { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
 .dz-tool:hover { background: var(--surface-2); color: var(--ink); }
 .dz-tool:disabled { opacity: .35; cursor: default; background: none; }
+.dz-tool.on { background: var(--accent); color: var(--accent-ink); }
 .dz-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
 .dz-bps { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--surface-2); }
 .dz-bps button { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; border-radius: 7px; background: none; color: var(--ink-2); font: 500 12.5px var(--sans); cursor: pointer; }
@@ -502,6 +514,15 @@ form.panel .seg { margin-bottom: 14px; }
 .dz-split:hover, .dz-split.dragging { background: var(--surface-3); }
 .dz-center { position: relative; min-width: 0; min-height: 0; background: var(--surface-2); }
 .dz-canvas { position: absolute; inset: 0; overflow: auto; padding: 32px; outline: none; }
+.dz-center.rulers .dz-canvas { inset: 20px 0 0 20px; }
+.dz-ruler, .dz-ruler-corner { position: absolute; display: none; z-index: 1; }
+.dz-center.rulers .dz-ruler, .dz-center.rulers .dz-ruler-corner { display: block; }
+.dz-ruler-top { left: 20px; top: 0; }
+.dz-ruler-left { left: 0; top: 20px; }
+.dz-ruler-corner { left: 0; top: 0; width: 20px; height: 20px; background: var(--surface); box-shadow: inset -1px -1px 0 var(--line); }
+.dz-textbar { position: absolute; z-index: 5; display: flex; gap: 2px; padding: 4px; background: var(--surface); color: var(--ink); border-radius: 9px; box-shadow: var(--float); transform-origin: bottom left; animation: menu-in var(--dur-1) var(--ease-out); }
+.dz-textbar button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: inherit; cursor: default; }
+.dz-textbar button:hover, .dz-textbar button:focus-visible { background: var(--surface-2); outline: none; }
 .dz-sizer { position: relative; margin: 0 auto; }
 .dz-wrap { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .dz-frame { display: block; border: 0; background: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / .14); }
@@ -580,6 +601,28 @@ html.resizing .dz-frame, html.moving .dz-frame { pointer-events: none; }
 .dz-toggles { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .dz-img, .dz-bgimg { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .dz-img img, .dz-bgimg img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; background: var(--surface-2); }
+.dz-icon-filter { width: 100%; margin-bottom: 6px; }
+.dz-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 2px; max-height: 188px; overflow: auto; padding: 2px; }
+.dz-icons button { display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 6px; background: none; color: var(--ink-2); cursor: default; }
+.dz-icons button svg { width: 20px; height: 20px; }
+.dz-icons button:hover { background: var(--surface-2); color: var(--ink); }
+.dz-icons button.on { background: var(--accent); color: var(--accent-ink); }
+.dz-swatches { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.dz-swatches button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); cursor: default; }
+.dz-swatches button.on, .dz-swatches button:hover { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.dz-align-bar { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.dz-align-bar button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); cursor: default; }
+.dz-align-bar button:hover { background: var(--surface-2); color: var(--ink); }
+.dz-align-bar .dz-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+.dz-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.dz-help { margin: -4px 0 8px; }
+.dz-ff-list { display: grid; gap: 8px; margin-bottom: 8px; }
+.dz-ff { display: grid; gap: 6px; padding: 8px; border-radius: 8px; background: var(--surface-2); }
+.dz-ff-top { display: flex; align-items: center; gap: 2px; }
+.dz-ff-top input { flex: 1; min-width: 0; }
+.dz-ff-row { display: flex; align-items: center; gap: 10px; }
+.dz-ff-row select { flex: 1; min-width: 0; }
+.dz-ff-row .check-row { margin: 0; white-space: nowrap; }
 .dz-more summary { margin: 6px 0; color: var(--ink-2); font-size: 12.5px; cursor: pointer; }
 .dz-row-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Design library */
@@ -591,9 +634,83 @@ html.resizing .dz-frame, html.moving .dz-frame { pointer-events: none; }
 .dz-thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #fff; }
 .dz-thumb iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform: scale(var(--s, .22)); transform-origin: 0 0; pointer-events: none; }
 .dz-thumb-text { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--surface-2); color: var(--muted); font-size: 13px; }
-.dz-card-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
+.dz-card-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 44px 14px 14px; }
 .dz-card-body small { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .dz-card-more { position: absolute; right: 8px; bottom: 10px; }
 .dz-pick .dz-card { background: var(--surface-2); }
 .page-settings { max-width: 760px; }
 @container (max-width: 760px) { .dz-body { grid-template-columns: 0 0 minmax(0, 1fr) 6px var(--dz-right); } .dz-left { visibility: hidden; } .dz-bps button span { display: none; } }
+
+/* ---- Motion -------------------------------------------------------------------------------------------------------
+ * Short, eased motion that explains what changed: controls ease between states, things that appear grow or slide in
+ * from where they come from, and things that go away play a quick exit (the `leaving` / `minimizing` classes, set by
+ * leave() in ui.ts, which removes the element when the animation ends). All of it is off under reduced motion.
+ */
+.btn, .icon-btn, .palette-btn, .nav a, .sidebar-foot a, .tab, .tab-close, .win-chip, .seg button, .seg label, .tabs a, .link,
+.user-menu .menu a, .user-menu .menu button, .user-menu summary, .ctx-item, input, select, textarea, .prefixed {
+    transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
+                box-shadow var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(.97); }
+.icon-btn:active, .tab-close:active, .win-chip:active { transform: scale(.92); }
+.palette-btn:active { transform: scale(.985); }
+.switch span:first-of-type, .switch span:first-of-type::before { transition: background-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring); }
+.media-tile, .dz-card, .theme-card { transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), outline-color var(--dur-1); }
+.media-tile:hover, .dz-card:hover { transform: translateY(-2px); }
+
+/* Sidebar: collapsing and expanding glide (not while the edge is dragged). */
+.app { transition: grid-template-columns var(--dur-3) var(--ease-out); }
+.app:has(.sidebar-handle.dragging) { transition: none; }
+
+/* Views fade in when their tab is shown; tabs open and close by growing and shrinking in the strip. */
+.tab-panels > .host:not([hidden]) { animation: fade-in var(--dur-2) var(--ease-out); }
+.tab { overflow: hidden; animation: tab-in var(--dur-3) var(--ease-out); }
+.tab.leaving { pointer-events: none; animation: tab-out var(--dur-2) var(--ease-in) forwards; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes tab-in { from { opacity: 0; max-width: 0; min-width: 0; padding-inline: 0; } }
+@keyframes tab-out { to { opacity: 0; max-width: 0; min-width: 0; padding-inline: 0; } }
+
+/* Windows: open with a small zoom, minimise towards the window bar, close with a quick fade; maximise and restore glide. */
+.win:not([hidden]) { animation: win-in var(--dur-3) var(--ease-out); }
+.win.leaving { pointer-events: none; animation: win-out var(--dur-2) var(--ease-in) forwards; }
+.win.settled { animation: none; } /* after a restore, so the opening animation does not play again */
+.win.minimizing { pointer-events: none; animation: win-min .22s cubic-bezier(.4, 0, .7, .2) forwards; }
+.win.restoring { animation: win-unmin .24s var(--ease-out); }
+.win.win-anim { transition: left var(--dur-3) var(--ease-out), top var(--dur-3) var(--ease-out), width var(--dur-3) var(--ease-out),
+                height var(--dur-3) var(--ease-out), border-radius var(--dur-3) var(--ease-out); }
+.win-chip { animation: fade-in var(--dur-2) var(--ease-out); }
+@keyframes win-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+@keyframes win-out { to { opacity: 0; transform: scale(.96); } }
+/* --chip-*: the chip's centre and size relative to the window (aimAtChip() in workspace.ts). */
+@keyframes win-min { 60% { opacity: 1; } to { opacity: 0; transform: translate(var(--chip-x, 0), var(--chip-y, 40%)) scale(var(--chip-sx, .6), var(--chip-sy, .6)); } }
+@keyframes win-unmin { from { opacity: 0; transform: translate(var(--chip-x, 0), var(--chip-y, 40%)) scale(var(--chip-sx, .6), var(--chip-sy, .6)); } 40% { opacity: 1; } }
+
+/* Menus pop out of the point they were opened from. */
+.ctx-menu { transform-origin: top left; animation: menu-in var(--dur-1) var(--ease-out); }
+.ctx-menu.leaving { pointer-events: none; animation: menu-out var(--dur-1) var(--ease-in) forwards; }
+.user-menu[open] .menu { transform-origin: top right; animation: menu-in var(--dur-2) var(--ease-out); }
+@keyframes menu-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+@keyframes menu-out { to { opacity: 0; transform: scale(.98); } }
+
+/* Dialogs and the command palette rise in over a fading backdrop and ease out when closed. */
+dialog.modal, dialog.palette {
+    opacity: 0; transform: translateY(12px) scale(.98);
+    transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out),
+                overlay var(--dur-2) allow-discrete, display var(--dur-2) allow-discrete;
+}
+dialog.modal[open], dialog.palette[open] { opacity: 1; transform: none; }
+dialog.modal::backdrop, dialog.palette::backdrop { opacity: 0; transition: opacity var(--dur-2) var(--ease-out), overlay var(--dur-2) allow-discrete, display var(--dur-2) allow-discrete; }
+dialog.modal[open]::backdrop, dialog.palette[open]::backdrop { opacity: 1; }
+@starting-style {
+    dialog.modal[open], dialog.palette[open] { opacity: 0; transform: translateY(12px) scale(.98); }
+    dialog.modal[open]::backdrop, dialog.palette[open]::backdrop { opacity: 0; }
+}
+
+/* Toasts spring up and slide away. */
+.toast { animation: pop var(--dur-3) var(--ease-spring); }
+.toast.out { transition: opacity var(--dur-2) var(--ease-in), transform var(--dur-2) var(--ease-in); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after, ::backdrop { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .btn:active:not(:disabled), .icon-btn:active, .tab-close:active, .palette-btn:active, .win-chip:active, .media-tile:hover, .dz-card:hover { transform: none; }
+}

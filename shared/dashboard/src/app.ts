@@ -42,6 +42,7 @@ function layout(): void {
                 <button type="button" class="icon-btn" id="new-tab" title="New tab (Alt+T)" aria-label="New tab">${icon('plus', 16)}</button>
                 <div class="grow"></div>
                 <button type="button" class="palette-btn" id="palette-btn" title="Command palette">${icon('search', 15)}<span>Search or run a command</span><kbd>Ctrl K</kbd></button>
+                <button type="button" class="icon-btn" id="fullscreen-btn" title="Full screen (Alt+Enter)" aria-label="Full screen" aria-pressed="false">${icon('fullscreen', 18)}</button>
                 <details class="user-menu">
                     <summary aria-label="Account menu"><span class="avatar">${esc(initials)}</span></summary>
                     <div class="menu">
@@ -56,7 +57,6 @@ function layout(): void {
             </header>
             <div class="workspace" id="workspace">
                 <div class="tab-panels" id="panels"></div>
-                <aside class="drawer" id="drawer" hidden aria-label="Side panel"></aside>
                 <div class="windows-layer" id="windows"></div>
             </div>
             <div class="winbar" id="winbar" hidden aria-label="Windows"></div>
@@ -68,6 +68,16 @@ function layout(): void {
     sidebar.addEventListener('click', (e) => { if (target(e).closest('.nav a')) sidebar.classList.remove('open'); });
     $(document, '#logout').addEventListener('click', logout);
     $(document, '#palette-btn').addEventListener('click', openPalette);
+    const fsBtn = $<HTMLButtonElement>(document, '#fullscreen-btn');
+    if (!document.fullscreenEnabled) fsBtn.hidden = true;
+    fsBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+        const on = !!document.fullscreenElement;
+        fsBtn.innerHTML = icon(on ? 'fullscreen-exit' : 'fullscreen', 18);
+        fsBtn.title = (on ? 'Exit full screen' : 'Full screen') + ' (Alt+Enter)';
+        fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+        fsBtn.setAttribute('aria-pressed', String(on));
+    });
     $(document, '.theme-switch').addEventListener('click', (e) => {
         const b = target(e).closest<HTMLElement>('[data-theme-mode]');
         if (b) setThemeMode(b.dataset.themeMode as ThemeMode);
@@ -95,13 +105,12 @@ function layout(): void {
     });
     toggleSidebar = () => setCollapsed(!collapsed);
 
-    // Sidebar entries: open here, in a new tab, in the side panel or in a window.
+    // Sidebar entries: open here, in a new tab or in a window.
     contextMenu(sidebar, '.nav a', (a) => {
         const href = a.getAttribute('href') || '/dashboard';
         return [
             { label: 'Open', icon: 'arrow-right', action: () => openUrl(href, 'here') },
             { label: 'Open in new tab', icon: 'tab', hint: 'Ctrl+click', action: () => openUrl(href, 'tab') },
-            { label: 'Open in side panel', icon: 'panel-right', action: () => openUrl(href, 'drawer') },
             { label: 'Open in window', icon: 'window', hint: 'Shift+click', action: () => openUrl(href, 'window') },
         ];
     });
@@ -110,12 +119,25 @@ function layout(): void {
     ]);
 
     startWorkspace({
-        strip: $(document, '#tabs'), panels: $(document, '#panels'), drawer: $(document, '#drawer'),
+        strip: $(document, '#tabs'), panels: $(document, '#panels'),
         layer: $(document, '#windows'), winbar: $(document, '#winbar'), newTab: $(document, '#new-tab'),
     });
 }
 
 let toggleSidebar: () => void = () => {};
+
+/** Full screen for the whole dashboard (the button in the tab bar, Alt+Enter, the palette). */
+function toggleFullscreen(): void {
+    if (!document.fullscreenEnabled) return;
+    const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    done.catch(() => toast('Full screen is not available here.', 'error'));
+}
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toggleFullscreen();
+}, true);
 
 type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -145,8 +167,8 @@ async function logout(): Promise<void> {
 /** "New …" entries shared by the background right-click menu and the palette. */
 function createItems(): MenuItem[] {
     const out: MenuItem[] = [];
-    if (can('publish_posts') && SECTIONS.some((s) => s.path === 'posts')) out.push({ label: 'New post', icon: 'plus', action: () => openUrl('/dashboard/posts/new', 'drawer') });
-    if (can('manage_pages')) out.push({ label: 'New page', icon: 'plus', action: () => openUrl('/dashboard/pages/new', 'drawer') });
+    if (can('publish_posts') && SECTIONS.some((s) => s.path === 'posts')) out.push({ label: 'New post', icon: 'plus', action: () => openUrl('/dashboard/posts/new', 'tab') });
+    if (can('manage_pages')) out.push({ label: 'New page', icon: 'plus', action: () => { void import('./views/design.js').then((m) => m.newPage()); } });
     return out;
 }
 
@@ -156,10 +178,12 @@ setGeneralItems(() => [
     { label: 'New tab', icon: 'tab', hint: 'Alt+T', action: () => { openTab('/dashboard'); } },
     { label: 'Command palette', icon: 'search', hint: 'Ctrl+K', action: openPalette },
     { label: 'Toggle sidebar', icon: 'sidebar', action: () => toggleSidebar() },
+    { label: 'Full screen', icon: 'fullscreen', hint: 'Alt+Enter', action: toggleFullscreen },
 ]);
 
 setExtraCommands(() => [
     { label: 'Toggle sidebar', icon: 'sidebar', group: 'View', run: () => toggleSidebar() },
+    { label: 'Full screen', icon: 'fullscreen', group: 'View', hint: 'Alt+Enter', keywords: 'fullscreen maximize focus', run: toggleFullscreen },
     { label: 'Light theme', icon: 'appearance', group: 'View', keywords: 'theme mode', run: () => setThemeMode('light') },
     { label: 'Dark theme', icon: 'appearance', group: 'View', keywords: 'theme mode night', run: () => setThemeMode('dark') },
     { label: 'Follow the system theme', icon: 'appearance', group: 'View', keywords: 'theme mode auto', run: () => setThemeMode('system') },

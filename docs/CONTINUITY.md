@@ -7,39 +7,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-0. **Design (page designer), continue here (paused by the user 2026-12-08 to resume later).** A Figma-like page
-   creator, its own dashboard section "Design" (user's choices: auto layout + free frames, tablet/phone overrides;
-   per page inside the theme or full canvas; design pages, reusable sections, page layouts "and do more").
-   **Built and tested:** designs stored with pages (`pages.design`, `pages.layout`), validated and rendered by the
-   server (`Services/Design/`), TypeScript twin byte-identical (`tests/design-parity-test.ts`), contract
-   `shared/contract/DESIGN.md`; library table `designs` + API `/design/library`; Design section (`views/design.ts`:
-   Pages / Sections / Layouts tabs with live thumbnails, built-in starters in `src/design/presets.ts`, "New page"
-   picks a layout); the designer (`src/design/`: `canvas.ts` iframe canvas with hover/selection, resize handles,
-   drag to reorder or into other frames, free move with snapping, inline text editing, zoom/pan; `layers.ts`;
-   `inspector.ts` with per-size overrides and reset; `designer.ts` toolbar, insert panel with drag-in, clipboard,
-   copy/paste style, wrap/unwrap, keyboard shortcuts, right-click menus, save page/section/layout, preview);
-   written pages convert to layers when opened (`convert.ts`). Also done as asked: **Pages is page management only**
-   (list, order, menu, status, address, settings drawer; "Design" opens the designer) and **Posts is "Writing"**;
-   editors fill the available height. Smoke-tested in Chrome (no console errors); all suites pass.
-   **Still to do:**
-   - A designer browser test (`tests/design-test.ts`): drag reorder and into frames, free move + snapping, resize,
-     text edit, insert a section by drag, save + reload, tablet/phone override + reset, save as section, new page
-     from a layout, Pages settings drawer. Only a scratch smoke test exists so far.
-   - Docs: README (Design section, Writing, Pages as management; screenshots are outdated), CHANGELOG,
-     docs/development.md (src/design files), docs/features or a docs/design.md user guide, the reference section
-     below (designer architecture).
-   - Check by hand: very large designs (performance of full re-render on each change), the canvas in dark mode,
-     touch devices, App-style rendering with designed theme pages, page cache after saving designs.
-   - Ideas not started: rich text inside text layers (bold, links), an icon element, forms, linked components
-     (sections are copied, not linked), theme colours/fonts as design tokens in the canvas (the canvas uses a plain
-     white page and system font; Preview shows the real theme), web fonts, drawing frames by dragging, marquee and
-     multi-select drag, align/distribute for several layers, rulers, autosaved drafts.
-   Remove this item when done.
-1. **First release:** tag v2.0.0 (date the CHANGELOG entry first), then check that the release workflow attached
-   `penrook-2.0.0.zip` and `penrook-install.php`, and test the one-file installer's real GitHub download.
-2. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
+0. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
    their APIs) but were never tried against live accounts.
-3. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
+1. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
    `docs/future/one-click-server-installer.md`).
 
 ## Standing rules from the user
@@ -51,7 +21,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - **All templates live in themes.** A theme lists the features it covers in theme.json `features`; the Default theme
   covers all and is the fallback; Appearance warns about uncovered features.
 - **Dashboard design:** calm and plain; the **primary colour is the logo's red `#ff4545`** (asked 2026-12-08; replaced the earlier cyan) for main buttons and highlights (active sidebar item, the active tab's title (the tab itself is the page's white so it joins the page), selected items, toggles, checkboxes, focus, the designer's selection), with white text on it (`--accent`, `--accent-ink`); text and lines on light backgrounds use `--accent-text` (deeper red `#d42a2a`). The logo is a plain geometric P in that red with no background (`images/brand/penrook-mark.svg`, PNG icons rendered from it); no borders on cards,
-  no gradients; skeletons (`skeleton()` in ui.ts) instead of "Loading…"; icons on main actions; light/dark/system
+  no gradients; motion is short and eased (`--ease-*`, `--dur-*` tokens, the Motion section at the end of dashboard.css):
+  things grow or slide in from where they come from, exits go through `leave(el, done)` in ui.ts (plays `.leaving`,
+  then removes), all off under reduced motion; skeletons (`skeleton()` in ui.ts) instead of "Loading…"; icons on main actions; light/dark/system
   switch in the user menu (`localStorage penrook-theme`, `html[data-theme]`).
 - **README.md is app information only** (no code, commands or folder layouts). Developer material goes in docs/ and
   .github/CONTRIBUTING.md.
@@ -81,15 +53,18 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - **Adding a feature:** `shared/features/<id>.json` (collections, fields, `route`, `nav`, `display`, `date_field`,
   starter `pages`) + optional `Builtin/<Name>.php` (register in `FeatureManager::BUILTIN`) + Default theme templates if
   the generic `feature-index.twig` / `feature-item.twig` are not enough + the id in `themes/default/theme.json`.
+- **Page designer:** user guide `docs/design.md`; code map in docs/development.md ("Dashboard code"); contract
+  `shared/contract/DESIGN.md`. Built-in presets must pass `DesignSchema` (design-test checks every one).
 - **Menus:** `Services/Menus` (setting `menu.items`), Appearance → Menus panel (`views/menus-panel.ts`), theme vars
   `header_links` / `footer_links`.
 - **Dashboard workspace** (desktop-style, asked by the user): `src/workspace.ts` runs views in hosts: tabs (persisted
-  in localStorage `penrook-workspace`, address bar follows the active tab), the right side drawer (editing opens here,
-  `data-open="drawer"` on links) and floating windows (drag, resize, minimise to the window bar). Views get
+  in localStorage `penrook-workspace`, address bar follows the active tab; editing opens in its own tab via
+  `data-open="tab"` / `openUrl(url, 'tab')`, which switches to a tab already showing that URL) and floating windows
+  (drag, resize, minimise to the window bar). There is no side drawer any more (removed as asked). Views get
   `ctx.host` (setHeader / navigate / setLeaveGuard / done / actions), never globals; lists refresh via `emit` / `on`
   (`changed:pages`, `changed:posts`, `changed:items:<collection>`). Right-click menus: `src/contextmenu.ts`
   (`contextMenu(root, selector, fn)`; general items in workspace.ts/app.ts). Splitters: `src/resize.ts`. Palette:
-  `src/palette.ts` (Ctrl+K). Views adapt to their host with container queries (`.host-body` is the container); no
+  `src/palette.ts` (Ctrl+K). Full screen: `toggleFullscreen()` in app.ts (tab-bar button, Alt+Enter, palette). Views adapt to their host with container queries (`.host-body` is the container); no
   max-widths. Use `uid()` for element ids (the same view can be open twice).
 - **Plugins:** `Services/Plugins` (list, plugin.json `settings` stored as `plugin.<slug>.<key>`, secrets masked and kept
   out of backups), Appearance → Plugins (settings modal in `views/appearance.ts`). Example `plugins/webhook-notify/`.
@@ -114,7 +89,8 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   `docker compose -f docker/compose.test.yml up -d` (PostgreSQL :55432, MariaDB :53306, Redis :56379, SeaweedFS S3 :58333,
   Azurite :50000).
 - Other copies: `%TEMP%\penrook-pg` (:8001, PostgreSQL + Redis) and `%TEMP%\penrook-fresh` (:8002, PostgreSQL, login
-  `admin@example.com` / `Penrook2026!`, source of the README screenshots). Re-sync code with `cp -r` before testing.
+  `admin@example.com` / `Penrook2026!`, an almost empty site for install-like checks; the README screenshots come from the dev site on :8000 with the
+  account name shown as a placeholder). Re-sync code with `cp -r` before testing.
 - Installer test: copy the tracked files to a temp folder, serve on :8003, post the form with curl, drop the test database.
 
 ## Tests
@@ -124,8 +100,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - `node tests/ui-test.ts` (env `B`, `OUT`, `PAGES`, `PUBLIC=0`, `SCHEME`; `PUPPETEER` = puppeteer-core folder, default
   `%TEMP%\penrook_icons\node_modules\puppeteer-core`): every dashboard screen, fails on console/page/network errors.
 - `node tests/client-render-test.ts` (Twig.js output equals PHP output for every theme) and `node tests/client-nav-test.ts`
-  (App-style navigation in Chrome); `node tests/workspace-test.ts` (tabs, side panel, windows, right-click menus,
-  palette, sidebar resize; clears the browser's saved workspace first).
+  (App-style navigation in Chrome); `node tests/workspace-test.ts` (tabs and editing in tabs, windows, right-click menus,
+  palette, sidebar resize; clears the browser's saved workspace first); `node tests/design-test.ts` (the designer end to
+  end, every built-in layout/section against the server's checks; removes the page and section it saves).
 - One-file installer offline: `git archive --worktree-attributes --prefix=penrook/ HEAD` into a temp folder, `composer
   install --no-dev` in its engines/php, zip it with PHP's ZipArchive (no `zip` CLI here), copy `penrook-install.php` into an
   empty folder with `pi_latest()` / the download line replaced by the local zip, serve with `php -S`, post the form.

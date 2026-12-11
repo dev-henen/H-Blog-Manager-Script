@@ -10,7 +10,8 @@
  * Ctrl+Shift+G unwrap, Ctrl+S save, arrows nudge (free frames) or reorder, Enter edits text or goes into a
  * frame, Esc selects the parent, F T H I B insert a frame, text, heading, image or button.
  */
-import { api, esc, toast, showError, confirmDialog, modal, can, boot, emit, uid } from '../ui.js';
+import { api, esc, toast, showError, confirmDialog, modal, can, boot, emit, on, uid, debounce } from '../ui.js';
+import { openUrl } from '../workspace.js';
 import type { ViewHost, Cleanup } from '../ui.js';
 import { icon } from '../icons.js';
 import { splitter } from '../resize.js';
@@ -27,6 +28,7 @@ import type { InsertKind } from './model.js';
 import { Canvas, WIDTHS } from './canvas.js';
 import { Inspector } from './inspector.js';
 import { Layers } from './layers.js';
+import { Rulers } from './rulers.js';
 import { SECTIONS, LAYOUTS } from './presets.js';
 import { htmlToDesign } from './convert.js';
 
@@ -38,16 +40,19 @@ interface LibItem { id: number; kind: 'section' | 'layout'; name: string; descri
 
 const ELEMENTS: [InsertKind, string, string, string][] = [
     ['frame', 'Frame', 'frame', 'F'], ['text', 'Text', 'type', 'T'], ['heading', 'Heading', 'type', 'H'], ['image', 'Image', 'image', 'I'],
-    ['button', 'Button', 'button', 'B'], ['video', 'Video', 'video', ''], ['divider', 'Divider', 'divider', ''], ['spacer', 'Spacer', 'spacer', ''],
+    ['button', 'Button', 'button', 'B'], ['icon', 'Icon', 'star', ''], ['form', 'Form', 'mail', ''], ['video', 'Video', 'video', ''], ['divider', 'Divider', 'divider', ''], ['spacer', 'Spacer', 'spacer', ''],
 ];
 
 const CLIP_KEY = 'penrook-design-clipboard';
+/** Elements with a toolbar button (all of them are under Insert). */
+const TOOLBAR: InsertKind[] = ['frame', 'text', 'heading', 'image', 'button', 'icon', 'form'];
 
 export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocKind, idParam: string, query: URLSearchParams): Promise<Cleanup | void> {
     const canHtml = can('unfiltered_html');
     let page: PageDoc = { title: '', slug: '', status: 'published', show_in_menu: true, meta_description: '', layout: 'theme' };
     let lib: LibDoc = { name: '', description: '', layout: 'theme' };
     let design: Design = emptyDesign();
+    let savedAt = 0; // when the loaded version was saved (for offering a newer unsaved draft)
     const isNew = idParam === 'new';
     let docId: number | undefined = isNew ? undefined : Number(idParam);
     host.setHeader(isNew ? `New ${kind}` : 'Design');
@@ -55,12 +60,14 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
     // ---- load ----
     try {
         if (kind === 'page' && !isNew) {
-            const p = (await api<{ page: PageDoc & { design: Design | null; content: string; show_in_menu: number | boolean; is_system: number | boolean } }>(`/pages/${docId}`)).page;
+            const p = (await api<{ page: PageDoc & { design: Design | null; content: string; show_in_menu: number | boolean; is_system: number | boolean; updated_at?: string } }>(`/pages/${docId}`)).page;
+            savedAt = Date.parse(String(p.updated_at || '1970-01-01').replace(' ', 'T') + (String(p.updated_at || '').endsWith('Z') ? '' : 'Z')) || 0;
             page = { id: p.id, title: p.title, slug: p.slug, status: p.status, show_in_menu: !!Number(p.show_in_menu), meta_description: p.meta_description || '', layout: p.layout === 'canvas' ? 'canvas' : 'theme', is_system: !!Number(p.is_system) };
             design = p.design ?? htmlToDesign(p.content || '', p.title, canHtml);
             if (!p.design) toast('This page was written as text. It has been turned into layers; save to keep the design.', 'info', 7000);
         } else if (kind !== 'page' && !isNew) {
             const it = (await api<{ item: LibItem }>(`/design/library/${docId}`)).item;
+            savedAt = Date.parse(String(it.updated_at || '1970-01-01').replace(' ', 'T') + (String(it.updated_at || '').endsWith('Z') ? '' : 'Z')) || 0;
             lib = { id: it.id, name: it.name, description: it.description, layout: it.design.layout === 'canvas' ? 'canvas' : 'theme' };
             design = it.design;
         } else {
@@ -84,6 +91,16 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
     } catch (err) { showError(err); root.innerHTML = '<div class="empty">Could not open this design.</div>'; return; }
     delete design.layout;
 
+    // Saved sections: offered under Insert, and drawn wherever a page links to one.
+    let saved: LibItem[] = [];
+    const sectionMap = (): Record<number, Design> => Object.fromEntries(saved.map((it) => [it.id, it.design]));
+    let components: Record<number, Design> = {};
+    async function loadSections(): Promise<void> {
+        try { saved = (await api<{ items: LibItem[] }>('/design/library', { query: { kind: 'section' } })).items; } catch { saved = []; }
+        components = sectionMap();
+    }
+    await loadSections();
+
     const store = new Store(design);
     const docName = (): string => kind === 'page' ? (page.title || 'Untitled page') : (lib.name || `Untitled ${kind}`);
     const docLayout = (): 'theme' | 'canvas' => kind === 'page' ? page.layout : lib.layout;
@@ -96,8 +113,8 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         <div class="dz">
             <div class="dz-toolbar" role="toolbar" aria-label="Designer">
                 <div class="dz-tools">
-                    ${ELEMENTS.map(([k, l, ic, key]) => `<button type="button" class="dz-tool" data-insert="${k}" title="${l}${key ? ` (${key})` : ''}" aria-label="Insert ${l.toLowerCase()}">${icon(ic, 17)}</button>`).join('')}
-                    ${canHtml ? `<button type="button" class="dz-tool" data-insert="html" title="HTML code" aria-label="Insert HTML code">${icon('code', 17)}</button>` : ''}
+                    ${ELEMENTS.filter(([k]) => TOOLBAR.includes(k)).map(([k, l, ic, key]) => `<button type="button" class="dz-tool" data-insert="${k}" title="${l}${key ? ` (${key})` : ''}" aria-label="Insert ${l.toLowerCase()}">${icon(ic, 17)}</button>`).join('')}
+                    <button type="button" class="dz-tool" data-cmd="draw" title="Draw a frame (R)" aria-label="Draw a frame" aria-pressed="false">${icon('draw-frame', 17)}</button>
                     <span class="dz-sep"></span>
                     <button type="button" class="dz-tool" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${icon('undo', 17)}</button>
                     <button type="button" class="dz-tool" data-cmd="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">${icon('redo', 17)}</button>
@@ -106,6 +123,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
                     ${(['desktop', 'tablet', 'phone'] as Breakpoint[]).map((bp) => `<button type="button" data-bp="${bp}" class="${bp === 'desktop' ? 'on' : ''}" title="${bp[0].toUpperCase() + bp.slice(1)} (${WIDTHS[bp]}px)">${icon(bp, 17)}<span>${WIDTHS[bp]}</span></button>`).join('')}
                 </div>
                 <div class="dz-zoom">
+                    <button type="button" class="dz-tool" data-cmd="rulers" title="Rulers (Shift+R)" aria-label="Rulers" aria-pressed="false">${icon('ruler', 17)}</button>
                     <button type="button" class="dz-tool" data-cmd="zoom-out" title="Zoom out (Ctrl+-)" aria-label="Zoom out">${icon('zoom-out', 17)}</button>
                     <button type="button" class="dz-zoomval" data-cmd="fit" title="Fit to the window (Ctrl+0)">100%</button>
                     <button type="button" class="dz-tool" data-cmd="zoom-in" title="Zoom in (Ctrl+=)" aria-label="Zoom in">${icon('zoom-in', 17)}</button>
@@ -133,8 +151,32 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         insertDrop: (payload, parentId, index, at) => insertPayload(payload, { parentId, index, at }),
         imageDblClick: (id) => void pickImageFor(id),
         layout: docLayout,
+        askLink: (current) => askLink(current),
+        icon: (name) => icon(name, 16),
+        components: () => components,
+        drawn: (parentId, index, at, w, h, parentW) => {
+            const node = makeNode('frame');
+            if (w > 0) {
+                // In a column or row, a frame drawn (nearly) across its frame fills it.
+                node.style = { ...node.style, w: !at && w >= parentW - 16 ? 'fill' : w, h, minH: undefined };
+                delete node.style.minH;
+            }
+            insertNodes([node], { parentId, index, at });
+        },
+        drawMode: (onOff) => {
+            const b = root.querySelector<HTMLElement>('[data-cmd="draw"]');
+            b?.classList.toggle('on', onOff);
+            b?.setAttribute('aria-pressed', String(onOff));
+        },
     });
     (root.querySelector('.dz-center') as HTMLElement).appendChild(canvas.el);
+    const rulers = new Rulers(root.querySelector('.dz-center') as HTMLElement, canvas);
+    const syncRulerButton = (): void => {
+        const b = root.querySelector<HTMLElement>('[data-cmd="rulers"]');
+        b?.classList.toggle('on', rulers.visible);
+        b?.setAttribute('aria-pressed', String(rulers.visible));
+    };
+    syncRulerButton();
     const layers = new Layers(store, (id) => canvas.reveal(id));
     (root.querySelector('[data-pane="layers"]') as HTMLElement).appendChild(layers.el);
     const inspector = new Inspector(store, {
@@ -143,6 +185,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         docPanel: (el) => docPanel(el),
         action: (name) => command(name),
     });
+    inspector.themeColors = () => canvas.themeColors();
     inspector.measure = (id) => {
         const el = (canvas.el.querySelector('iframe') as HTMLIFrameElement).contentDocument?.querySelector<HTMLElement>(`[data-pd="${id}"]`);
         const r = el?.getBoundingClientRect();
@@ -178,6 +221,8 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
             root.querySelectorAll<HTMLElement>('[data-bp]').forEach((b) => b.classList.toggle('on', b.dataset.bp === store.bp));
         }
         if (what === 'history') syncHistory();
+        if (what === 'design') keepDraft();
+        rulers.draw();
         if (dirty() !== wasDirty) { wasDirty = dirty(); header(); }
     });
     const syncHistory = (): void => {
@@ -186,11 +231,40 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
     };
     canvas.el.addEventListener('zoom', () => { (root.querySelector('.dz-zoomval') as HTMLElement).textContent = Math.round(canvas.zoom * 100) + '%'; });
     await canvas.whenReady();
+    // The theme's fonts and colours in the canvas (pages inside the theme).
+    void api<{ links: string[]; styles: string[] }>('/design/theme-look').then((look) => canvas.applyTheme(look)).then(() => inspector.render()).catch(() => { /* plain canvas */ });
     canvas.setWidth(WIDTHS.desktop);
     canvas.render();
     layers.render();
     inspector.render();
     syncHistory();
+
+    // ---- unsaved work is kept in this browser, and offered again when the design is opened ----
+    // A new design's draft is kept per starting point (blank, a layout, a section).
+    const newKey = `penrook-design-draft-${kind}-new${query.get('from') ? '-' + query.get('from') : ''}`;
+    const draftKey = (): string => docId ? `penrook-design-draft-${kind}-${docId}` : newKey;
+    interface Draft { design: Design; page?: PageDoc; lib?: LibDoc; at: number }
+    let draft: Draft | null = null;
+    try { draft = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch { /* none */ }
+    const keepDraft = debounce(() => {
+        if (!dirty()) return;
+        try { localStorage.setItem(draftKey(), JSON.stringify({ design: store.design, page, lib, at: Date.now() } satisfies Draft)); } catch { /* full */ }
+    }, 1000);
+    const clearDraft = (): void => {
+        try { localStorage.removeItem(draftKey()); if (isNew) localStorage.removeItem(newKey); } catch { /* ignore */ }
+    };
+    if (draft?.design?.root && draft.at > savedAt && JSON.stringify(draft.design.root) !== JSON.stringify(store.design.root)) {
+        const when = new Date(draft.at).toLocaleString();
+        if (await confirmDialog(`There are unsaved changes to this ${kind} in this browser, from ${when}. Restore them?`, { title: 'Restore unsaved changes?', confirm: 'Restore' })) {
+            const d = draft;
+            store.change((x) => { x.root = JSON.parse(JSON.stringify(d.design.root)); });
+            if (kind === 'page' && d.page) page = { ...d.page, id: page.id, is_system: page.is_system };
+            if (kind !== 'page' && d.lib) lib = { ...d.lib, id: lib.id };
+            metaDirty = true;
+            header();
+            inspector.render();
+        } else clearDraft();
+    }
 
     // ---- toolbar ----
     root.querySelector('.dz-toolbar')?.addEventListener('click', (e) => {
@@ -211,15 +285,13 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
     });
 
     // ---- Insert panel ----
-    let saved: LibItem[] | null = null;
     async function drawInsert(): Promise<void> {
         const pane = root.querySelector('[data-pane="insert"]') as HTMLElement;
-        if (saved === null) { try { saved = (await api<{ items: LibItem[] }>('/design/library', { query: { kind: 'section' } })).items; } catch { saved = []; } }
         pane.innerHTML = `<h4>Elements</h4><div class="dz-elements">
             ${[...ELEMENTS, ...(canHtml ? [['html', 'HTML code', 'code', ''] as [InsertKind, string, string, string]] : [])].map(([k, l, ic]) => `<button type="button" class="dz-el" draggable="true" data-drag="el:${k}" data-insert="${k}">${icon(ic, 18)}<span>${l}</span></button>`).join('')}
             </div>
             <h4>Sections</h4><div class="dz-sections">${SECTIONS.map((s) => `<button type="button" class="dz-secitem" draggable="true" data-drag="preset:${s.id}" data-add="preset:${s.id}"><strong>${esc(s.name)}</strong><small>${esc(s.description)}</small></button>`).join('')}</div>
-            <h4>Saved sections</h4><div class="dz-sections">${(saved || []).map((s) => `<button type="button" class="dz-secitem" draggable="true" data-drag="lib:${s.id}" data-add="lib:${s.id}"><strong>${esc(s.name)}</strong>${s.description ? `<small>${esc(s.description)}</small>` : ''}</button>`).join('') || '<p class="muted small">Select a frame and choose "Save as section" to reuse it on other pages.</p>'}</div>`;
+            <h4>Saved sections</h4><p class="muted small dz-help">Linked: change the section once and every page using it follows. Right-click a link to make it a copy.</p><div class="dz-sections">${(saved || []).map((s) => `<button type="button" class="dz-secitem" draggable="true" data-drag="lib:${s.id}" data-add="lib:${s.id}"><strong>${esc(s.name)}</strong>${s.description ? `<small>${esc(s.description)}</small>` : ''}</button>`).join('') || '<p class="muted small">Select a frame and choose "Save as section" to reuse it on other pages.</p>'}</div>`;
     }
     const insertPane = root.querySelector('[data-pane="insert"]') as HTMLElement;
     insertPane.addEventListener('click', (e) => {
@@ -242,8 +314,8 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         if (type === 'el') return [makeNode(ref as InsertKind)];
         if (type === 'preset') { const s = SECTIONS.find((x) => x.id === ref); return s ? [s.build()] : []; }
         if (type === 'lib') {
-            const it = (saved || []).find((x) => String(x.id) === ref);
-            return it ? (it.design.root.children || []).map(cloneNode) : [];
+            const it = saved.find((x) => String(x.id) === ref);
+            return it ? [{ ...makeNode('component'), ref: it.id, name: it.name }] : [];
         }
         return [];
     }
@@ -276,6 +348,27 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
     function insertKind(k: InsertKind): void { insertNodes([makeNode(k)], null); if (k === 'image') void pickImageFor(store.first?.id ?? ''); }
     function insertPayload(payload: string, where: { parentId: string; index: number; at: { x: number; y: number } | null } | null): void {
         insertNodes(payloadNodes(payload), where);
+    }
+
+    /** A link address for selected text: a web address, mailto:, tel:, a site path or #anchor (as the server allows). */
+    async function askLink(current: string): Promise<string | null> {
+        let value = current;
+        const ok = (v: string): boolean => !/[\s"'<>\\]/.test(v) && /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(v);
+        const v = await modal({
+            title: current ? 'Edit link' : 'Add link',
+            body: `<div class="form"><div class="field"><label>Link address</label><input data-href value="${esc(current)}" placeholder="https://… or /p/about" spellcheck="false">
+                <small class="help" data-href-help>A web address, an email (mailto:…), a phone number (tel:…), a page on this site (/p/…) or #anchor.</small></div></div>`,
+            actions: [{ label: 'Cancel', value: 'cancel', class: 'ghost' }, { label: current ? 'Save link' : 'Add link', value: 'save' }],
+            onOpen: (dlg) => {
+                const i = dlg.querySelector<HTMLInputElement>('[data-href]');
+                i?.addEventListener('input', () => { value = i.value.trim(); });
+                i?.select();
+            },
+        });
+        if (v !== 'save' || !value) return null;
+        if (/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(value)) value = 'https://' + value; // example.com
+        if (!ok(value)) { toast('That link address is not allowed.', 'error'); return null; }
+        return value;
     }
 
     async function pickImageFor(id: string): Promise<void> {
@@ -320,6 +413,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
                 if (kind === 'page') (page as unknown as Record<string, unknown>)[k] = v; else (lib as unknown as Record<string, unknown>)[k] = v;
                 metaDirty = true;
                 header();
+                keepDraft();
             };
             input.addEventListener('input', onChange);
             input.addEventListener('change', onChange);
@@ -336,6 +430,8 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
             case 'undo': store.undo(); inspector.render(); return;
             case 'redo': store.redo(); inspector.render(); return;
             case 'zoom-in': canvas.zoomIn(); return;
+            case 'draw': if (canvas.isDrawing) canvas.cancelDraw(); else canvas.startDraw(); return;
+            case 'rulers': rulers.toggle(); syncRulerButton(); return;
             case 'zoom-out': canvas.zoomOut(); return;
             case 'fit': canvas.fitZoom(); return;
             case 'delete':
@@ -454,8 +550,77 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
                 return;
             }
             case 'save-section': void saveAsSection(); return;
+            case 'align-left': case 'align-hcenter': case 'align-right': case 'align-top': case 'align-vcenter': case 'align-bottom':
+            case 'dist-h': case 'dist-v':
+                align(name);
+                return;
+            case 'unlink': {
+                const n = store.first;
+                if (!n || n.type !== 'component') return;
+                const section = components[n.ref ?? 0];
+                const id = n.id;
+                store.change((d) => {
+                    const p = parentOf(d.root, id);
+                    const x = find(d.root, id);
+                    if (!p?.children || !x) return;
+                    const copy: DNode = { id, type: 'frame', style: x.style, children: (section?.root.children || []).map(cloneNode) };
+                    if (x.tablet) copy.tablet = x.tablet;
+                    if (x.phone) copy.phone = x.phone;
+                    if (x.name) copy.name = x.name;
+                    p.children[p.children.findIndex((c) => c.id === id)] = copy;
+                });
+                toast('Unlinked: this is now a copy you can change here');
+                return;
+            }
+            case 'edit-section': {
+                const n = store.first;
+                if (n?.type === 'component' && n.ref) openUrl(`/dashboard/design/section/${n.ref}`, 'tab');
+                return;
+            }
             case 'edit': { const n = store.first; if (n) canvas.startEdit(n.id); return; }
         }
+    }
+
+    /**
+     * Align layers in a free frame: one layer to its frame, several to the box around them; or space three or more
+     * evenly (equal gaps) across or down. Positions are set at the current screen size.
+     */
+    function align(how: string): void {
+        const nodes = sel();
+        if (!nodes.length) return;
+        const parent = parentOf(store.root, nodes[0].id);
+        const bp = store.bp;
+        if (!parent || effLayout(mergedStyle(parent, bp), bp) !== 'free' || nodes.some((n) => parentOf(store.root, n.id)?.id !== parent.id)) {
+            toast('Align works for layers placed freely in the same frame.', 'info');
+            return;
+        }
+        const boxes = nodes.map((n) => { const s = mergedStyle(n, bp); const m = inspector.measure(n.id); return { id: n.id, x: s.x ?? 0, y: s.y ?? 0, w: m.w, h: m.h }; });
+        const frame = inspector.measure(parent.id);
+        const one = boxes.length === 1;
+        const left = one ? 0 : Math.min(...boxes.map((b) => b.x)), top = one ? 0 : Math.min(...boxes.map((b) => b.y));
+        const right = one ? frame.w : Math.max(...boxes.map((b) => b.x + b.w)), bottom = one ? frame.h : Math.max(...boxes.map((b) => b.y + b.h));
+        const pos: Record<string, { x?: number; y?: number }> = {};
+        if (how.startsWith('dist-')) {
+            if (boxes.length < 3) return;
+            const across = how === 'dist-h';
+            const sorted = [...boxes].sort((a, b) => across ? a.x - b.x : a.y - b.y);
+            const total = sorted.reduce((t, b) => t + (across ? b.w : b.h), 0);
+            const gap = ((across ? right - left : bottom - top) - total) / (sorted.length - 1);
+            let at = across ? left : top;
+            for (const b of sorted) { pos[b.id] = across ? { x: Math.round(at) } : { y: Math.round(at) }; at += (across ? b.w : b.h) + gap; }
+        } else {
+            for (const b of boxes) {
+                pos[b.id] = how === 'align-left' ? { x: left } : how === 'align-right' ? { x: right - b.w } : how === 'align-hcenter' ? { x: (left + right - b.w) / 2 }
+                    : how === 'align-top' ? { y: top } : how === 'align-bottom' ? { y: bottom - b.h } : { y: (top + bottom - b.h) / 2 };
+            }
+        }
+        store.change((d) => {
+            for (const [id, p] of Object.entries(pos)) {
+                const x = find(d.root, id);
+                if (x) setStyle(x, bp, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(v as number)])));
+            }
+        });
+        inspector.render();
     }
 
     async function paste(): Promise<void> {
@@ -487,7 +652,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         try {
             await api('/design/library', { method: 'POST', body: { kind: 'section', name: name.trim(), design: sectionDesign } });
             toast('Section saved');
-            saved = null;
+            await loadSections();
             emit('changed:design-library');
         } catch (err) { showError(err); }
     }
@@ -498,6 +663,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         const items: MenuItem[] = [];
         if (n && (n.type === 'text' || n.type === 'button')) items.push({ label: 'Edit text', icon: 'pen', hint: 'Enter', action: () => command('edit') });
         if (n && n.type === 'image') items.push({ label: 'Choose image…', icon: 'image', action: () => void pickImageFor(n.id) });
+        if (n?.type === 'component') items.push({ label: 'Edit section', icon: 'pen', action: () => command('edit-section') }, { label: 'Unlink, keep a copy', icon: 'unlink', action: () => command('unlink') });
         if (n && n.id !== 'root') items.push({ label: 'Select parent', icon: 'arrow-up', hint: 'Esc', action: () => command('parent') });
         if (nodes.length) {
             items.push('sep',
@@ -524,6 +690,9 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         }
         return items;
     }
+    // A section saved here or in another tab: links show its new version.
+    const offLib = on('changed:design-library', () => { void loadSections().then(() => { canvas.render(); inspector.render(); if (!(root.querySelector('[data-pane="insert"]') as HTMLElement).hidden) void drawInsert(); }); });
+
     const offMenu = contextMenu(layers.el, '.dz-layer', (row) => {
         const id = row.dataset.id as string;
         if (!store.selection.includes(id)) store.select([id]);
@@ -549,6 +718,11 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         if (mod && (k === '=' || k === '+')) return run('zoom-in');
         if (mod && k === '-') return run('zoom-out');
         if (mod && k === '0') return run('fit');
+        if (e.altKey && !mod) {
+            const alignKeys: Record<string, string> = { a: 'align-left', d: 'align-right', h: 'align-hcenter', w: 'align-top', s: 'align-bottom', v: 'align-vcenter' };
+            const code = e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : k;
+            if (alignKeys[code]) return run(alignKeys[code]);
+        }
         if (mod || e.altKey) return;
         if (k === 'delete' || k === 'backspace') return run('delete');
         if (k === 'escape') return run('parent');
@@ -571,6 +745,8 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
             } else command(k === 'arrowup' || k === 'arrowleft' ? 'up' : 'down');
             return;
         }
+        if (k === 'r' && e.shiftKey) { e.preventDefault(); command('rulers'); return; }
+        if (k === 'r') { e.preventDefault(); command('draw'); return; }
         const map: Record<string, InsertKind> = { f: 'frame', t: 'text', h: 'heading', i: 'image', b: 'button' };
         if (map[k]) { e.preventDefault(); insertKind(map[k]); }
     }
@@ -600,6 +776,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
                 toast(r.message);
             }
             store.dirty = false;
+            clearDraft();
             metaDirty = false;
             wasDirty = false;
             header();
@@ -617,7 +794,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         }
         const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(docName())}</title>
             <style>html,body{margin:0}body{font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}</style></head>
-            <body>${renderDesign(store.design, { layout: lib.layout })}</body></html>`;
+            <body>${renderDesign(store.design, { layout: lib.layout, components })}</body></html>`;
         const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
         window.open(url, '_blank');
         setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -629,9 +806,11 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
 
     return () => {
         offStore();
+        offLib();
         offMenu();
         offSplits.forEach((f) => f());
         canvas.destroy();
+        rulers.destroy();
         root.removeEventListener('keydown', onKey);
         root.classList.remove('dz-host');
     };

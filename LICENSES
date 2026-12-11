@@ -32,5 +32,10 @@ Browser libraries (vendored)
   Chart.js 4.6.2     MIT            shared/dashboard/vendor/chartjs/           (license: LICENSE.md)
   hls.js 1.7.4       Apache-2.0     themes/default/js/vendor/hls.light.min.js  (license: hls.LICENSE.txt)
 
+Fonts (bundled for the page designer)
+
+  Inter, DM Sans, Space Grotesk, Outfit, Playfair Display, Lora, Fraunces, JetBrains Mono
+                     OFL-1.1        fonts/*.woff2                              (license: fonts/LICENSE.txt)
+
 The exact versions of the PHP libraries are recorded in engines/php/composer.lock. To list them with their licenses:
 composer licenses --no-dev (run in engines/php).

@@ -35,7 +35,7 @@ async function list(root, host) {
                 <span class="row-badges">${p.show_in_menu ? html `<span class="badge">in menu</span>` : ''} ${statusBadge(p.status)}</span>
                 <span class="row-tools">
                     <a class="btn ghost small" href="${designUrl(p.id)}" data-open="tab">${raw(icon('design', 15))}<span class="lbl">Design</span></a>
-                    <a class="icon-btn" href="/dashboard/pages/${p.id}" data-open="drawer" title="Page settings" aria-label="Page settings">${raw(icon('settings', 16))}</a>
+                    <a class="icon-btn" href="/dashboard/pages/${p.id}" data-open="tab" title="Page settings" aria-label="Page settings">${raw(icon('settings', 16))}</a>
                     <a class="icon-btn" href="/p/${p.slug}" target="_blank" rel="noopener" title="View on site" aria-label="View on site">${raw(icon('external', 16))}</a>
                     <button type="button" class="icon-btn" data-more title="More actions" aria-label="More actions">${raw(icon('more', 16))}</button>
                 </span></li>`.value).join('')
@@ -53,7 +53,7 @@ async function list(root, host) {
         return [
             { label: 'Design', icon: 'design', action: () => openUrl(designUrl(p.id), 'tab') },
             { label: 'Design in window', icon: 'window', action: () => openUrl(designUrl(p.id), 'window') },
-            { label: 'Page settings', icon: 'settings', action: () => openUrl(`/dashboard/pages/${p.id}`, 'drawer') },
+            { label: 'Page settings', icon: 'settings', action: () => openUrl(`/dashboard/pages/${p.id}`, 'tab') },
             'sep',
             { label: 'View on site', icon: 'external', action: () => { window.open(site, '_blank', 'noopener'); } },
             { label: 'Preview (drafts too)', icon: 'eye', action: () => { window.open(`/preview/page/${p.id}`, '_blank', 'noopener'); } },
@@ -101,12 +101,12 @@ async function list(root, host) {
     ul.addEventListener('dblclick', (e) => {
         const li = target(e).closest('li[data-id]');
         if (li && !target(e).closest('a, button'))
-            openUrl(`/dashboard/pages/${li.dataset.id}`, 'drawer');
+            openUrl(`/dashboard/pages/${li.dataset.id}`, 'tab');
     });
     ul.addEventListener('keydown', (e) => {
         const li = target(e).closest('li[data-id]');
         if (li && e.key === 'Enter' && e.target === li)
-            openUrl(`/dashboard/pages/${li.dataset.id}`, 'drawer');
+            openUrl(`/dashboard/pages/${li.dataset.id}`, 'tab');
     });
     let dragged = null;
     ul.addEventListener('dragstart', (e) => { dragged = target(e).closest('li'); dragged?.classList.add('dragging'); });

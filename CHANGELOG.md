@@ -2,7 +2,7 @@
 
 All notable changes to Penrook. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-11
 
 Penrook 2.0 is a complete rewrite of Penrook 1.x.
 
@@ -11,6 +11,10 @@ Penrook 2.0 is a complete rewrite of Penrook 1.x.
 - **Features:** choose what the site is for (Blog, Recipes, Events, Jobs, Downloads, Images, Video, Music, Live
   streaming, Podcast, Portfolio, Courses, Documentation and more) and combine any of them. Each has its own dashboard
   section, public pages, starter pages and menu entry.
+- **Page designer:** design pages visually (frames with column, row, grid or free layout, text with bold, italic and
+  links, pictures, buttons, icons, video, and forms with an inbox of entries), with drag to arrange, resize handles,
+  snapping, tablet and phone changes, built-in layouts and sections, saved sections linked into pages (change once, update everywhere), saved layouts, and pages
+  either inside the theme or as a full canvas.
 - **Markdown editor** with live preview, drag-and-drop and pasted images, autosave, media players and video embeds.
 - **Themes:** four bundled themes (Default, Metro, Lumen, Journal), theme bundles for import and export, live
   preview, an AI theme kit, and automatic conversion of 1.x themes.
@@ -21,7 +25,7 @@ Penrook 2.0 is a complete rewrite of Penrook 1.x.
 - **Performance:** full-page cache in files or Redis, cache warm-up.
 - **Rendering modes:** Classic, App-style (browser-rendered after the first page) and Headless (JSON API).
 - **Public JSON API** for posts, pages, tags, feature items and site details.
-- **Dashboard:** works like a desktop app (tabs, a side panel for editing, floating windows, right-click menus,
+- **Dashboard:** works like a desktop app (tabs, editing in its own tab, floating windows, right-click menus,
   resizable panes, command palette) with light and dark mode, roles (admin, editor, author), activity log, health checks,
   backup and restore, and one-click updates with rollback.
 - **Security:** CSRF protection, rate limiting, bcrypt passwords, per-device sessions, email-change confirmation,

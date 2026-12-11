@@ -15,7 +15,7 @@ use App\Repositories\SettingsRepository;
  */
 final class Backup
 {
-    private const TABLES = ['users', 'tags', 'posts', 'post_tags', 'pages', 'media', 'subscribers', 'settings', 'post_views_daily', 'designs'];
+    private const TABLES = ['users', 'tags', 'posts', 'post_tags', 'pages', 'media', 'subscribers', 'settings', 'post_views_daily', 'designs', 'form_submissions'];
 
     public function __construct(private readonly Application $app)
     {

@@ -56,7 +56,7 @@ function tabs(feature: Feature, current: FeatureCollection): string {
 
 /* ---------------- List ---------------- */
 async function list(root: HTMLElement, host: ViewHost, feature: Feature, c: FeatureCollection, base: string, query: URLSearchParams): Promise<Cleanup> {
-    host.setHeader(feature.name, `<a class="btn" href="${esc(base)}/new${query.get('parent') ? '?parent=' + esc(query.get('parent')) : ''}" data-open="drawer">${icon('plus', 16)} New ${esc(c.labels.item.toLowerCase())}</a>`);
+    host.setHeader(feature.name, `<a class="btn" href="${esc(base)}/new${query.get('parent') ? '?parent=' + esc(query.get('parent')) : ''}" data-open="tab">${icon('plus', 16)} New ${esc(c.labels.item.toLowerCase())}</a>`);
     const state = { q: query.get('q') || '', status: '', parent: query.get('parent') || '', page: 1 };
     const parentDef = c.parent ? c.fields.find((f) => f.key === c.parent!.key) : null;
     root.innerHTML = `
@@ -92,18 +92,18 @@ async function list(root: HTMLElement, host: ViewHost, feature: Feature, c: Feat
             rows.innerHTML = res.items.length ? `<table class="table">
                 <thead><tr><th>${esc(c.labels.item)}</th>${parentDef ? `<th>${esc(parentDef.label)}</th>` : ''}<th>Status</th>${c.counter ? `<th class="num">${esc(c.counter)}</th>` : ''}<th>Updated</th><th></th></tr></thead>
                 <tbody>${res.items.map((it) => html`<tr data-id="${it.id}">
-                    <td><a class="strong" href="${base}/${it.id}" data-open="drawer">${it.title}</a></td>
+                    <td><a class="strong" href="${base}/${it.id}" data-open="tab">${it.title}</a></td>
                     ${raw(parentDef ? html`<td class="muted">${it.parent_title || ''}</td>`.value : '')}
                     <td>${statusBadge(it.status)}</td>
                     ${raw(c.counter ? html`<td class="num">${short(it.counter)}</td>`.value : '')}
                     <td class="muted">${timeAgo(it.updated_at)}</td>
                     <td class="actions">
-                        <a class="btn ghost small" href="${base}/${it.id}" data-open="drawer">${raw(icon('pen', 15))}<span class="lbl">Edit</span></a>
+                        <a class="btn ghost small" href="${base}/${it.id}" data-open="tab">${raw(icon('pen', 15))}<span class="lbl">Edit</span></a>
                         ${raw(it.url && it.status === 'published' ? html`<a class="icon-btn" href="${it.url}" target="_blank" rel="noopener" title="View" aria-label="View">${raw(icon('external', 16))}</a>`.value : '')}
                         <button type="button" class="icon-btn" data-more title="More actions" aria-label="More actions">${raw(icon('more', 16))}</button>
                     </td>
                 </tr>`.value).join('')}</tbody></table>`
-                : `<div class="empty">No ${esc(c.labels.items.toLowerCase())} yet. <a href="${esc(base)}/new" data-open="drawer">Add the first one</a>.</div>`;
+                : `<div class="empty">No ${esc(c.labels.items.toLowerCase())} yet. <a href="${esc(base)}/new" data-open="tab">Add the first one</a>.</div>`;
             const p = $(root, '[data-pager]');
             p.replaceChildren(pager(res.meta, (page) => { state.page = page; load(); }));
         } catch (err) { showError(err); rows.innerHTML = '<div class="empty">Could not load.</div>'; }
@@ -122,7 +122,7 @@ async function list(root: HTMLElement, host: ViewHost, feature: Feature, c: Feat
         if (!it) return [];
         const url = `${base}/${it.id}`;
         const items: MenuItem[] = [
-            { label: 'Edit', icon: 'pen', action: () => openUrl(url, 'drawer') },
+            { label: 'Edit', icon: 'pen', action: () => openUrl(url, 'tab') },
             { label: 'Edit in new tab', icon: 'tab', action: () => openUrl(url, 'tab') },
             { label: 'Edit in window', icon: 'window', action: () => openUrl(url, 'window') },
         ];
@@ -130,7 +130,7 @@ async function list(root: HTMLElement, host: ViewHost, feature: Feature, c: Feat
             items.push(
                 'sep',
                 { label: `${cc.labels.items}`, icon: 'list', action: () => openUrl(`/dashboard/f/${feature.id}/${cc.id}?parent=${it.id}`, 'tab') },
-                { label: `Add ${cc.labels.item.toLowerCase()}`, icon: 'plus', action: () => openUrl(`/dashboard/f/${feature.id}/${cc.id}/new?parent=${it.id}`, 'drawer') },
+                { label: `Add ${cc.labels.item.toLowerCase()}`, icon: 'plus', action: () => openUrl(`/dashboard/f/${feature.id}/${cc.id}/new?parent=${it.id}`, 'tab') },
             );
         }
         if (it.url) {
@@ -150,7 +150,7 @@ async function list(root: HTMLElement, host: ViewHost, feature: Feature, c: Feat
     });
     rows.addEventListener('dblclick', (e) => {
         const tr = target(e).closest<HTMLElement>('tr[data-id]');
-        if (tr && !target(e).closest('a, button')) openUrl(`${base}/${tr.dataset.id}`, 'drawer');
+        if (tr && !target(e).closest('a, button')) openUrl(`${base}/${tr.dataset.id}`, 'tab');
     });
     const off = on(`changed:items:${c.full_id}`, load);
     load();

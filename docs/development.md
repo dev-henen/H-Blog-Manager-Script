@@ -31,7 +31,10 @@ the committed output is out of date.
 - `node tests/ui-test.ts` opens every dashboard screen in headless Chrome and fails on any console, page or network error.
 - `node tests/client-render-test.ts` checks that App-style rendering produces the same HTML as the server for every theme;
   `node tests/client-nav-test.ts` clicks through a site in App-style mode in headless Chrome;
-  `node tests/workspace-test.ts` drives the dashboard workspace (tabs, side panel, windows, menus, resizing).
+  `node tests/workspace-test.ts` drives the dashboard workspace (tabs and editing in tabs, windows, menus, resizing).
+  `node tests/design-test.ts` drives the page designer (insert, text editing, drag to reorder and into frames,
+  resizing, free move with snapping, undo, section drops, tablet/phone overrides, save, save as section); it
+  deletes the page and section it makes.
 - `php tests/storage-mock-test.php` runs the Cloudinary and Bunny Storage drivers against a local mock of their APIs
   (no accounts needed).
 
@@ -49,6 +52,33 @@ images/                   brand assets and placeholders
 config/  storage/  uploads/   per-site data (not in git)
 docker/  tests/  docs/
 ```
+
+## Dashboard code
+
+The dashboard is TypeScript in `shared/dashboard/src`, compiled to `shared/dashboard/js` (ES modules, no bundler).
+
+- **Workspace** (`workspace.ts`): views run in hosts, which are tabs or floating windows. A view gets `ctx.host`
+  (`setHeader`, `navigate`, `setLeaveGuard`, `done`, `actions`) and never touches globals, because the same view can
+  be open twice. Use `uid()` for element ids. Lists refresh through `emit` / `on` events such as `changed:pages`.
+  Right-click menus: `contextmenu.ts`; splitters: `resize.ts`; command palette: `palette.ts`.
+- **Page designer** (`design/`):
+
+  | File | Role |
+  |---|---|
+  | `render.ts` | Design types and the HTML/CSS renderer; must match the PHP renderer byte for byte (`tests/design-parity-test.ts`) |
+  | `model.ts` | The `Store`: design, selection, screen size, undo history; tree helpers; new elements; per-size style edits |
+  | `canvas.ts` | The canvas: an iframe as wide as the screen size, overlay (hover, selection, handles, guides), dragging, snapping, resizing, text editing, zoom and pan, drops from Insert |
+  | `layers.ts` | The layers tree (select, drag to reorder, fold, lock, hide) |
+  | `inspector.ts` | The settings panel; on tablet/phone edits become overrides with reset buttons |
+  | `designer.ts` | Puts it together: toolbar, Insert panel, commands, keyboard, menus, clipboard, page settings, save |
+  | `icon-set.ts` | The icon set for icon layers, generated from `shared/contract/design-icons.json` by `tools/design-icons.mjs` during `npm run build:ts` |
+  | `presets.ts` | Built-in sections and layouts (each must pass the server's checks; `tests/design-test.ts` verifies) |
+  | `convert.ts` | Turns a page written as text into layers |
+  | `views/design.ts` | The Design section: pages, sections and layouts with live thumbnails, the New page picker |
+
+  Every change to the design goes through `store.change()` (one undo step) or `begin()` / `preview()` / `commit()`
+  during a drag. The server validates designs (`Services/Design/DesignSchema.php`) and renders them
+  (`DesignRenderer.php`; linked sections are loaded and kept up to date by `Components.php`); the format is in `shared/contract/DESIGN.md`.
 
 ## Contributing
 

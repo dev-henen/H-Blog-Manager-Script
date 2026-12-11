@@ -3,7 +3,7 @@
  * Each call builds fresh nodes (new ids). Text colours mostly inherit the theme; dark bands set their own.
  */
 import type { Design, DNode, Style } from './render.js';
-import { newId } from './model.js';
+import { newId, makeNode } from './model.js';
 
 export interface SectionPreset { id: string; name: string; description: string; build: () => DNode }
 export interface LayoutPreset { id: string; name: string; description: string; layout: 'theme' | 'canvas'; build: () => Design }
@@ -14,7 +14,7 @@ const IMG = '/images/placeholder.svg';
 const frame = (style: Style, children: DNode[], extra: Partial<DNode> = {}): DNode => ({ id: newId(), type: 'frame', style, children, ...extra });
 const text = (t: string, style: Style = {}, extra: Partial<DNode> = {}): DNode => ({ id: newId(), type: 'text', text: t, style, ...extra });
 const heading = (t: string, level: 1 | 2 | 3, style: Style = {}): DNode =>
-    text(t, { size: level === 1 ? 56 : level === 2 ? 40 : 22, weight: level === 3 ? 650 : 750, lh: level === 3 ? 1.3 : 1.1, ls: level === 1 ? -1 : 0, ...style }, { tag: 'h' + level });
+    text(t, { size: level === 1 ? 56 : level === 2 ? 40 : 22, weight: level === 3 ? 600 : 700, lh: level === 3 ? 1.3 : 1.1, ls: level === 1 ? -1 : 0, ...style }, { tag: 'h' + level });
 const para = (t: string, style: Style = {}): DNode => text(t, { size: 18, lh: 1.6, opacity: 0.8, ...style });
 const button = (t: string, style: Style = {}, href = '#'): DNode => ({ id: newId(), type: 'button', text: t, href, style });
 const image = (style: Style = {}, alt = ''): DNode => ({ id: newId(), type: 'image', src: IMG, alt, style: { radius: 12, ...style } });
@@ -96,7 +96,7 @@ export const SECTIONS: SectionPreset[] = [
         id: 'faq', name: 'Questions and answers', description: 'A short list of common questions',
         build: () => frame({ padding: pad(64, 24), gap: 28, maxW: 820 }, [
             heading('Questions', 2),
-            ...[1, 2, 3].map((i) => frame({ gap: 6 }, [text(`Question number ${i}?`, { size: 19, weight: 650 }), para('A clear, short answer that settles the question.', { size: 16 })])),
+            ...[1, 2, 3].map((i) => frame({ gap: 6 }, [text(`Question number ${i}?`, { size: 19, weight: 600 }), para('A clear, short answer that settles the question.', { size: 16 })])),
         ], { name: 'Questions', tag: 'section' }),
     },
     {
@@ -116,6 +116,13 @@ export const SECTIONS: SectionPreset[] = [
             frame({ gap: 10 }, [heading('Get in touch', 2), para('We usually reply within a day.')]),
             frame({ gap: 8, w: 'hug' }, [text('hello@example.com', { size: 18, weight: 600 }, { href: 'mailto:hello@example.com' }), text('+1 555 0100', { size: 18 }, { href: 'tel:+15550100' })]),
         ], { name: 'Contact', tag: 'section' }),
+    },
+    {
+        id: 'contact-form', name: 'Contact form', description: 'A title, a line of text and a form people can send',
+        build: () => frame({ padding: pad(56, 24), gap: 24, maxW: 720 }, [
+            frame({ gap: 10 }, [heading('Write to us', 2), para('Send us a message and we will get back to you.')]),
+            { ...makeNode('form'), name: 'Contact form' },
+        ], { name: 'Contact form', tag: 'section' }),
     },
     {
         id: 'footer', name: 'Footer', description: 'Copyright and links (for full-canvas pages)',

@@ -2,10 +2,10 @@
  * Page designer: the editable state (design, selection, screen size), tree operations and undo history.
  * Every change goes through Store.change() (one undo step) or Store.preview() + commit() for drags.
  */
-import type { Design, DNode, NodeType, Style, Breakpoint } from './render.js';
+import type { Design, DNode, NodeType, Style, Breakpoint, Mark } from './render.js';
 import { mergedStyle, effLayout } from './render.js';
 
-export type { Design, DNode, NodeType, Style, Breakpoint };
+export type { Design, DNode, NodeType, Style, Breakpoint, Mark };
 
 /* ---- ids ------------------------------------------------------------------ */
 
@@ -86,15 +86,16 @@ export function label(n: DNode): string {
         case 'button': return text ? `Button: ${text.slice(0, 30)}` : 'Button';
         case 'frame': return n.tag && n.tag !== 'div' ? n.tag[0].toUpperCase() + n.tag.slice(1) : 'Frame';
         case 'image': return n.alt ? `Image: ${n.alt.slice(0, 30)}` : 'Image';
+        case 'icon': return `Icon: ${n.icon || ''}`;
         default: return TYPE_LABELS[n.type];
     }
 }
 
 export const TYPE_LABELS: Record<NodeType, string> = {
-    frame: 'Frame', text: 'Text', image: 'Image', button: 'Button', video: 'Video', divider: 'Divider', spacer: 'Spacer', html: 'HTML code',
+    frame: 'Frame', text: 'Text', image: 'Image', button: 'Button', video: 'Video', divider: 'Divider', spacer: 'Spacer', html: 'HTML code', icon: 'Icon', form: 'Form', component: 'Linked section',
 };
 export const TYPE_ICONS: Record<NodeType, string> = {
-    frame: 'frame', text: 'type', image: 'image', button: 'button', video: 'video', divider: 'divider', spacer: 'spacer', html: 'code',
+    frame: 'frame', text: 'type', image: 'image', button: 'button', video: 'video', divider: 'divider', spacer: 'spacer', html: 'code', icon: 'star', form: 'mail', component: 'section',
 };
 
 /* ---- new elements --------------------------------------------------------- */
@@ -113,6 +114,16 @@ export function makeNode(kind: InsertKind): DNode {
         case 'divider': return { id, type: 'divider', style: {} };
         case 'spacer': return { id, type: 'spacer', style: {} };
         case 'html': return { id, type: 'html', html: '<p>HTML</p>', style: {} };
+        case 'icon': return { id, type: 'icon', icon: 'star', style: {} };
+        case 'component': return { id, type: 'component', ref: 0, style: {} };
+        case 'form': return {
+            id, type: 'form', style: { gap: 16 }, submit: 'Send message', success: 'Thank you. Your message has been sent.', notify: true,
+            fields: [
+                { id: 'name', kind: 'text', label: 'Name', required: true },
+                { id: 'email', kind: 'email', label: 'Email', required: true },
+                { id: 'message', kind: 'textarea', label: 'Message', required: true },
+            ],
+        };
     }
 }
 
@@ -273,4 +284,25 @@ export class Store {
         this.selection = this.selection.filter((id) => !!this.node(id));
         if (this.selection.length !== before) this.emit('selection');
     }
+}
+
+/* ---- formatting inside a text ----------------------------------------------- */
+
+/**
+ * Keep a text's formatting in place when the text is edited as plain text: ranges before the edit stay,
+ * ranges after it move with it, a range around the edit grows or shrinks with it. Positions are code points.
+ */
+export function remapMarks(oldText: string, newText: string, marks: Mark[] | undefined): Mark[] | undefined {
+    if (!marks?.length) return marks;
+    const a = Array.from(oldText), b = Array.from(newText);
+    let p = 0;
+    while (p < a.length && p < b.length && a[p] === b[p]) p++;
+    let q = 0;
+    while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+    const oldEnd = a.length - q, delta = b.length - a.length;
+    // Text typed where a range starts goes before it; typed where it ends stays outside it.
+    const start = (pos: number): number => pos >= oldEnd ? pos + delta : pos <= p ? pos : p;
+    const end = (pos: number): number => pos <= p ? pos : pos >= oldEnd ? pos + delta : p;
+    const out = marks.map((m) => ({ ...m, s: start(m.s), e: Math.min(b.length, end(m.e)) })).filter((m) => m.e > m.s);
+    return out.length ? out : undefined;
 }

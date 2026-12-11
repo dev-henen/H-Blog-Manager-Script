@@ -33,6 +33,8 @@ choose what the site is for, and the theme presents everything.
 | **Default theme:** card grid, featured posts, dark mode | **Recipes:** times, servings and ingredients |
 | ![Dashboard overview](docs/images/dashboard-overview.png) | ![Markdown editor with live preview](docs/images/dashboard-editor.png) |
 | **Dashboard:** key numbers, views chart, drafts | **Editor:** Markdown with live preview |
+| ![The page designer](docs/images/dashboard-designer.png) | ![Built-in page layouts](docs/images/dashboard-design.png) |
+| **Page designer:** layers, canvas, settings for each screen size | **Design:** pages, sections, layouts and form entries |
 | ![Storage and CDN settings](docs/images/dashboard-storage.png) | ![Themes and the AI theme builder](docs/images/dashboard-appearance.png) |
 | **Storage and CDN:** S3, R2, Cloudinary, Bunny, Azure and more | **Appearance:** themes, previews, AI theme kit |
 | ![Editor in dark mode](docs/images/dashboard-editor-dark.png) | ![Features page](docs/images/dashboard-features.png) |
@@ -51,8 +53,26 @@ choose what the site is for, and the theme presents everything.
   line becomes a responsive embed. Tables, task lists, footnotes and strikethrough are supported.
 - **Publishing:** drafts, scheduled posts, featured posts, tags, excerpts, custom URLs and meta descriptions, plus a preview
   link for drafts.
-- **Pages** with drag-to-reorder menus.
+- **Pages** managed in one place: order (drag to reorder), menu entry, address, status and settings.
 - **Roles:** admin, editor and author, each with sensible permissions. Authors manage only their own posts and files.
+
+### Page designer
+
+- **Design pages visually** in the dashboard's *Design* section: frames, text, headings, pictures, buttons, icons, video,
+  dividers and spacers, arranged as columns, rows, grids or freely placed with snapping guides.
+- **Drag to arrange** on the canvas or in the layers tree, resize with handles, edit text in place with bold,
+  italic and links, zoom and pan.
+- **Desktop, tablet and phone:** see the page at each size and change anything for smaller screens only; changes are
+  marked and can be reset.
+- **Start fast:** built-in layouts (landing page, about, pricing, coming soon) and sections (heroes, features, numbers,
+  testimonial, pricing, questions, gallery, call to action, contact, footer).
+- **Forms** for messages, sign-ups and requests, with required fields, spam protection, an email to the admins for
+  each entry, and an inbox of entries in the dashboard (with CSV download).
+- **Reuse your work:** save any part of a page as a section and link it into other pages (change it once, every page
+  follows), or save a whole page as a layout for new pages.
+- **Inside the theme or full canvas:** keep the theme's header and footer around the design, or design the whole page.
+- Eight bundled fonts served from your own site, and the theme's own fonts and colours right in the canvas.
+- Undo and redo, copy and paste between pages, keyboard shortcuts, and a preview with the real theme.
 
 ### Features: what the site is for
 
@@ -128,11 +148,12 @@ import and export, a mail queue with retries, and test sends. Email goes through
 
 ### Administration
 
-- A **dashboard that works like a desktop app**: open several things at once in tabs, edit in a side panel without
-  leaving the list you are on, pop anything out into a floating window you can move, resize, minimise and maximise,
-  and right-click anything for more actions. The sidebar, side panel and editor columns can be resized, the sidebar
+- A **dashboard that works like a desktop app**: open several things at once in tabs (editing opens in its own tab, so
+  the list you came from stays open), pop anything out into a floating window you can move, resize, minimise and
+  maximise, and right-click anything for more actions. The sidebar and editor columns can be resized, the sidebar
   folds down to icons, and a command palette (Ctrl+K) finds any section, action or post. It fills any screen, from a
-  phone to a wide monitor, in light or dark mode, with keyboard shortcuts and unsaved-changes protection.
+  phone to a wide monitor, in light or dark mode, can run full screen (Alt+Enter), with keyboard shortcuts and
+  unsaved-changes protection.
 - **System tools:** health checks, activity log, background jobs, cache panel, full content backup and restore, media
   download as a zip.
 - **One-click updates** with automatic backups and rollback.
@@ -163,6 +184,7 @@ subscribers are imported automatically, the old data is kept as a backup, and yo
 | [Installation](docs/installation.md) | Requirements, web server setup, installer, upgrading from 1.x |
 | [Configuration](docs/configuration.md) | The config file, settings, rendering modes |
 | [Features](docs/features.md) | Everything a site can be used for, and how features work |
+| [Designing pages](docs/design.md) | The page designer: layouts, sections, screen sizes, shortcuts |
 | [Themes](docs/themes.md) | Theme structure, checking and packing themes |
 | [Theme kit](docs/penrook-theme-kit.md) | Every template, variable, form and route (also used by the AI theme builder) |
 | [Public API](docs/api.md) | Endpoints for posts, pages, tags and feature items |
