@@ -362,6 +362,31 @@ try {
     check('Landing layout starts with its sections', ['Hero with image', 'Features', 'Numbers'].every((n) => names.includes(n)), names.join('|'));
     await page.screenshot({ path: join(OUT, 'design-landing.png') });
 
+    // ---- Touch: tap selects, dragging the selected layer moves it, a swipe elsewhere scrolls ---------
+    await page.setViewport({ width: 1600, height: 1000, hasTouch: true });
+    await sleep(400);
+    const numbers = (await byName(/^Numbers$/)) as Layer, features = (await byName(/^Features$/)) as Layer;
+    const nb = (await screenBox(numbers.id)) as Box;
+    await page.touchscreen.tap(nb.x + 40, nb.y + 4);
+    await sleep(250);
+    check('touch: a tap selects', (await page.$eval(`${H} .dz-layer.on`, (e: HTMLElement) => e.dataset.id)) === numbers.id);
+    const ftop = ((await screenBox(features.id)) as Box).y;
+    await page.touchscreen.touchStart(nb.x + 40, nb.y + 4);
+    for (let i = 1; i <= 12; i++) { await page.touchscreen.touchMove(nb.x + 40, nb.y + 4 + (ftop - 6 - nb.y - 4) * i / 12); await sleep(16); }
+    await page.touchscreen.touchEnd();
+    await sleep(300);
+    const touchOrder = (await childrenOf('root')).map((l) => l.id);
+    check('touch: dragging the selected layer moves it', touchOrder.indexOf(numbers.id) === touchOrder.indexOf(features.id) - 1, (await childrenOf('root')).map((l) => l.name).join('|'));
+    const top0 = await page.$eval(`${H} .dz-canvas`, (e: HTMLElement) => e.scrollTop);
+    const tb = (await screenBox(features.id)) as Box;
+    await page.touchscreen.touchStart(tb.x + 40, tb.y + tb.h / 2);
+    for (let i = 1; i <= 10; i++) { await page.touchscreen.touchMove(tb.x + 40, tb.y + tb.h / 2 - i * 20); await sleep(16); }
+    await page.touchscreen.touchEnd();
+    await sleep(400);
+    check('touch: a swipe on other layers scrolls', (await page.$eval(`${H} .dz-canvas`, (e: HTMLElement) => e.scrollTop)) > top0);
+    check('touch: and moves nothing', (await childrenOf('root')).map((l) => l.id).join() === touchOrder.join());
+    await page.setViewport({ width: 1600, height: 1000 });
+
     // ---- The page's card in Design shows its preview ----------------------------------------------
     if (pageId) {
         await page.goto(BASE + '/dashboard/design', { waitUntil: 'networkidle0' });

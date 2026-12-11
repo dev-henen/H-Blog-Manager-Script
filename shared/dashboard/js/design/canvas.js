@@ -22,6 +22,8 @@ a,img{-webkit-user-drag:none;user-drag:none}
 .ov-hover{border-style:dashed;border-width:calc(1px*var(--inv))}
 .ov-target{border-style:dashed;background:rgb(255 69 69 / .07)}
 .ov-h{position:absolute;width:calc(10px*var(--inv));height:calc(10px*var(--inv));margin:calc(-5px*var(--inv)) 0 0 calc(-5px*var(--inv));background:#fff;border:calc(1.5px*var(--inv)) solid #ff4545;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35);border-radius:calc(2px*var(--inv));pointer-events:auto}
+.pd-sel,.ov-h{touch-action:none}
+@media (pointer:coarse){.ov-h{width:calc(22px*var(--inv));height:calc(22px*var(--inv));margin:calc(-11px*var(--inv)) 0 0 calc(-11px*var(--inv));border-radius:50%}}
 .ov-tag{position:absolute;transform:translateY(-100%);margin-top:calc(-4px*var(--inv));padding:calc(2px*var(--inv)) calc(6px*var(--inv));border-radius:calc(4px*var(--inv));background:#ff4545;color:#fff;font:600 calc(11px*var(--inv))/1.4 ui-sans-serif,system-ui,sans-serif;white-space:nowrap}
 .ov-line{position:absolute;background:#ff4545;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35)}
 .ov-guide{position:absolute;background:#ff4545}`;
@@ -183,6 +185,11 @@ export class Canvas {
             }
         }
         this.ov.innerHTML = html + this.overlayExtras;
+        // On touch screens a selected layer can be dragged; anything else still scrolls the canvas.
+        this.stage?.querySelectorAll('.pd-sel').forEach((el) => el.classList.remove('pd-sel'));
+        for (const id of sel)
+            if (id !== 'root')
+                this.stage?.querySelector(`[data-pd="${id}"]`)?.classList.add('pd-sel');
     }
     /* ---------------------------------------------------------------- events */
     setup() {
@@ -301,6 +308,7 @@ export class Canvas {
         const handle = t.closest('.ov-h');
         if (handle) {
             e.preventDefault();
+            this.capture(e);
             this.resizeStart(e, handle.dataset.h);
             return;
         }
@@ -324,11 +332,23 @@ export class Canvas {
             if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 4)
                 return;
             cleanup();
+            this.capture(ev);
             this.dragStart(id, sx, sy, ev);
         };
-        const cleanup = () => { this.doc?.removeEventListener('pointermove', move); this.doc?.removeEventListener('pointerup', cleanup); };
+        const cleanup = () => { this.doc?.removeEventListener('pointermove', move); this.doc?.removeEventListener('pointerup', cleanup); this.doc?.removeEventListener('pointercancel', cleanup); };
         this.doc.addEventListener('pointermove', move);
         this.doc.addEventListener('pointerup', cleanup);
+        this.doc.addEventListener('pointercancel', cleanup);
+    }
+    /**
+     * Keep a drag's pointer on the document element: redraws replace the element a touch started on, and a
+     * touch pointer stays with that element, so the rest of the drag would be lost.
+     */
+    capture(e) {
+        try {
+            this.doc?.documentElement.setPointerCapture(e.pointerId);
+        }
+        catch { /* pointer already gone */ }
     }
     dblClick(e) {
         const id = this.hit(e.target);
@@ -471,6 +491,7 @@ export class Canvas {
         const up = (skipCommit = false) => {
             doc.removeEventListener('pointermove', move);
             doc.removeEventListener('pointerup', onUp);
+            doc.removeEventListener('pointercancel', onUp);
             doc.documentElement.style.cursor = '';
             this.overlayExtras = '';
             if (!skipCommit)
@@ -480,6 +501,7 @@ export class Canvas {
         const onUp = () => up();
         doc.addEventListener('pointermove', move);
         doc.addEventListener('pointerup', onUp);
+        doc.addEventListener('pointercancel', onUp);
         move(first);
     }
     /** Drag to another place in a column/row/grid, or into another frame. */
@@ -500,6 +522,7 @@ export class Canvas {
         const up = () => {
             doc.removeEventListener('pointermove', move);
             doc.removeEventListener('pointerup', up);
+            doc.removeEventListener('pointercancel', up);
             doc.documentElement.style.cursor = '';
             el.classList.remove('pd-dragging');
             this.overlayExtras = '';
@@ -526,6 +549,7 @@ export class Canvas {
         };
         doc.addEventListener('pointermove', move);
         doc.addEventListener('pointerup', up);
+        doc.addEventListener('pointercancel', up);
         move(first);
     }
     /**
@@ -650,11 +674,13 @@ export class Canvas {
         const up = () => {
             doc.removeEventListener('pointermove', move);
             doc.removeEventListener('pointerup', up);
+            doc.removeEventListener('pointercancel', up);
             doc.documentElement.style.cursor = '';
             this.store.commit();
         };
         doc.addEventListener('pointermove', move);
         doc.addEventListener('pointerup', up);
+        doc.addEventListener('pointercancel', up);
     }
     /* ----------------------------------------------------------------- panning */
     panStart(e, fromFrame = false) {
@@ -679,9 +705,10 @@ export class Canvas {
             lx = ev.clientX;
             ly = ev.clientY;
         };
-        const up = () => { this.panning = false; target.removeEventListener('pointermove', move); target.removeEventListener('pointerup', up); };
+        const up = () => { this.panning = false; target.removeEventListener('pointermove', move); target.removeEventListener('pointerup', up); target.removeEventListener('pointercancel', up); };
         target.addEventListener('pointermove', move);
         target.addEventListener('pointerup', up);
+        target.addEventListener('pointercancel', up);
     }
     /** Scroll so a layer is in view. */
     reveal(id) {
