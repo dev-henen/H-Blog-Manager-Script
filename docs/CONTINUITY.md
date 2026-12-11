@@ -7,11 +7,9 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-0. **First release:** tagged v2.0.0 on 2026-12-11 (CHANGELOG dated). Check that the release workflow attached
-   `penrook-2.0.0.zip` and `penrook-install.php`, and test the one-file installer's real GitHub download.
-1. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
+0. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
    their APIs) but were never tried against live accounts.
-2. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
+1. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
    `docs/future/one-click-server-installer.md`).
 
 ## Standing rules from the user
