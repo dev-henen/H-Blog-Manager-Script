@@ -33,6 +33,8 @@ choose what the site is for, and the theme presents everything.
 | **Default theme:** card grid, featured posts, dark mode | **Recipes:** times, servings and ingredients |
 | ![Dashboard overview](docs/images/dashboard-overview.png) | ![Markdown editor with live preview](docs/images/dashboard-editor.png) |
 | **Dashboard:** key numbers, views chart, drafts | **Editor:** Markdown with live preview |
+| ![The page designer](docs/images/dashboard-designer.png) | ![Built-in page layouts](docs/images/dashboard-design.png) |
+| **Page designer:** layers, canvas, settings for each screen size | **Design:** pages, sections, layouts and form entries |
 | ![Storage and CDN settings](docs/images/dashboard-storage.png) | ![Themes and the AI theme builder](docs/images/dashboard-appearance.png) |
 | **Storage and CDN:** S3, R2, Cloudinary, Bunny, Azure and more | **Appearance:** themes, previews, AI theme kit |
 | ![Editor in dark mode](docs/images/dashboard-editor-dark.png) | ![Features page](docs/images/dashboard-features.png) |

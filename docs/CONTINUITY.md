@@ -7,13 +7,11 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-0. **Page designer, what is left** (how it works: docs/design.md, docs/development.md "Dashboard code").
-   - README screenshots are outdated (no Design section or Writing; take them from the `penrook-fresh` copy).
-1. **First release:** tag v2.0.0 (date the CHANGELOG entry first), then check that the release workflow attached
+0. **First release:** tag v2.0.0 (date the CHANGELOG entry first), then check that the release workflow attached
    `penrook-2.0.0.zip` and `penrook-install.php`, and test the one-file installer's real GitHub download.
-2. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
+1. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
    their APIs) but were never tried against live accounts.
-3. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
+2. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
    `docs/future/one-click-server-installer.md`).
 
 ## Standing rules from the user
@@ -93,7 +91,8 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   `docker compose -f docker/compose.test.yml up -d` (PostgreSQL :55432, MariaDB :53306, Redis :56379, SeaweedFS S3 :58333,
   Azurite :50000).
 - Other copies: `%TEMP%\penrook-pg` (:8001, PostgreSQL + Redis) and `%TEMP%\penrook-fresh` (:8002, PostgreSQL, login
-  `admin@example.com` / `Penrook2026!`, source of the README screenshots). Re-sync code with `cp -r` before testing.
+  `admin@example.com` / `Penrook2026!`, an almost empty site for install-like checks; the README screenshots come from the dev site on :8000 with the
+  account name shown as a placeholder). Re-sync code with `cp -r` before testing.
 - Installer test: copy the tracked files to a temp folder, serve on :8003, post the form with curl, drop the test database.
 
 ## Tests
