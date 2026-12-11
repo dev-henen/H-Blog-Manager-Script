@@ -3,7 +3,7 @@
  * Each call builds fresh nodes (new ids). Text colours mostly inherit the theme; dark bands set their own.
  */
 import type { Design, DNode, Style } from './render.js';
-import { newId } from './model.js';
+import { newId, makeNode } from './model.js';
 
 export interface SectionPreset { id: string; name: string; description: string; build: () => DNode }
 export interface LayoutPreset { id: string; name: string; description: string; layout: 'theme' | 'canvas'; build: () => Design }
@@ -116,6 +116,13 @@ export const SECTIONS: SectionPreset[] = [
             frame({ gap: 10 }, [heading('Get in touch', 2), para('We usually reply within a day.')]),
             frame({ gap: 8, w: 'hug' }, [text('hello@example.com', { size: 18, weight: 600 }, { href: 'mailto:hello@example.com' }), text('+1 555 0100', { size: 18 }, { href: 'tel:+15550100' })]),
         ], { name: 'Contact', tag: 'section' }),
+    },
+    {
+        id: 'contact-form', name: 'Contact form', description: 'A title, a line of text and a form people can send',
+        build: () => frame({ padding: pad(56, 24), gap: 24, maxW: 720 }, [
+            frame({ gap: 10 }, [heading('Write to us', 2), para('Send us a message and we will get back to you.')]),
+            { ...makeNode('form'), name: 'Contact form' },
+        ], { name: 'Contact form', tag: 'section' }),
     },
     {
         id: 'footer', name: 'Footer', description: 'Copyright and links (for full-canvas pages)',

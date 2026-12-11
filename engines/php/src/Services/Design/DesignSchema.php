@@ -15,7 +15,9 @@ use App\Core\HttpException;
 final class DesignSchema
 {
     public const VERSION = 1;
-    public const TYPES = ['frame', 'text', 'image', 'button', 'video', 'divider', 'spacer', 'html', 'icon'];
+    public const TYPES = ['frame', 'text', 'image', 'button', 'video', 'divider', 'spacer', 'html', 'icon', 'form'];
+    /** Field kinds in a form layer. */
+    public const FIELD_KINDS = ['text', 'email', 'tel', 'textarea', 'select', 'checkbox'];
     public const MAX_NODES = 3000;
     public const MAX_DEPTH = 40;
 
@@ -51,6 +53,7 @@ final class DesignSchema
         'shadow' => ['enum', ['none', 'sm', 'md', 'lg']],
         'opacity' => ['num', 0, 1],
         'color' => ['color'],
+        'accent' => ['color'],
         'font' => ['enum', ['inherit', 'sans', 'serif', 'mono']],
         'size' => ['intn', 6, 240],
         'weight' => ['enum', [100, 200, 300, 400, 500, 600, 700, 800, 900]],
@@ -150,6 +153,9 @@ final class DesignSchema
                 $out['alt'] = $alt;
             }
         }
+        if ($type === 'form') {
+            $out += $this->form($n);
+        }
         if ($type === 'video') {
             $url = trim((string) ($n['url'] ?? ''));
             if ($url !== '' && !$this->safeUrl($url, true)) {
@@ -231,6 +237,57 @@ final class DesignSchema
             if (count($mark) > 2) {
                 $out[] = $mark;
             }
+        }
+        return $out;
+    }
+
+    /**
+     * A form layer: its fields, the send button's label, the message shown after sending, and whether the
+     * site's admins get an email for each entry.
+     *
+     * @return array<string, mixed>
+     */
+    private function form(array $n): array
+    {
+        $fields = [];
+        $ids = [];
+        foreach (array_slice(array_values(is_array($n['fields'] ?? null) ? $n['fields'] : []), 0, 30) as $f) {
+            if (!is_array($f)) {
+                continue;
+            }
+            $fid = (string) ($f['id'] ?? '');
+            if (!preg_match('/^[a-z0-9]{1,16}$/', $fid) || isset($ids[$fid])) {
+                $this->fail('A form field has an invalid or repeated id.');
+            }
+            $ids[$fid] = true;
+            $kind = in_array($f['kind'] ?? '', self::FIELD_KINDS, true) ? (string) $f['kind'] : 'text';
+            $field = ['id' => $fid, 'kind' => $kind, 'label' => trim(mb_substr((string) ($f['label'] ?? ''), 0, 120))];
+            if (!empty($f['required'])) {
+                $field['required'] = true;
+            }
+            $placeholder = trim(mb_substr((string) ($f['placeholder'] ?? ''), 0, 160));
+            if ($placeholder !== '' && $kind !== 'checkbox' && $kind !== 'select') {
+                $field['placeholder'] = $placeholder;
+            }
+            if ($kind === 'select') {
+                $options = [];
+                foreach (array_slice(is_array($f['options'] ?? null) ? $f['options'] : [], 0, 50) as $o) {
+                    $o = trim(mb_substr((string) $o, 0, 120));
+                    if ($o !== '' && !in_array($o, $options, true)) {
+                        $options[] = $o;
+                    }
+                }
+                $field['options'] = $options;
+            }
+            $fields[] = $field;
+        }
+        $out = [
+            'fields' => $fields,
+            'submit' => trim(mb_substr((string) ($n['submit'] ?? ''), 0, 60)) ?: 'Send',
+            'success' => trim(mb_substr((string) ($n['success'] ?? ''), 0, 300)) ?: 'Thank you. Your message has been sent.',
+        ];
+        if (!empty($n['notify'])) {
+            $out['notify'] = true;
         }
         return $out;
     }

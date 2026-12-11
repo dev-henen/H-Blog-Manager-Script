@@ -24,7 +24,7 @@ import { SECTIONS, LAYOUTS } from './presets.js';
 import { htmlToDesign } from './convert.js';
 const ELEMENTS = [
     ['frame', 'Frame', 'frame', 'F'], ['text', 'Text', 'type', 'T'], ['heading', 'Heading', 'type', 'H'], ['image', 'Image', 'image', 'I'],
-    ['button', 'Button', 'button', 'B'], ['icon', 'Icon', 'star', ''], ['video', 'Video', 'video', ''], ['divider', 'Divider', 'divider', ''], ['spacer', 'Spacer', 'spacer', ''],
+    ['button', 'Button', 'button', 'B'], ['icon', 'Icon', 'star', ''], ['form', 'Form', 'mail', ''], ['video', 'Video', 'video', ''], ['divider', 'Divider', 'divider', ''], ['spacer', 'Spacer', 'spacer', ''],
 ];
 const CLIP_KEY = 'penrook-design-clipboard';
 export async function openDesigner(root, host, kind, idParam, query) {

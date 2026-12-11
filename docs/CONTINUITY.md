@@ -9,7 +9,7 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 0. **Page designer, what is left** (how it works: docs/design.md, docs/development.md "Dashboard code").
    - README screenshots are outdated (no Design section or Writing; take them from the `penrook-fresh` copy).
-   - Ideas not started: forms, linked components
+   - Ideas not started: linked components
      (sections are copied, not linked), theme colours/fonts as design tokens in the canvas (the canvas uses a plain
      white page and system font; Preview shows the real theme), web fonts, drawing frames by dragging, marquee and
      multi-select drag, align/distribute for several layers, rulers, autosaved drafts.

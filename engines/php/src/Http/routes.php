@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\AppearanceController;
 use App\Http\Controllers\Admin\AssetController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DesignController;
+use App\Http\Controllers\Admin\FormEntriesController;
 use App\Http\Controllers\Admin\FeaturesController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\PagesController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Api\PublicApiController;
 use App\Http\Controllers\Site\AuthController;
 use App\Http\Controllers\Site\BlogController;
 use App\Http\Controllers\Site\ClientController;
+use App\Http\Controllers\Site\FormController;
 use App\Http\Controllers\Site\FeedController;
 use App\Http\Controllers\Site\NewsletterController;
 use App\Services\Features\FeatureManager;
@@ -86,6 +88,9 @@ return function (Router $r, Application $app): void {
     $r->post('/subscribe', [NewsletterController::class, 'subscribe']);
     $r->add(['OPTIONS'], '/subscribe', [NewsletterController::class, 'preflight']);
     $r->get('/subscribe', [NewsletterController::class, 'manage']);
+
+    // Entries sent with forms made in the page designer.
+    $r->post('/forms/{id:[a-z0-9]+}', [FormController::class, 'submit']);
 
     $r->get('/login', [AuthController::class, 'login']);
     $r->post('/login', [AuthController::class, 'login']);
@@ -158,6 +163,9 @@ return function (Router $r, Application $app): void {
         $r->get('/design/library/{id:\d+}', [DesignController::class, 'show']);
         $r->put('/design/library/{id:\d+}', [DesignController::class, 'update']);
         $r->delete('/design/library/{id:\d+}', [DesignController::class, 'destroy']);
+        $r->get('/forms/entries', [FormEntriesController::class, 'index']);
+        $r->post('/forms/entries/read', [FormEntriesController::class, 'read']);
+        $r->delete('/forms/entries/{id:\d+}', [FormEntriesController::class, 'destroy']);
         $r->get('/pages/{id:\d+}', [PagesController::class, 'show']);
         $r->put('/pages/{id:\d+}', [PagesController::class, 'update']);
         $r->delete('/pages/{id:\d+}', [PagesController::class, 'destroy']);

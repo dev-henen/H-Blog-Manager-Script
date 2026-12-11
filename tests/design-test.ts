@@ -349,6 +349,23 @@ try {
     check('the icon shows on the canvas in its colour', (await innerHtml(iconId)).includes('M12 20s-7.5') && (await canvasStyle(iconId, 'color')) === 'rgb(255, 69, 69)', await canvasStyle(iconId, 'color'));
     check('icon layer is named after its icon', (await childrenOf('root')).at(-1)?.name === 'Icon: heart');
 
+    // ---- A form ----------------------------------------------------------------------------------
+    await selectLayer('root');
+    await page.click(`${H} .dz-toolbar [data-insert="form"]`);
+    await sleep(150);
+    const formId = (await childrenOf('root')).at(-1)?.id as string;
+    check('a new form has name, email and message', (await page.$$(`${H} .dz-right .dz-ff`)).length === 3);
+    await setField('.dz-ff[data-i="0"] [data-ff="label"]', 'Your name');
+    await page.click(`${H} .dz-right [data-ff-act="add"]`);
+    await sleep(150);
+    await setField('.dz-ff[data-i="3"] [data-ff="kind"]', 'select');
+    await sleep(150);
+    await setField('.dz-ff[data-i="3"] [data-ff="label"]', 'Topic');
+    await setField('.dz-ff[data-i="3"] [data-ff="options"]', 'Sales\nSupport');
+    await sleep(150);
+    const formHtml = await innerHtml(formId);
+    check('the form shows its fields on the canvas', formHtml.includes('>Your name<') && formHtml.includes('<option>Support</option>'), formHtml.slice(0, 200));
+
     // ---- Page settings and save -----------------------------------------------------------
     await selectLayer('root');
     await page.keyboard.press('Escape');
@@ -380,9 +397,49 @@ try {
         const h = findNode(d.root, heading);
         check('saved: tablet reset, phone kept', !h.tablet?.size && h.phone?.size === 26, JSON.stringify({ tablet: h.tablet, phone: h.phone }));
         check('saved: icon', findNode(d.root, iconId)?.icon === 'heart' && findNode(d.root, iconId)?.style.color === '#ff4545', JSON.stringify(findNode(d.root, iconId)));
+        check('saved: form fields', JSON.stringify(findNode(d.root, formId)?.fields.map((x: Any) => [x.id, x.kind, x.label])) === JSON.stringify([['name', 'text', 'Your name'], ['email', 'email', 'Email'], ['message', 'textarea', 'Message'], ['field', 'select', 'Topic']]), JSON.stringify(findNode(d.root, formId)?.fields));
         check('saved: free position', findNode(d.root, fbtn).style.x === x1, JSON.stringify(findNode(d.root, fbtn).style));
         const html = await page.evaluate(async (id: number) => (await fetch(`/preview/page/${id}`)).text(), pageId);
         check('preview renders the design', html.includes('<strong>Designed</strong> by a <a class="pd-link" href="/p/about">test</a>'), html.slice(html.indexOf('pd-root'), html.indexOf('pd-root') + 300));
+    }
+
+    // ---- A visitor sends the form ----------------------------------------------------------------------
+    if (pageId) {
+        const anon = await (browser.createBrowserContext ? browser.createBrowserContext() : browser.createIncognitoBrowserContext());
+        const v = await anon.newPage();
+        v.on('pageerror', (e: Any) => problems.push(`[visitor pageerror] ${e.message}`));
+        await v.goto(BASE + '/p/design-test-' + stamp, { waitUntil: 'networkidle0' });
+        await v.type(`#pdf-${formId}-name`, 'Ada Lovelace');
+        await v.type(`#pdf-${formId}-email`, 'ada@example.com');
+        await v.type(`#pdf-${formId}-message`, 'Hello from the test.');
+        await v.select(`#pdf-${formId}-field`, 'Support');
+        await Promise.all([v.waitForNavigation({ waitUntil: 'networkidle0' }), v.click(`#pdf-${formId} .pd-submit`)]);
+        const after = await v.evaluate((id: string) => ({
+            hash: location.hash,
+            ok: getComputedStyle(document.getElementById(`pdf-${id}-ok`) as Element).display,
+            field: getComputedStyle(document.getElementById(`pdf-${id}-name`)?.parentElement as Element).display,
+        }), formId);
+        check('a visitor sends the form and sees the message', after.hash === `#pdf-${formId}-ok` && after.ok === 'block' && after.field === 'none', JSON.stringify(after));
+        await anon.close();
+
+        await page.goto(BASE + '/dashboard/design?tab=entries', { waitUntil: 'networkidle0' });
+        await page.waitForSelector(`${H} .fe`);
+        const entry = await page.$eval(`${H} .fe`, (el: HTMLElement) => ({ text: el.textContent || '', unread: el.classList.contains('unread') }));
+        check('the entry shows in Form entries, unread', entry.unread && entry.text.includes('Ada Lovelace') && entry.text.includes('Support'), entry.text.slice(0, 200));
+        check('the tab shows the unread count', Number(await page.$eval(`${H} [data-unread]`, (el: HTMLElement) => el.hidden ? '0' : el.textContent)) >= 1);
+        await page.click(`${H} .fe summary`);
+        await sleep(400);
+        check('opening an entry marks it read', !(await page.$eval(`${H} .fe`, (el: HTMLElement) => el.classList.contains('unread'))));
+        check('an entry with an email offers a reply', !!(await page.$(`${H} .fe a[href="mailto:ada@example.com"]`)));
+        await page.screenshot({ path: join(OUT, 'design-entries.png') });
+        await page.click(`${H} .fe [data-delete]`);
+        await page.waitForSelector('dialog[open]');
+        await sleep(200);
+        await page.click('dialog[open] footer .btn:last-child');
+        await sleep(600);
+        const left = (await api('/forms/entries?form=' + formId)).entries.length;
+        check('deleting an entry', left === 0, String(left));
+        await page.goto(BASE + '/dashboard/design/page/' + pageId, { waitUntil: 'networkidle0' });
     }
 
     // ---- Reload keeps the tab and the design ------------------------------------------------

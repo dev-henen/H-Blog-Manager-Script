@@ -462,6 +462,12 @@
             "handler": "NewsletterController@manage"
         },
         {
+            "method": "POST",
+            "path": "/forms/{id:[a-z0-9]+}",
+            "access": "public",
+            "handler": "FormController@submit"
+        },
+        {
             "method": "GET",
             "path": "/login",
             "access": "public",
@@ -762,6 +768,24 @@
             "path": "/dashboard/api/design/library/{id:\\d+}",
             "access": "session+csrf",
             "handler": "DesignController@destroy"
+        },
+        {
+            "method": "GET",
+            "path": "/dashboard/api/forms/entries",
+            "access": "session+csrf",
+            "handler": "FormEntriesController@index"
+        },
+        {
+            "method": "POST",
+            "path": "/dashboard/api/forms/entries/read",
+            "access": "session+csrf",
+            "handler": "FormEntriesController@read"
+        },
+        {
+            "method": "DELETE",
+            "path": "/dashboard/api/forms/entries/{id:\\d+}",
+            "access": "session+csrf",
+            "handler": "FormEntriesController@destroy"
         },
         {
             "method": "GET",

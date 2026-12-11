@@ -5,7 +5,7 @@
  */
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
-import type { DNode, Style } from './render.js';
+import type { DNode, Style, FormField, FieldKind } from './render.js';
 import { Store, find, mergedStyle, setStyle, overrides, parentLayout, label, remapMarks, TYPE_LABELS } from './model.js';
 import type { Mark } from './model.js';
 import { DESIGN_ICONS } from './icon-set.js';
@@ -92,6 +92,26 @@ export class Inspector {
                 <div class="dz-icons" role="listbox" aria-label="Icons">${Object.entries(DESIGN_ICONS).map(([name, shapes]) => `<button type="button" role="option" data-icon="${name}" class="${n.icon === name ? 'on' : ''}" aria-selected="${n.icon === name}" title="${name === 'x-social' ? 'X (Twitter)' : name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg></button>`).join('')}</div></div>`);
             content.push(field('Label for screen readers', `<input data-prop="alt" value="${esc(n.alt || '')}" placeholder="Leave empty if it is decoration">`));
         }
+        if (n.type === 'form') {
+            const kinds: [string, string][] = [['text', 'Short text'], ['email', 'Email'], ['tel', 'Phone'], ['textarea', 'Long text'], ['select', 'Choice'], ['checkbox', 'Tick box']];
+            const fields = n.fields || [];
+            content.push(`<div class="dz-field"><label>Fields</label><div class="dz-ff-list">${fields.map((fl, i) => `
+                <div class="dz-ff" data-i="${i}">
+                    <div class="dz-ff-top"><input data-ff="label" value="${esc(fl.label)}" placeholder="Label" aria-label="Field label">
+                        <button type="button" class="icon-btn" data-ff-act="up" title="Move up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${icon('arrow-up', 14)}</button>
+                        <button type="button" class="icon-btn" data-ff-act="down" title="Move down" aria-label="Move down" ${i === fields.length - 1 ? 'disabled' : ''}>${icon('arrow-down', 14)}</button>
+                        <button type="button" class="icon-btn" data-ff-act="remove" title="Remove field" aria-label="Remove field">${icon('trash', 14)}</button></div>
+                    <div class="dz-ff-row"><select data-ff="kind" aria-label="Kind">${kinds.map(([v, l]) => `<option value="${v}" ${fl.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+                        <label class="check-row"><input type="checkbox" data-ff="required" ${fl.required ? 'checked' : ''}> Required</label></div>
+                    ${fl.kind === 'select' ? `<textarea data-ff="options" rows="3" placeholder="One choice per line" aria-label="Choices">${esc((fl.options || []).join('\n'))}</textarea>`
+                        : fl.kind === 'checkbox' ? '' : `<input data-ff="placeholder" value="${esc(fl.placeholder || '')}" placeholder="Hint inside the field (optional)" aria-label="Hint">`}
+                </div>`).join('')}</div>
+                <button type="button" class="btn ghost small" data-ff-act="add">${icon('plus', 15)} Add field</button></div>`);
+            content.push(field('Button', `<input data-prop="submit" value="${esc(n.submit || '')}" placeholder="Send">`));
+            content.push(field('Message after sending', `<textarea data-prop="success" rows="2">${esc(n.success || '')}</textarea>`));
+            content.push(`<label class="check-row"><input type="checkbox" data-prop="notify" ${n.notify ? 'checked' : ''}> Email the site's admins about each entry</label>
+                <p class="help">Entries are listed in Design, Form entries.</p>`);
+        }
         if (n.type === 'video') content.push(field('Video link', `<input data-prop="url" value="${esc(n.url || '')}" placeholder="YouTube, Vimeo, Twitch or /uploads/clip.mp4">`));
         if (n.type === 'html') content.push(field('HTML code', `<textarea data-prop="html" rows="8" class="mono" ${this.hooks.canHtml ? '' : 'readonly'}>${esc(n.html || '')}</textarea>`));
         if (['frame', 'text', 'image', 'button', 'icon'].includes(n.type) && !isRoot) {
@@ -146,6 +166,10 @@ export class Inspector {
             if (n.type === 'text' || n.type === 'button') html += this.ctl(n, { k: 'box', key: 'padding', label: 'Padding' }, ovr);
             parts.push(sec('Text', html));
         }
+        if (n.type === 'form') parts.push(sec('Form', this.ctl(n, { k: 'num', key: 'gap', label: 'Space between fields', min: 0, max: 400, unit: 'px' }, ovr)
+            + this.ctl(n, { k: 'box', key: 'padding', label: 'Padding' }, ovr)
+            + this.ctl(n, { k: 'color', key: 'color', label: 'Text colour' }, ovr)
+            + this.ctl(n, { k: 'color', key: 'accent', label: 'Button colour' }, ovr)));
         if (n.type === 'icon') parts.push(sec('Icon', this.ctl(n, { k: 'num', key: 'size', label: 'Size', min: 6, max: 240, unit: 'px' }, ovr) + this.ctl(n, { k: 'color', key: 'color', label: 'Colour' }, ovr)));
         if (n.type === 'image') parts.push(sec('Picture', this.ctl(n, { k: 'seg', key: 'fit', label: 'Fit', options: [['cover', 'Fill'], ['contain', 'Fit'], ['fill', 'Stretch']] }, ovr)));
 
@@ -298,6 +322,7 @@ export class Inspector {
 
     private onInput(e: Event, committed: boolean): void {
         const t = e.target as HTMLInputElement;
+        if (t.dataset.ff) { this.onField(t, committed); return; }
         if (t.classList.contains('dz-icon-filter')) {
             const q = t.value.trim().toLowerCase();
             this.el.querySelectorAll<HTMLElement>('[data-icon]').forEach((b) => { b.hidden = !!q && !(b.dataset.icon as string).includes(q); });
@@ -357,6 +382,55 @@ export class Inspector {
         }
     }
 
+    /** A form field's label, kind, required flag, hint or choices changed. */
+    private onField(t: HTMLInputElement, committed: boolean): void {
+        const n = this.node;
+        const i = Number(t.closest<HTMLElement>('[data-i]')?.dataset.i ?? -1);
+        if (!n || n.type !== 'form' || i < 0) return;
+        const key = t.dataset.ff as string;
+        const isText = key === 'label' || key === 'placeholder' || key === 'options';
+        if (isText ? committed : !committed) return; // text applies as you type, the rest on change
+        const id = n.id;
+        this.store.change((d) => {
+            const f = find(d.root, id)?.fields?.[i] as FormField | undefined;
+            if (!f) return;
+            if (key === 'label') f.label = t.value;
+            else if (key === 'placeholder') { if (t.value) f.placeholder = t.value; else delete f.placeholder; }
+            else if (key === 'options') f.options = t.value.split('\n').map((o) => o.trim()).filter(Boolean);
+            else if (key === 'required') { if (t.checked) f.required = true; else delete f.required; }
+            else if (key === 'kind') {
+                f.kind = t.value as FieldKind;
+                if (f.kind === 'select') f.options = f.options?.length ? f.options : ['First choice', 'Second choice'];
+                else delete f.options;
+                if (f.kind === 'checkbox' || f.kind === 'select') delete f.placeholder;
+            }
+        }, isText ? `ff:${id}:${i}:${key}` : '');
+        if (key === 'kind') this.render();
+    }
+
+    /** Add, move or remove a form field. */
+    private fieldAction(act: string, i: number): void {
+        const n = this.node;
+        if (!n || n.type !== 'form') return;
+        const id = n.id;
+        this.store.change((d) => {
+            const x = find(d.root, id);
+            if (!x) return;
+            const fields = x.fields = x.fields || [];
+            if (act === 'add') {
+                let fid = 'field';
+                for (let k = 2; fields.some((f) => f.id === fid); k++) fid = 'field' + k;
+                fields.push({ id: fid, kind: 'text', label: 'New field' });
+            } else if (act === 'remove' && i >= 0) fields.splice(i, 1);
+            else if ((act === 'up' || act === 'down') && i >= 0) {
+                const j = act === 'up' ? i - 1 : i + 1;
+                if (j >= 0 && j < fields.length) [fields[i], fields[j]] = [fields[j], fields[i]];
+            }
+        });
+        this.render();
+        if (act === 'add') this.el.querySelector<HTMLInputElement>('.dz-ff:last-child [data-ff="label"]')?.select();
+    }
+
     /** Current size of a layer on the canvas (for switching to a fixed size). */
     measure: (id: string) => { w: number; h: number } = () => ({ w: 0, h: 0 });
 
@@ -373,6 +447,8 @@ export class Inspector {
         const reset = t.closest<HTMLElement>('[data-reset]');
         if (reset) { e.preventDefault(); this.resetKeys([reset.dataset.reset as string]); return; }
         if (t.closest('[data-reset-all]')) { const n = this.node; if (n) this.resetKeys(overrides(n, this.store.bp)); return; }
+        const ffAct = t.closest<HTMLElement>('[data-ff-act]');
+        if (ffAct) { this.fieldAction(ffAct.dataset.ffAct as string, Number(ffAct.closest<HTMLElement>('[data-i]')?.dataset.i ?? -1)); return; }
         const ic = t.closest<HTMLElement>('[data-icon]');
         if (ic) {
             this.setProp('icon', ic.dataset.icon, false);

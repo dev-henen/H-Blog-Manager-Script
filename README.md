@@ -64,6 +64,8 @@ choose what the site is for, and the theme presents everything.
   marked and can be reset.
 - **Start fast:** built-in layouts (landing page, about, pricing, coming soon) and sections (heroes, features, numbers,
   testimonial, pricing, questions, gallery, call to action, contact, footer).
+- **Forms** for messages, sign-ups and requests, with required fields, spam protection, an email to the admins for
+  each entry, and an inbox of entries in the dashboard (with CSV download).
 - **Reuse your work:** save any part of a page as a section, or a whole page as a layout for new pages.
 - **Inside the theme or full canvas:** keep the theme's header and footer around the design, or design the whole page.
 - Undo and redo, copy and paste between pages, keyboard shortcuts, and a preview with the real theme.

@@ -8,7 +8,7 @@
  */
 import { DESIGN_ICONS } from './icon-set.js';
 
-export type NodeType = 'frame' | 'text' | 'image' | 'button' | 'video' | 'divider' | 'spacer' | 'html' | 'icon';
+export type NodeType = 'frame' | 'text' | 'image' | 'button' | 'video' | 'divider' | 'spacer' | 'html' | 'icon' | 'form';
 export type Size = 'fill' | 'hug' | number;
 export type Breakpoint = 'desktop' | 'tablet' | 'phone';
 
@@ -36,6 +36,8 @@ export interface Style {
     shadow?: 'none' | 'sm' | 'md' | 'lg';
     opacity?: number;
     color?: string;
+    /** Forms: the send button's colour. */
+    accent?: string;
     font?: 'inherit' | 'sans' | 'serif' | 'mono';
     size?: number;
     weight?: number;
@@ -51,6 +53,9 @@ export interface Style {
 
 export interface Mark { s: number; e: number; b?: boolean; i?: boolean; href?: string }
 
+export type FieldKind = 'text' | 'email' | 'tel' | 'textarea' | 'select' | 'checkbox';
+export interface FormField { id: string; kind: FieldKind; label: string; required?: boolean; placeholder?: string; options?: string[] }
+
 export interface DNode {
     id: string;
     type: NodeType;
@@ -63,6 +68,11 @@ export interface DNode {
     alt?: string;
     /** Icon layers: a name from the icon set (shared/contract/design-icons.json). */
     icon?: string;
+    /** Forms: fields, the send button's label, the message after sending, email the admins. */
+    fields?: FormField[];
+    submit?: string;
+    success?: string;
+    notify?: boolean;
     url?: string;
     href?: string;
     newTab?: boolean;
@@ -88,6 +98,19 @@ export const BASE_CSS = '.pd-root{position:relative}'
     + '.pd-root.pd-root .pd-a{color:inherit;text-decoration:none}'
     + '.pd-root.pd-root .pd-link{color:inherit}'
     + '.pd-root.pd-root .pd-i{display:block;width:1em;height:1em}'
+    + '.pd-root.pd-root .pd-form{position:relative}'
+    + '.pd-root.pd-root .pd-f{display:flex;flex-direction:column;gap:6px}'
+    + '.pd-root.pd-root .pd-f label{font-size:.9em;font-weight:600}'
+    + '.pd-root.pd-root .pd-f :is(input,textarea,select){font:inherit;width:100%;margin:0;padding:10px 12px;border:1px solid #c9c9c4;border-radius:8px;background:#ffffff;color:#111111}'
+    + '.pd-root.pd-root .pd-f textarea{min-height:120px;resize:vertical}'
+    + '.pd-root.pd-root .pd-check{flex-direction:row;align-items:center;gap:8px}'
+    + '.pd-root.pd-root .pd-check input{width:auto}'
+    + '.pd-root.pd-root .pd-check label{font-weight:400}'
+    + '.pd-root.pd-root .pd-submit{align-self:flex-start;padding:12px 22px;border:0;border-radius:8px;background:var(--pd-accent,#111111);color:#ffffff;font:inherit;font-weight:600;cursor:pointer}'
+    + '.pd-root.pd-root .pd-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}'
+    + '.pd-root.pd-root .pd-msg{display:none;margin:0}'
+    + '.pd-root.pd-root .pd-msg:target{display:block}'
+    + '.pd-root.pd-root .pd-form:has(.pd-ok:target)>:not(.pd-ok){display:none}'
     + 'body:has(.pd-bleed){overflow-x:clip}';
 
 export const DEFAULTS: Record<NodeType, Style> = {
@@ -100,6 +123,7 @@ export const DEFAULTS: Record<NodeType, Style> = {
     spacer: { w: 'fill', h: 40 },
     html: { w: 'fill', h: 'hug' },
     icon: { w: 'hug', h: 'hug', size: 32 },
+    form: { w: 'fill', h: 'hug', gap: 16 },
 };
 
 export const FONTS: Record<'sans' | 'serif' | 'mono', string> = {
@@ -339,7 +363,12 @@ class Renderer {
                 if ((s.gap ?? 0) > 0) d.gap = px(s.gap as number);
             }
         }
-        if ((type === 'frame' || type === 'text' || type === 'button') && s.padding && Math.max(...s.padding) > 0) {
+        if (type === 'form') {
+            d.display = 'flex';
+            d['flex-direction'] = 'column';
+            if ((s.gap ?? 0) > 0) d.gap = px(s.gap as number);
+        }
+        if ((type === 'frame' || type === 'text' || type === 'button' || type === 'form') && s.padding && Math.max(...s.padding) > 0) {
             d.padding = s.padding.map(px).join(' ');
         }
 
@@ -411,6 +440,10 @@ class Renderer {
             if (s.upper) d['text-transform'] = 'uppercase';
             if (s.underline) d['text-decoration'] = 'underline';
         }
+        if (type === 'form') {
+            if (s.color != null) d.color = s.color;
+            if (s.accent != null) d['--pd-accent'] = s.accent;
+        }
         if (type === 'icon') {
             if (s.color != null) d.color = s.color;
             d['font-size'] = px(s.size as number);
@@ -474,12 +507,39 @@ class Renderer {
                     + (DESIGN_ICONS[n.icon || ''] ?? '') + '</svg>';
                 return link ? '<a class="' + cls + ' pd-a"' + data + a + '>' + svg + '</a>' : '<span class="' + cls + '"' + data + '>' + svg + '</span>';
             }
+            case 'form': return formHtml(n, cls, data);
             case 'divider': return '<hr class="' + cls + '"' + data + '>';
             case 'spacer': return '<div class="' + cls + '"' + data + ' aria-hidden="true"></div>';
             case 'html': return '<div class="' + cls + '"' + data + '>' + (n.html || '') + '</div>';
         }
         return '';
     }
+}
+
+/** A form layer, as DesignRenderer::formHtml. */
+function formHtml(n: DNode, cls: string, data: string): string {
+    const id = n.id;
+    let html = '<form class="' + cls + ' pd-form"' + data + ' id="pdf-' + id + '" method="post" action="/forms/' + id + '">';
+    for (const f of n.fields || []) {
+        const fid = 'pdf-' + id + '-' + f.id;
+        const req = f.required ? ' required' : '';
+        const label = esc(f.label) + (f.required ? '<span class="pd-req" aria-hidden="true"> *</span>' : '');
+        const ph = f.placeholder != null ? ' placeholder="' + esc(f.placeholder) + '"' : '';
+        const name = ' id="' + fid + '" name="' + f.id + '"';
+        if (f.kind === 'checkbox') {
+            html += '<div class="pd-f pd-check"><input type="checkbox"' + name + ' value="yes"' + req + '><label for="' + fid + '">' + label + '</label></div>';
+            continue;
+        }
+        let control: string;
+        if (f.kind === 'textarea') control = '<textarea' + name + ' rows="5"' + ph + req + '></textarea>';
+        else if (f.kind === 'select') control = '<select' + name + req + '><option value="">Choose…</option>' + (f.options || []).map((o) => '<option>' + esc(o) + '</option>').join('') + '</select>';
+        else control = '<input type="' + f.kind + '"' + name + ph + req + '>';
+        html += '<div class="pd-f"><label for="' + fid + '">' + label + '</label>' + control + '</div>';
+    }
+    return html + '<div class="pd-hp" aria-hidden="true"><label>Leave this empty <input name="_hp" tabindex="-1" autocomplete="off"></label></div>'
+        + '<button type="submit" class="pd-submit">' + esc(n.submit ?? 'Send') + '</button>'
+        + '<p class="pd-msg pd-ok" id="pdf-' + id + '-ok" role="status">' + esc(n.success ?? '') + '</p>'
+        + '<p class="pd-msg pd-err" id="pdf-' + id + '-err" role="alert">The form could not be sent. Please check it and try again.</p></form>';
 }
 
 function declString(d: Decls): string {

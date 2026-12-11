@@ -305,6 +305,24 @@ a.stat:hover { background: var(--surface-2); }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; }
 .tabs a { padding: 7px 14px; color: var(--ink-2); text-decoration: none; border-radius: 999px; font-weight: 500; }
 .tabs a:hover { background: var(--surface-2); color: var(--ink); }
+.tabs .count { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 11.5px; font-weight: 700; line-height: 18px; text-align: center; }
+.tabs a.on .count { background: var(--accent-ink); color: var(--accent-text); }
+.fe-head { gap: 8px; }
+.fe-head select { width: auto; min-width: 200px; }
+.fe-list { display: grid; gap: 6px; }
+.fe { background: var(--surface); border-radius: 10px; }
+.fe summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: default; list-style: none; }
+.fe summary::-webkit-details-marker { display: none; }
+.fe summary:hover { background: var(--surface-2); border-radius: 10px; }
+.fe-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: transparent; }
+.fe.unread .fe-dot { background: var(--accent); }
+.fe:not(.unread) summary strong { font-weight: 500; }
+.fe-sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-data { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; padding: 4px 14px 8px 32px; }
+.fe-data dt { color: var(--ink-2); font-weight: 600; }
+.fe-data dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fe-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 14px 14px 32px; }
+@container (max-width: 560px) { .fe-data { grid-template-columns: 1fr; padding-left: 14px; } .fe-data dd { margin-bottom: 6px; } .fe-actions { padding-left: 14px; } .fe summary time { display: none; } }
 .tabs a.on { background: var(--accent); color: var(--accent-ink); }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; } .facts dt { color: var(--muted); } .facts dd { margin: 0; overflow-wrap: anywhere; }
 .callout { padding: 14px 16px; border-radius: 10px; background: var(--surface-2); margin: 0 0 16px; }
@@ -581,6 +599,13 @@ html.resizing .dz-frame, html.moving .dz-frame { pointer-events: none; }
 .dz-icons button svg { width: 20px; height: 20px; }
 .dz-icons button:hover { background: var(--surface-2); color: var(--ink); }
 .dz-icons button.on { background: var(--accent); color: var(--accent-ink); }
+.dz-ff-list { display: grid; gap: 8px; margin-bottom: 8px; }
+.dz-ff { display: grid; gap: 6px; padding: 8px; border-radius: 8px; background: var(--surface-2); }
+.dz-ff-top { display: flex; align-items: center; gap: 2px; }
+.dz-ff-top input { flex: 1; min-width: 0; }
+.dz-ff-row { display: flex; align-items: center; gap: 10px; }
+.dz-ff-row select { flex: 1; min-width: 0; }
+.dz-ff-row .check-row { margin: 0; white-space: nowrap; }
 .dz-more summary { margin: 6px 0; color: var(--ink-2); font-size: 12.5px; cursor: pointer; }
 .dz-row-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Design library */

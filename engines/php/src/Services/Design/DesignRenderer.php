@@ -30,6 +30,19 @@ final class DesignRenderer
         . '.pd-root.pd-root .pd-a{color:inherit;text-decoration:none}'
         . '.pd-root.pd-root .pd-link{color:inherit}'
         . '.pd-root.pd-root .pd-i{display:block;width:1em;height:1em}'
+        . '.pd-root.pd-root .pd-form{position:relative}'
+        . '.pd-root.pd-root .pd-f{display:flex;flex-direction:column;gap:6px}'
+        . '.pd-root.pd-root .pd-f label{font-size:.9em;font-weight:600}'
+        . '.pd-root.pd-root .pd-f :is(input,textarea,select){font:inherit;width:100%;margin:0;padding:10px 12px;border:1px solid #c9c9c4;border-radius:8px;background:#ffffff;color:#111111}'
+        . '.pd-root.pd-root .pd-f textarea{min-height:120px;resize:vertical}'
+        . '.pd-root.pd-root .pd-check{flex-direction:row;align-items:center;gap:8px}'
+        . '.pd-root.pd-root .pd-check input{width:auto}'
+        . '.pd-root.pd-root .pd-check label{font-weight:400}'
+        . '.pd-root.pd-root .pd-submit{align-self:flex-start;padding:12px 22px;border:0;border-radius:8px;background:var(--pd-accent,#111111);color:#ffffff;font:inherit;font-weight:600;cursor:pointer}'
+        . '.pd-root.pd-root .pd-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}'
+        . '.pd-root.pd-root .pd-msg{display:none;margin:0}'
+        . '.pd-root.pd-root .pd-msg:target{display:block}'
+        . '.pd-root.pd-root .pd-form:has(.pd-ok:target)>:not(.pd-ok){display:none}'
         . 'body:has(.pd-bleed){overflow-x:clip}';
 
     private const DEFAULTS = [
@@ -42,6 +55,7 @@ final class DesignRenderer
         'spacer' => ['w' => 'fill', 'h' => 40],
         'html' => ['w' => 'fill', 'h' => 'hug'],
         'icon' => ['w' => 'hug', 'h' => 'hug', 'size' => 32],
+        'form' => ['w' => 'fill', 'h' => 'hug', 'gap' => 16],
     ];
 
     private const FONTS = [
@@ -247,7 +261,14 @@ final class DesignRenderer
                 }
             }
         }
-        if (in_array($type, ['frame', 'text', 'button'], true) && isset($s['padding']) && max($s['padding']) > 0) {
+        if ($type === 'form') {
+            $d['display'] = 'flex';
+            $d['flex-direction'] = 'column';
+            if (($s['gap'] ?? 0) > 0) {
+                $d['gap'] = $this->px($s['gap']);
+            }
+        }
+        if (in_array($type, ['frame', 'text', 'button', 'form'], true) && isset($s['padding']) && max($s['padding']) > 0) {
             $d['padding'] = implode(' ', array_map(fn ($v) => $this->px($v), $s['padding']));
         }
 
@@ -378,6 +399,14 @@ final class DesignRenderer
             }
             if (!empty($s['underline'])) {
                 $d['text-decoration'] = 'underline';
+            }
+        }
+        if ($type === 'form') {
+            if (isset($s['color'])) {
+                $d['color'] = $s['color'];
+            }
+            if (isset($s['accent'])) {
+                $d['--pd-accent'] = $s['accent'];
             }
         }
         if ($type === 'icon') {
@@ -523,6 +552,8 @@ final class DesignRenderer
                     . (isset($n['alt']) ? ' role="img" aria-label="' . self::esc($n['alt']) . '"' : ' aria-hidden="true"') . '>'
                     . (self::icons()[$n['icon']] ?? '') . '</svg>';
                 return $link ? '<a class="' . $cls . ' pd-a"' . $a . '>' . $svg . '</a>' : '<span class="' . $cls . '">' . $svg . '</span>';
+            case 'form':
+                return $this->formHtml($n, $cls, '');
             case 'divider':
                 return '<hr class="' . $cls . '">';
             case 'spacer':
@@ -531,6 +562,45 @@ final class DesignRenderer
                 return '<div class="' . $cls . '">' . ($n['html'] ?? '') . '</div>';
         }
         return '';
+    }
+
+    /**
+     * A form layer: its fields, a hidden field bots fill in, the send button, and the messages shown (with
+     * :target) when the server sends the visitor back after sending.
+     *
+     * @param array<string, mixed> $n
+     */
+    private function formHtml(array $n, string $cls, string $data): string
+    {
+        $id = $n['id'];
+        $html = '<form class="' . $cls . ' pd-form"' . $data . ' id="pdf-' . $id . '" method="post" action="/forms/' . $id . '">';
+        foreach ($n['fields'] ?? [] as $f) {
+            $fid = 'pdf-' . $id . '-' . $f['id'];
+            $req = !empty($f['required']) ? ' required' : '';
+            $label = self::esc((string) $f['label']) . (!empty($f['required']) ? '<span class="pd-req" aria-hidden="true"> *</span>' : '');
+            $ph = isset($f['placeholder']) ? ' placeholder="' . self::esc($f['placeholder']) . '"' : '';
+            $name = ' id="' . $fid . '" name="' . $f['id'] . '"';
+            if ($f['kind'] === 'checkbox') {
+                $html .= '<div class="pd-f pd-check"><input type="checkbox"' . $name . ' value="yes"' . $req . '><label for="' . $fid . '">' . $label . '</label></div>';
+                continue;
+            }
+            if ($f['kind'] === 'textarea') {
+                $control = '<textarea' . $name . ' rows="5"' . $ph . $req . '></textarea>';
+            } elseif ($f['kind'] === 'select') {
+                $control = '<select' . $name . $req . '><option value="">Choose…</option>';
+                foreach ($f['options'] ?? [] as $o) {
+                    $control .= '<option>' . self::esc($o) . '</option>';
+                }
+                $control .= '</select>';
+            } else {
+                $control = '<input type="' . $f['kind'] . '"' . $name . $ph . $req . '>';
+            }
+            $html .= '<div class="pd-f"><label for="' . $fid . '">' . $label . '</label>' . $control . '</div>';
+        }
+        return $html . '<div class="pd-hp" aria-hidden="true"><label>Leave this empty <input name="_hp" tabindex="-1" autocomplete="off"></label></div>'
+            . '<button type="submit" class="pd-submit">' . self::esc((string) ($n['submit'] ?? 'Send')) . '</button>'
+            . '<p class="pd-msg pd-ok" id="pdf-' . $id . '-ok" role="status">' . self::esc((string) ($n['success'] ?? '')) . '</p>'
+            . '<p class="pd-msg pd-err" id="pdf-' . $id . '-err" role="alert">The form could not be sent. Please check it and try again.</p></form>';
     }
 
     /** @var array<string, string>|null */

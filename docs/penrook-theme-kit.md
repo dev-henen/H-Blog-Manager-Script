@@ -221,6 +221,8 @@ Link to `/reset-password`.
 (HTML: output with `{{ page.content|raw }}`), `design` (true when the page was made in the page designer), `layout`.
 In `page.twig`, when `page.design` is true print only `{{ page.content|raw }}`: no page title, no text-styling wrapper
 (such as `.prose`). The design brings its own styles and layout, and may stretch sections to the full window width.
+Designed pages may hold forms (`.pd-form`): they come with plain styles for their fields (`.pd-f`), button (`.pd-submit`) and
+messages (`.pd-msg`), which a theme may restyle to match, for example in dark mode.
 
 **Pagination** (`pagination`): `page`, `pages`, `total`, `previous` and `next` (URLs, or `null` at either end).
 Search pagination has only `page`, `previous` and `next`.

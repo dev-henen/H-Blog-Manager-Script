@@ -54,6 +54,20 @@ const samples: Record<string, unknown> = {
         ...Object.keys(iconSet).map((name, i) => ({ id: 'i' + i, type: 'icon', icon: name, style: {} })),
         { id: 'il', type: 'icon', icon: 'mail', alt: 'Email us', href: 'mailto:a@example.com', newTab: true, style: { size: 20, color: '#ff4545' }, phone: { size: 40 } },
     ] } },
+    'form': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
+        { id: 'fm', type: 'form', name: 'Contact', submit: 'Send <now>', success: 'Thanks & bye', notify: true,
+            style: { gap: 12, padding: [20, 20, 20, 20], bg: '#f4f4f2', color: '#222222', accent: '#ff4545' }, phone: { gap: 8 },
+            fields: [
+                { id: 'name', kind: 'text', label: 'Your name', required: true, placeholder: 'Ada "A" Lovelace' },
+                { id: 'mail', kind: 'email', label: 'Email', required: true },
+                { id: 'tel', kind: 'tel', label: 'Phone' },
+                { id: 'topic', kind: 'select', label: 'Topic', options: ['Sales', 'Support', 'Sales', '  ', 'Other & more'], placeholder: 'dropped' },
+                { id: 'msg', kind: 'textarea', label: 'Message', placeholder: 'Tell us more' },
+                { id: 'ok', kind: 'checkbox', label: 'I agree', required: true, placeholder: 'dropped' },
+                { id: 'odd', kind: 'password', label: 'Unknown kinds become text' },
+            ] },
+        { id: 'fe', type: 'form', style: {} },
+    ] } },
     'rich text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
         // Overlapping bold, italic and a link; a line break inside a mark; ranges past the end are clamped.
         { id: 't1', type: 'text', text: 'Bold, both, italic and a link.\nNext line & <more>', style: {}, marks: [
@@ -86,6 +100,7 @@ const refused: Record<string, unknown> = {
     'CSS injection in a color': { version: 1, root: { id: 'root', type: 'frame', style: { bg: 'red;}body{display:none' } } },
     'image address with quotes': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'image', src: '/a.png" onerror="x', style: {} }] } },
     'javascript: link in a text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'text', text: 'hi', marks: [{ s: 0, e: 2, href: 'javascript:alert(1)' }], style: {} }] } },
+    'repeated form field ids': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'form', fields: [{ id: 'a', kind: 'text', label: 'A' }, { id: 'a', kind: 'email', label: 'B' }], style: {} }] } },
     'unknown icon': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'icon', icon: 'nope', style: {} }] } },
     'duplicate ids': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'spacer', style: {} }, { id: 'x', type: 'spacer', style: {} }] } },
 };

@@ -16,13 +16,15 @@ menu entry and status). From *Pages*, **Design** opens a page in the designer.
   saved as your own.
 - **Layouts:** whole pages to start new pages from. Built-in: Blank, Landing page, About us, Pricing page, Coming soon.
 
+- **Form entries:** what visitors sent with the forms on your pages (see Forms below).
+
 Right-click any card for more actions, such as opening it in a window or deleting it.
 
 ## The designer
 
 | Area | What it holds |
 |---|---|
-| Toolbar | Insert buttons (frame, text, heading, image, button, icon, video, divider, spacer), undo and redo, screen size, zoom |
+| Toolbar | Insert buttons (frame, text, heading, image, button, icon, form, video, divider, spacer), undo and redo, screen size, zoom |
 | Left | **Layers**, the page as a tree, and **Insert**, elements and sections to click or drag onto the canvas |
 | Centre | The canvas: the page at the chosen screen width |
 | Right | Settings for the selected layer, or for the page when nothing is selected |
@@ -53,6 +55,13 @@ the content width, background and spacing of the whole page.
   words and use the bar above the text, or Ctrl+B, Ctrl+I and Ctrl+K, for bold, italic and links. Pasted text arrives
   without its formatting. Shift+Enter or Enter starts a new line.
 - **Pictures:** double-click an image to choose one from your media.
+- **Forms:** add a form to collect messages, sign-ups or requests. A new form asks for a name, email and message; in
+  its settings add, remove and reorder fields (short or long text, email, phone, a choice, a tick box), mark them
+  required, and set the button's label and the message people see after sending. Tick *Email the site's admins* to get
+  an email for each entry. Everything sent is listed under *Design, Form entries*, newest first: open an entry to read
+  it (it is then marked read), reply by email, delete it, or download all entries as a CSV file. Spam is kept out with a
+  hidden field and a limit of ten entries an hour from one address. The built-in *Contact form* section is a ready
+  start.
 - **Icons:** choose one of about 60 line icons (with a search) in the settings, with its size and colour. Give it a
   label for screen readers when it means something on its own, such as an icon that is a link.
 - **Zoom** with Ctrl and the mouse wheel or the zoom buttons; click the percentage to fit the page to the window. Drag

@@ -14,6 +14,7 @@ body{font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial
 .pd-empty{outline:1px dashed #b4b4b0;outline-offset:-1px;min-height:56px}
 .pd-ph{display:flex;align-items:center;justify-content:center;background:#e8e8e5;color:#6b6b67;font:13px ui-sans-serif,system-ui,sans-serif;min-height:120px}
 .pd-dragging{opacity:.35;pointer-events:none}
+.pd-form :is(input,textarea,select,button,label){pointer-events:none}
 [contenteditable]{outline:none;cursor:text;caret-color:currentColor}
 a{cursor:default}
 a,img{-webkit-user-drag:none;user-drag:none}

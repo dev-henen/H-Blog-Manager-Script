@@ -82,10 +82,10 @@ export function label(n) {
     }
 }
 export const TYPE_LABELS = {
-    frame: 'Frame', text: 'Text', image: 'Image', button: 'Button', video: 'Video', divider: 'Divider', spacer: 'Spacer', html: 'HTML code', icon: 'Icon',
+    frame: 'Frame', text: 'Text', image: 'Image', button: 'Button', video: 'Video', divider: 'Divider', spacer: 'Spacer', html: 'HTML code', icon: 'Icon', form: 'Form',
 };
 export const TYPE_ICONS = {
-    frame: 'frame', text: 'type', image: 'image', button: 'button', video: 'video', divider: 'divider', spacer: 'spacer', html: 'code', icon: 'star',
+    frame: 'frame', text: 'type', image: 'image', button: 'button', video: 'video', divider: 'divider', spacer: 'spacer', html: 'code', icon: 'star', form: 'mail',
 };
 export function makeNode(kind) {
     const id = newId();
@@ -100,6 +100,14 @@ export function makeNode(kind) {
         case 'spacer': return { id, type: 'spacer', style: {} };
         case 'html': return { id, type: 'html', html: '<p>HTML</p>', style: {} };
         case 'icon': return { id, type: 'icon', icon: 'star', style: {} };
+        case 'form': return {
+            id, type: 'form', style: { gap: 16 }, submit: 'Send message', success: 'Thank you. Your message has been sent.', notify: true,
+            fields: [
+                { id: 'name', kind: 'text', label: 'Name', required: true },
+                { id: 'email', kind: 'email', label: 'Email', required: true },
+                { id: 'message', kind: 'textarea', label: 'Message', required: true },
+            ],
+        };
     }
 }
 /* ---- editing styles at the current screen size ----------------------------- */

@@ -1,13 +1,13 @@
 /*
  * Design: where pages, reusable sections and page layouts are designed.
  *
- *   /dashboard/design                      library (tabs: Pages, Sections, Layouts)
+ *   /dashboard/design                      library (tabs: Pages, Sections, Layouts, Form entries)
  *   /dashboard/design/page/new?from=…      new page (from a layout: preset:<id> or a saved layout's id)
  *   /dashboard/design/page/<id>            design a page
  *   /dashboard/design/section/new|<id>     a reusable section
  *   /dashboard/design/layout/new|<id>      a page layout
  */
-import { api, esc, toast, showError, timeAgo, statusBadge, skeleton, target, on, modal, copyText } from '../ui.js';
+import { api, esc, toast, showError, timeAgo, statusBadge, skeleton, target, on, modal, copyText, confirmDialog } from '../ui.js';
 import type { ViewContext, Cleanup, ViewHost } from '../ui.js';
 import { icon } from '../icons.js';
 import { contextMenu, showMenu } from '../contextmenu.js';
@@ -20,6 +20,9 @@ import { openDesigner, confirmDelete } from '../design/designer.js';
 import type { DocKind } from '../design/designer.js';
 
 interface LibItem { id: number; kind: 'section' | 'layout'; name: string; description: string; design: Design; updated_at: string }
+interface Entry { id: number; form_id: string; form_name: string; page: { id: number; title: string; url: string } | null; data: { label: string; value: string }[]; read: boolean; created_at: string }
+interface EntriesResponse { entries: Entry[]; forms: { id: string; name: string; entries: number }[]; unread: number }
+
 interface PageRow { id: number; title: string; slug: string; status: string; designed: number | boolean; layout: string; updated_at: string }
 
 export async function render(root: HTMLElement, { params, query, host }: ViewContext): Promise<Cleanup | void> {
@@ -42,6 +45,7 @@ async function library(root: HTMLElement, host: ViewHost, tab: string): Promise<
             <a href="/dashboard/design?tab=pages" class="${tab === 'pages' ? 'on' : ''}" data-tab="pages">Pages</a>
             <a href="/dashboard/design?tab=sections" class="${tab === 'sections' ? 'on' : ''}" data-tab="sections">Sections</a>
             <a href="/dashboard/design?tab=layouts" class="${tab === 'layouts' ? 'on' : ''}" data-tab="layouts">Layouts</a>
+            <a href="/dashboard/design?tab=entries" class="${tab === 'entries' ? 'on' : ''}" data-tab="entries">Form entries <span class="count" data-unread hidden></span></a>
         </nav>
         <p class="muted lead" data-intro></p>
         <div data-body>${skeleton('cards', 6)}</div>`;
@@ -49,9 +53,38 @@ async function library(root: HTMLElement, host: ViewHost, tab: string): Promise<
     const intro = root.querySelector('[data-intro]') as HTMLElement;
     let pages: PageRow[] = [];
     let items: LibItem[] = [];
+    let entries: Entry[] = [];
+    let formFilter = '';
+    const unreadEl = root.querySelector('[data-unread]') as HTMLElement;
+    const showUnread = (n: number): void => { unreadEl.textContent = String(n); unreadEl.hidden = n === 0; };
 
     async function load(): Promise<void> {
         try {
+            if (tab === 'entries') {
+                intro.textContent = 'What visitors sent with the forms on your designed pages. Add a form to a page in the designer.';
+                const r = await api<EntriesResponse>('/forms/entries', { query: { form: formFilter } });
+                entries = r.entries;
+                showUnread(r.unread);
+                const email = (e: Entry): string => e.data.find((d) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.value))?.value || '';
+                body.innerHTML = `
+                    <div class="panel-head fe-head">
+                        <select data-form-filter aria-label="Form"><option value="">All forms</option>${r.forms.map((fm) => `<option value="${esc(fm.id)}" ${fm.id === formFilter ? 'selected' : ''}>${esc(fm.name)} (${fm.entries})</option>`).join('')}</select>
+                        ${entries.length ? `<button type="button" class="btn ghost small" data-export>${icon('download', 15)} Download CSV</button>` : ''}
+                    </div>
+                    <div class="fe-list">${entries.map((e) => `
+                        <details class="fe${e.read ? '' : ' unread'}" data-entry="${e.id}">
+                            <summary><span class="fe-dot" aria-hidden="true"></span><strong>${esc(e.form_name)}</strong>
+                                <span class="fe-sum muted">${esc(e.data.map((d) => d.value).filter(Boolean).join(' · ').slice(0, 140))}</span>
+                                <time class="muted small" datetime="${esc(e.created_at)}">${esc(timeAgo(e.created_at))}</time></summary>
+                            <dl class="fe-data">${e.data.map((d) => `<dt>${esc(d.label)}</dt><dd>${esc(d.value) || '<span class="muted">(empty)</span>'}</dd>`).join('')}</dl>
+                            <div class="fe-actions">
+                                ${email(e) ? `<a class="btn small" href="mailto:${esc(email(e))}">${icon('mail', 15)} Reply</a>` : ''}
+                                ${e.page ? `<a class="btn ghost small" href="${esc(e.page.url)}" target="_blank" rel="noopener">${icon('external', 15)} ${esc(e.page.title)}</a>` : ''}
+                                <button type="button" class="btn ghost small danger" data-delete>${icon('trash', 15)} Delete</button>
+                            </div>
+                        </details>`).join('') || '<div class="empty">No entries yet.</div>'}</div>`;
+                return;
+            }
             if (tab === 'pages') {
                 intro.textContent = 'Design what every page looks like. Pages made here can sit inside your theme or fill the whole window. Right-click a card for more.';
                 pages = (await api<{ items: PageRow[] }>('/pages')).items;
@@ -131,6 +164,29 @@ async function library(root: HTMLElement, host: ViewHost, tab: string): Promise<
         ];
     }
 
+    // Form entries: opening one marks it read; delete; filter by form; CSV download.
+    body.addEventListener('toggle', (e) => {
+        const d = e.target as HTMLDetailsElement;
+        if (!d.matches?.('details.fe.unread') || !d.open) return;
+        d.classList.remove('unread');
+        const it = entries.find((x) => String(x.id) === d.dataset.entry);
+        if (it) it.read = true;
+        showUnread(Math.max(0, Number(unreadEl.textContent || 0) - 1));
+        void api('/forms/entries/read', { method: 'POST', body: { ids: [Number(d.dataset.entry)] } }).catch(showError);
+    }, true);
+    body.addEventListener('change', (e) => {
+        const sel = (e.target as Element).closest<HTMLSelectElement>('[data-form-filter]');
+        if (sel) { formFilter = sel.value; void load(); }
+    });
+    body.addEventListener('click', async (e) => {
+        if (target(e).closest('[data-export]')) { downloadCsv(entries); return; }
+        const del = target(e).closest('[data-delete]');
+        const d = del?.closest<HTMLElement>('[data-entry]');
+        if (!del || !d) return;
+        if (!(await confirmDialog('Delete this entry? This cannot be undone.', { confirm: 'Delete', danger: true }))) return;
+        try { await api(`/forms/entries/${d.dataset.entry}`, { method: 'DELETE' }); toast('Entry deleted'); void load(); } catch (err) { showError(err); }
+    });
+
     const offMenu = contextMenu(body, '.dz-card', (card) => menuFor(card));
     body.addEventListener('click', (e) => {
         const b = target(e).closest<HTMLElement>('[data-more]');
@@ -175,6 +231,20 @@ export async function newPage(): Promise<void> {
         }); },
     });
     if (v === 'pick' && chosen) openUrl(`/dashboard/design/page/new?from=${encodeURIComponent(chosen)}`, 'tab');
+}
+
+/** Form entries as a CSV file: one column per field label, in the order they first appear. */
+function downloadCsv(entries: Entry[]): void {
+    const labels: string[] = [];
+    entries.forEach((e) => e.data.forEach((d) => { if (!labels.includes(d.label)) labels.push(d.label); }));
+    const cell = (v: string): string => /[",\n\r]/.test(v) || /^[=+\-@]/.test(v) ? '"' + (/^[=+\-@]/.test(v) ? "'" : '') + v.replace(/"/g, '""') + '"' : v;
+    const rows = [['Sent', 'Form', 'Page', ...labels], ...entries.map((e) => [e.created_at, e.form_name, e.page?.title || '', ...labels.map((l) => e.data.find((d) => d.label === l)?.value || '')])];
+    const blob = new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'form-entries.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
 /** Thumbnails show a 1280px-wide page scaled to the card. */
