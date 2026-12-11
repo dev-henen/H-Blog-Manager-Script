@@ -9,8 +9,11 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 0. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
    their APIs) but were never tried against live accounts.
-1. **Later, after everything else:** one-click server installer for Windows, macOS, Linux (plan and open questions in
-   `docs/future/one-click-server-installer.md`).
+1. **One-click server installer ("Penrook Server")**, started 2026-12-11: plan and decisions in
+   `docs/future/one-click-server-installer.md`. Next: the .NET core service (`desktop/src`: component catalogue, process
+   supervisor, projects, local API), then the Avalonia app, start-up service, tunnels, packaging, CI builds. Needs the
+   user's permission to download and run PHP, Caddy, PostgreSQL and cloudflared on this machine for end-to-end tests.
+   Build the helper with `cargo build --release --target x86_64-pc-windows-msvc` (the default Rust host here is GNU).
 
 ## Standing rules from the user
 

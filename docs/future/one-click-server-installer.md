@@ -1,7 +1,7 @@
 # One-click server installer (future feature)
 
-**Status:** planned, not started. To be built **after everything else in the backlog** (see `docs/CONTINUITY.md`).
-This document records the idea and the decisions to make. Nothing here is implemented yet.
+**Status:** started 2026-12-11 (code in `desktop/`). Done so far: `penrook install` (non-interactive install) and the Rust
+helper (`desktop/helper`). This document records the idea and the decisions.
 
 ## Goal
 
@@ -151,6 +151,21 @@ Penrook's design rules: plain monochrome, light and dark mode, SVG icons, skelet
 - Node.js engine (TypeScript) for the Node option.
 - MongoDB support (repository bindings and a Mongo implementation) for the MongoDB option.
 - Penrook's web installer accepting answers non-interactively, so the desktop installer can complete setup.
+
+## Decisions (2026-12-11, proposed; change if needed)
+
+- **Default database: PostgreSQL**, from the portable builds at github.com/theseus-rs/postgresql-binaries (Windows, macOS
+  and Linux, x64 and ARM64, each with a SHA-256 file). "Use an existing database server" covers MySQL and MariaDB.
+- **Engine: PHP** for now. PHP builds: windows.php.net (official, includes `php-cgi.exe`, SHA-256 listed) on Windows;
+  static-php-cli builds (dl.static-php.dev, `common` set: has pdo_pgsql, pdo_mysql, gd, zip, mbstring, curl, redis) with
+  PHP-FPM on macOS and Linux. The Node and MongoDB choices stay hidden until those exist.
+- **Web server: Caddy** in front of one shared PHP pool (PHP-FPM, or a set of `php-cgi` processes on Windows); one shared
+  PostgreSQL server; each project has its own folder, database, user and local port.
+- **Going online: cloudflared** quick tunnels (no account) to start, named tunnels for a custom domain.
+- **App and core service talk over a local HTTP API** on 127.0.0.1 with a token in the data folder.
+- **Rust** does downloads (resume, SHA-256/512), unpacking, backups and folder sizes, as a helper program reporting JSON lines.
+- Warn when the disk has less than 2 GB free or the machine less than 1 GB of free memory; no fixed project limit.
+- Runtimes and databases are updated side by side (the previous version is kept for rollback); a backup is taken first.
 
 ## Open questions
 
