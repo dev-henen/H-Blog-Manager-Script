@@ -6,7 +6,7 @@
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import type { DNode, Style, FormField, FieldKind } from './render.js';
-import { Store, find, mergedStyle, setStyle, overrides, parentLayout, label, remapMarks, TYPE_LABELS } from './model.js';
+import { Store, find, parentOf, mergedStyle, setStyle, overrides, parentLayout, label, remapMarks, TYPE_LABELS } from './model.js';
 import type { Mark } from './model.js';
 import { DESIGN_ICONS } from './icon-set.js';
 import { DESIGN_FONTS } from './font-set.js';
@@ -31,6 +31,15 @@ type Ctl =
     | { k: 'align' }
     | { k: 'image'; key: 'bgImage'; label: string };
 
+/** Align (and, for three or more layers, distribute) buttons for layers in a free frame. */
+function alignBar(distribute: boolean, label = 'Align'): string {
+    const b = (cmd: string, ic: string, title: string): string => `<button type="button" data-act="${cmd}" title="${title}" aria-label="${title}">${icon(ic, 16)}</button>`;
+    return `<div class="dz-field"><label>${label}</label><div class="dz-align-bar" role="group" aria-label="Align">
+        ${b('align-left', 'align-left', 'Align left (Alt+A)')}${b('align-hcenter', 'align-hcenter', 'Centre horizontally (Alt+H)')}${b('align-right', 'align-right', 'Align right (Alt+D)')}
+        <span class="dz-sep"></span>${b('align-top', 'align-top', 'Align top (Alt+W)')}${b('align-vcenter', 'align-vcenter', 'Centre vertically (Alt+V)')}${b('align-bottom', 'align-bottom', 'Align bottom (Alt+S)')}
+        ${distribute ? `<span class="dz-sep"></span>${b('dist-h', 'dist-h', 'Space evenly across')}${b('dist-v', 'dist-v', 'Space evenly down')}` : ''}</div></div>`;
+}
+
 const resetBtn = (key: string): string => `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>`;
 const resetAll = (count: number): string => `<button type="button" class="link" data-reset-all>Reset ${count} change${count > 1 ? 's' : ''}</button>`;
 
@@ -54,7 +63,10 @@ export class Inspector {
         const sel = this.store.selected;
         if (!sel.length) { this.el.innerHTML = ''; this.hooks.docPanel(this.el); return; }
         if (sel.length > 1) {
+            const p0 = parentLayout(this.store.root, sel[0].id, this.store.bp);
+            const sameFree = p0 === 'free' && sel.every((x) => parentOf(this.store.root, x.id)?.id === parentOf(this.store.root, sel[0].id)?.id);
             this.el.innerHTML = `<div class="dz-sec"><h4>${sel.length} layers selected</h4>
+                ${sameFree ? alignBar(sel.length >= 3) : ''}
                 <div class="dz-row-btns">
                     <button type="button" class="btn ghost small" data-act="wrap">${icon('frame', 15)} Wrap in frame</button>
                     <button type="button" class="btn ghost small" data-act="duplicate">${icon('copy', 15)} Duplicate</button>
@@ -151,6 +163,7 @@ export class Inspector {
         if (!isRoot) size.push({ k: 'size', key: 'w', label: 'Width' }, { k: 'size', key: 'h', label: 'Height' });
         else size.push({ k: 'num', key: 'maxW', label: 'Content width', min: 0, max: 10000, unit: 'px' }, { k: 'size', key: 'h', label: 'Height' });
         let sizeHtml = size.map((c) => this.ctl(n, c, ovr)).join('');
+        if (pl === 'free') sizeHtml += alignBar(false, 'In its frame');
         if (pl === 'free') sizeHtml += `<div class="dz-pair">${this.ctl(n, { k: 'num', key: 'x', label: 'X', unit: 'px' }, ovr)}${this.ctl(n, { k: 'num', key: 'y', label: 'Y', unit: 'px' }, ovr)}</div>`;
         sizeHtml += `<details class="dz-more"><summary>Minimum and maximum</summary><div class="dz-pair">${this.ctl(n, { k: 'num', key: 'minW', label: 'Min W', unit: 'px' }, ovr)}${isRoot ? '' : this.ctl(n, { k: 'num', key: 'maxW', label: 'Max W', unit: 'px' }, ovr)}</div>
             <div class="dz-pair">${this.ctl(n, { k: 'num', key: 'minH', label: 'Min H', unit: 'px' }, ovr)}${this.ctl(n, { k: 'num', key: 'maxH', label: 'Max H', unit: 'px' }, ovr)}</div></details>`;

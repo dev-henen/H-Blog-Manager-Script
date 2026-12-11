@@ -46,9 +46,16 @@ the content width, background and spacing of the whole page.
 
 ### Working on the canvas
 
-- **Select** a layer by clicking it; Shift+click adds to the selection. Esc selects the frame around it.
+- **Select** a layer by clicking it; Shift+click adds to the selection. Esc selects the frame around it. Drag from an
+  empty part of the page to draw a selection box: everything fully inside it is selected (a frame that fits whole is
+  selected rather than its contents); hold Shift to add to the selection.
 - **Move** a layer by dragging it: in a column, row or grid a line shows where it will land; drop it on another frame to
-  move it inside. In a free frame it moves to where you drop it.
+  move it inside. In a free frame it moves to where you drop it. When several layers of the same frame are selected,
+  dragging one moves them all.
+- **Draw a frame** with the draw tool (R): drag out a rectangle where the frame should go. In a free frame it gets that
+  position and size; in a column or row it is placed where you drew it, at that size (or full width when drawn across).
+- **Align** layers placed freely: the buttons in the settings line one layer up with its frame, or several with each
+  other (left, centre, right, top, middle, bottom), and space three or more evenly across or down.
 - **Resize** with the handles around the selection. Shift keeps the proportions. The size settings then show the new
   width or height; *Fill* and *Fit content* bring back automatic sizes.
 - **Edit text** by double-clicking it (or pressing Enter). Esc or a click elsewhere finishes. While editing, select
@@ -118,6 +125,9 @@ save.
 | Keys | Action |
 |---|---|
 | F, T, H, I, B | Insert a frame, text, heading, image or button |
+| R | Draw a frame (Esc cancels) |
+| Alt+A, Alt+H, Alt+D | Align left, centre, right (free frames) |
+| Alt+W, Alt+V, Alt+S | Align top, middle, bottom (free frames) |
 | Enter | Edit text, or select the first layer inside a frame |
 | Esc | Select the frame around the selection |
 | Delete | Delete the selection |

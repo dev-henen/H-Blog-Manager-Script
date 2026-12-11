@@ -498,6 +498,7 @@ form.panel .seg { margin-bottom: 14px; }
 .dz-tool { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
 .dz-tool:hover { background: var(--surface-2); color: var(--ink); }
 .dz-tool:disabled { opacity: .35; cursor: default; background: none; }
+.dz-tool.on { background: var(--accent); color: var(--accent-ink); }
 .dz-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
 .dz-bps { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--surface-2); }
 .dz-bps button { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; border-radius: 7px; background: none; color: var(--ink-2); font: 500 12.5px var(--sans); cursor: pointer; }
@@ -602,6 +603,10 @@ html.resizing .dz-frame, html.moving .dz-frame { pointer-events: none; }
 .dz-swatches { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .dz-swatches button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); cursor: default; }
 .dz-swatches button.on, .dz-swatches button:hover { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.dz-align-bar { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.dz-align-bar button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); cursor: default; }
+.dz-align-bar button:hover { background: var(--surface-2); color: var(--ink); }
+.dz-align-bar .dz-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
 .dz-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .dz-help { margin: -4px 0 8px; }
 .dz-ff-list { display: grid; gap: 8px; margin-bottom: 8px; }

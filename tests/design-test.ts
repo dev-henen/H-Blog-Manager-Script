@@ -286,6 +286,61 @@ try {
     check('Ctrl+Shift+Z redoes it', Number(await page.$eval(`${H} .dz-right [data-key="x"]`, (el: HTMLInputElement) => el.value)) === x1);
     await page.screenshot({ path: join(OUT, 'design-free.png') });
 
+    // ---- Several layers: align, drag together, marquee, draw a frame ----------------------------------
+    await selectLayer(free);
+    await page.click(`${H} .dz-toolbar [data-insert="button"]`);
+    await sleep(150);
+    const fbtn2 = (await childrenOf(free)).at(-1)?.id as string;
+    const xOf = async (id: string): Promise<number> => { await selectLayer(id); return Number(await page.$eval(`${H} .dz-right [data-key="x"]`, (el: HTMLInputElement) => el.value)); };
+    await selectLayer(fbtn);
+    await page.keyboard.down('Shift');
+    await page.click(`${H} .dz-layer[data-id="${fbtn2}"] .dz-lname`);
+    await page.keyboard.up('Shift');
+    await sleep(150);
+    check('two layers in a free frame offer align', !!(await page.$(`${H} .dz-right [data-act="align-left"]`)));
+    await page.click(`${H} .dz-right [data-act="align-left"]`);
+    await sleep(200);
+    const ax1 = await xOf(fbtn), ax2 = await xOf(fbtn2);
+    check('align left lines them up', ax1 === ax2 && ax1 === Math.min(x1, 24), `${ax1} ${ax2}`);
+    // Drag one of the two selected: both move.
+    await selectLayer(fbtn);
+    await page.keyboard.down('Shift');
+    await page.click(`${H} .dz-layer[data-id="${fbtn2}"] .dz-lname`);
+    await page.keyboard.up('Shift');
+    await sleep(150);
+    const gz = await zoom();
+    const g1 = (await screenBox(fbtn2)) as Box;
+    await page.keyboard.down('Alt'); // no snapping
+    await drag(center(g1), { x: center(g1).x + 120 * gz, y: center(g1).y + 10 * gz });
+    await page.keyboard.up('Alt');
+    const mx1 = await xOf(fbtn), mx2 = await xOf(fbtn2);
+    check('dragging one of several selected moves them all', mx1 === mx2 && Math.abs(mx1 - ax1 - 120) <= 3, `${ax1} -> ${mx1}, ${mx2}`);
+    // Draw a frame in the free frame.
+    const frb = (await screenBox(free)) as Box;
+    await page.keyboard.press('Escape');
+    await page.click(`${H} .dz-toolbar [data-cmd="draw"]`);
+    check('the draw tool shows it is on', await page.$eval(`${H} [data-cmd="draw"]`, (b: Element) => b.classList.contains('on')));
+    const dStart = { x: frb.x + 700 * gz, y: frb.y + 120 * gz };
+    await page.mouse.move(dStart.x, dStart.y);
+    await page.mouse.down();
+    await page.mouse.move(dStart.x + 150 * gz, dStart.y + 80 * gz, { steps: 8 });
+    await page.mouse.up();
+    await sleep(250);
+    const drawnId = (await childrenOf(free)).at(-1)?.id as string;
+    const db = (await designBox(drawnId)) as Box;
+    check('drawing makes a frame of that size', drawnId !== fbtn2 && Math.abs(db.w - 150) <= 3 && Math.abs(db.h - 80) <= 3, JSON.stringify(db));
+    check('and the tool turns off', !(await page.$eval(`${H} [data-cmd="draw"]`, (b: Element) => b.classList.contains('on'))));
+    // A selection box around the free frame selects the frame (not what is inside it).
+    const rb = (await screenBox('root')) as Box;
+    const fb3 = (await screenBox(free)) as Box;
+    await page.mouse.move(rb.x + 4, fb3.y - 10);
+    await page.mouse.down();
+    await page.mouse.move(fb3.x + fb3.w + 8, fb3.y + fb3.h + 10, { steps: 10 });
+    await page.mouse.up();
+    await sleep(200);
+    const picked = await page.$$eval(`${H} .dz-layer.on`, (els: HTMLElement[]) => els.map((e) => e.dataset.id));
+    check('a selection box selects the frame inside it', picked.length === 1 && picked[0] === free, picked.join(','));
+
     // ---- Drop a built-in section from the Insert panel ---------------------------------
     await page.click(`${H} .dz-tabs [data-tab="insert"]`);
     await page.waitForSelector(`${H} [data-drag="preset:cta"]`);
@@ -407,7 +462,7 @@ try {
         check('saved: tablet reset, phone kept', !h.tablet?.size && h.phone?.size === 26, JSON.stringify({ tablet: h.tablet, phone: h.phone }));
         check('saved: icon', findNode(d.root, iconId)?.icon === 'heart' && findNode(d.root, iconId)?.style.color === '#ff4545', JSON.stringify(findNode(d.root, iconId)));
         check('saved: form fields', JSON.stringify(findNode(d.root, formId)?.fields.map((x: Any) => [x.id, x.kind, x.label])) === JSON.stringify([['name', 'text', 'Your name'], ['email', 'email', 'Email'], ['message', 'textarea', 'Message'], ['field', 'select', 'Topic']]), JSON.stringify(findNode(d.root, formId)?.fields));
-        check('saved: free position', findNode(d.root, fbtn).style.x === x1, JSON.stringify(findNode(d.root, fbtn).style));
+        check('saved: free position', findNode(d.root, fbtn).style.x === mx1, JSON.stringify(findNode(d.root, fbtn).style));
         const html = await page.evaluate(async (id: number) => (await fetch(`/preview/page/${id}`)).text(), pageId);
         check('preview renders the design', html.includes('<strong>Designed</strong> by a <a class="pd-link" href="/p/about">test</a>'), html.slice(html.indexOf('pd-root'), html.indexOf('pd-root') + 300));
     }

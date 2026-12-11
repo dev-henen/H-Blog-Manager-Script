@@ -23,6 +23,8 @@ a{cursor:default}
 a,img{-webkit-user-drag:none;user-drag:none}
 #ov{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483000;--inv:1}
 .ov-box{position:absolute;pointer-events:none;border:calc(1.5px*var(--inv)) solid #ff4545;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35)}
+.ov-draw{position:absolute;pointer-events:none;border:calc(1.5px*var(--inv)) solid #ff4545;background:rgb(255 69 69 / .05)}
+.ov-marquee{position:absolute;pointer-events:none;border:calc(1px*var(--inv)) solid #ff4545;background:rgb(255 69 69 / .08)}
 .ov-hover{border-style:dashed;border-width:calc(1px*var(--inv))}
 .ov-target{border-style:dashed;background:rgb(255 69 69 / .07)}
 .ov-h{position:absolute;width:calc(10px*var(--inv));height:calc(10px*var(--inv));margin:calc(-5px*var(--inv)) 0 0 calc(-5px*var(--inv));background:#fff;border:calc(1.5px*var(--inv)) solid #ff4545;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35);border-radius:calc(2px*var(--inv));pointer-events:auto}
@@ -322,6 +324,11 @@ export class Canvas {
         doc.addEventListener('keydown', (e) => {
             if (this.editing)
                 return;
+            if (this.drawing && e.key === 'Escape') {
+                e.preventDefault();
+                this.cancelDraw();
+                return;
+            }
             if (e.key === ' ') {
                 this.spaceDown = true;
                 e.preventDefault();
@@ -397,6 +404,11 @@ export class Canvas {
                 return;
             this.endEdit(true);
         }
+        if (this.drawing) {
+            e.preventDefault();
+            this.drawFrame(e);
+            return;
+        }
         const handle = t.closest('.ov-h');
         if (handle) {
             e.preventDefault();
@@ -405,8 +417,9 @@ export class Canvas {
             return;
         }
         const id = this.hit(t);
-        if (!id) {
-            this.store.select([]);
+        // Pressing on the page's empty area (or outside it) and dragging draws a selection box.
+        if (!id || id === 'root') {
+            this.marquee(e, id);
             return;
         }
         if (e.shiftKey) {
@@ -441,6 +454,107 @@ export class Canvas {
             this.doc?.documentElement.setPointerCapture(e.pointerId);
         }
         catch { /* pointer already gone */ }
+    }
+    /**
+     * A selection box from where the pointer went down: on release, the layers fully inside it are selected (a frame
+     * that fits whole is selected rather than its contents); Shift adds them to the selection. Without moving, it is a
+     * click: the page (or nothing) is selected.
+     */
+    marquee(e, hitId) {
+        const doc = this.doc;
+        const sx = e.clientX, sy = e.clientY;
+        const before = e.shiftKey ? this.store.selection.filter((x) => x !== 'root') : [];
+        let moved = false;
+        const box = (ev) => ({ x: Math.min(sx, ev.clientX), y: Math.min(sy, ev.clientY), w: Math.abs(ev.clientX - sx), h: Math.abs(ev.clientY - sy) });
+        const move = (ev) => {
+            if (!moved && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 4)
+                return;
+            moved = true;
+            const r = box(ev);
+            this.overlayExtras = `<div class="ov-marquee" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"></div>`;
+            this.drawOverlay();
+        };
+        const up = (ev) => {
+            doc.removeEventListener('pointermove', move);
+            doc.removeEventListener('pointerup', up);
+            doc.removeEventListener('pointercancel', up);
+            this.overlayExtras = '';
+            if (!moved) {
+                if (!e.shiftKey)
+                    this.store.select(hitId ? [hitId] : []);
+                else
+                    this.drawOverlay();
+                return;
+            }
+            const m = box(ev);
+            const inside = (r) => r.x >= m.x && r.y >= m.y && r.x + r.w <= m.x + m.w && r.y + r.h <= m.y + m.h;
+            const found = [];
+            const visit = (n) => {
+                for (const c of n.children || []) {
+                    if (c.locked)
+                        continue;
+                    const r = this.rect(c.id);
+                    if (r && inside(r))
+                        found.push(c.id);
+                    else if (c.type === 'frame')
+                        visit(c);
+                }
+            };
+            visit(this.store.root);
+            this.store.select([...before, ...found.filter((x) => !before.includes(x))]);
+        };
+        if (e.pointerType !== 'touch')
+            this.capture(e);
+        doc.addEventListener('pointermove', move);
+        doc.addEventListener('pointerup', up);
+        doc.addEventListener('pointercancel', up);
+    }
+    drawing = false;
+    /** The next drag on the canvas draws a frame (Esc cancels). */
+    startDraw() {
+        this.drawing = true;
+        if (this.doc)
+            this.doc.documentElement.style.cursor = 'crosshair';
+        this.hooks.drawMode(true);
+        this.focus();
+    }
+    cancelDraw() {
+        if (!this.drawing)
+            return;
+        this.drawing = false;
+        if (this.doc)
+            this.doc.documentElement.style.cursor = '';
+        this.overlayExtras = '';
+        this.drawOverlay();
+        this.hooks.drawMode(false);
+    }
+    get isDrawing() { return this.drawing; }
+    drawFrame(e) {
+        const doc = this.doc;
+        const sx = e.clientX, sy = e.clientY;
+        const box = (ev) => ({ x: Math.min(sx, ev.clientX), y: Math.min(sy, ev.clientY), w: Math.abs(ev.clientX - sx), h: Math.abs(ev.clientY - sy) });
+        const target = this.dropTarget(sx, sy, null);
+        const move = (ev) => {
+            const r = box(ev);
+            this.overlayExtras = (target ? `<div class="ov-box ov-target" style="left:${target.frame.x}px;top:${target.frame.y}px;width:${target.frame.w}px;height:${target.frame.h}px"></div>` : '')
+                + `<div class="ov-draw" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"></div>`;
+            this.drawOverlay();
+        };
+        const up = (ev) => {
+            doc.removeEventListener('pointermove', move);
+            doc.removeEventListener('pointerup', up);
+            doc.removeEventListener('pointercancel', up);
+            const r = box(ev);
+            this.cancelDraw();
+            if (!target || ev.type === 'pointercancel')
+                return;
+            const click = r.w < 8 && r.h < 8;
+            this.hooks.drawn(target.parent, target.index, target.at ? { x: r.x - target.frame.x, y: r.y - target.frame.y } : null, click ? 0 : Math.round(r.w), click ? 0 : Math.round(r.h), target.frame.w);
+        };
+        this.capture(e);
+        doc.addEventListener('pointermove', move);
+        doc.addEventListener('pointerup', up);
+        doc.addEventListener('pointercancel', up);
     }
     dblClick(e) {
         const id = this.hit(e.target);
@@ -691,6 +805,16 @@ export class Canvas {
             this.reorder(id, ev, null);
         void bp;
     }
+    /** The layers that move with a dragged one: the selected layers sharing its frame (or just itself), in tree order. */
+    group(id) {
+        const sel = this.store.selection;
+        if (sel.length < 2 || !sel.includes(id))
+            return [id];
+        const parent = parentOf(this.store.root, id);
+        const kids = (parent?.children || []).map((c) => c.id);
+        const g = kids.filter((k) => sel.includes(k) && !this.store.node(k)?.locked);
+        return g.length === sel.filter((x) => x !== 'root').length ? g : [id];
+    }
     parentEff(id) {
         const p = parentOf(this.store.root, id);
         return p ? effLayout(mergedStyle(p, this.store.bp), this.store.bp) : '';
@@ -705,7 +829,9 @@ export class Canvas {
         const me = this.rect(id);
         const s0 = mergedStyle(n, bp);
         const x0 = s0.x ?? 0, y0 = s0.y ?? 0;
-        const others = (parent.children || []).filter((c) => c.id !== id).map((c) => this.rect(c.id)).filter((r) => !!r)
+        const group = this.group(id);
+        const start = new Map(group.map((g) => { const st = mergedStyle(this.store.node(g), bp); return [g, { x: st.x ?? 0, y: st.y ?? 0 }]; }));
+        const others = (parent.children || []).filter((c) => !group.includes(c.id)).map((c) => this.rect(c.id)).filter((r) => !!r)
             .map((r) => ({ x: r.x - pr.x, y: r.y - pr.y, w: r.w, h: r.h }));
         const xs = [0, pr.w / 2, pr.w, ...others.flatMap((o) => [o.x, o.x + o.w / 2, o.x + o.w])];
         const ys = [0, pr.h / 2, pr.h, ...others.flatMap((o) => [o.y, o.y + o.h / 2, o.y + o.h])];
@@ -747,8 +873,15 @@ export class Canvas {
                 }
             }
             this.overlayExtras = guides.join('');
-            this.store.preview((d) => { const x2 = find(d.root, id); if (x2)
-                setStyle(x2, bp, { x: Math.round(x), y: Math.round(y) }); });
+            const ddx = Math.round(x) - x0, ddy = Math.round(y) - y0;
+            this.store.preview((d) => {
+                for (const g of group) {
+                    const x2 = find(d.root, g);
+                    const p = start.get(g);
+                    if (x2 && p)
+                        setStyle(x2, bp, { x: p.x + ddx, y: p.y + ddy });
+                }
+            });
         };
         const up = (skipCommit = false) => {
             doc.removeEventListener('pointermove', move);
@@ -773,8 +906,10 @@ export class Canvas {
         const me = this.rect(id);
         if (!el || !me)
             return;
+        const group = this.group(id);
+        const els = group.map((g) => this.stage?.querySelector(`[data-pd="${g}"]`)).filter((x) => !!x);
         const offX = (grab ? grab.sx : first.clientX) - me.x, offY = (grab ? grab.sy : first.clientY) - me.y;
-        el.classList.add('pd-dragging');
+        els.forEach((x) => x.classList.add('pd-dragging'));
         doc.documentElement.style.cursor = 'grabbing';
         let target = null;
         const move = (ev) => {
@@ -786,27 +921,39 @@ export class Canvas {
             doc.removeEventListener('pointerup', up);
             doc.removeEventListener('pointercancel', up);
             doc.documentElement.style.cursor = '';
-            el.classList.remove('pd-dragging');
+            els.forEach((x) => x.classList.remove('pd-dragging'));
             this.overlayExtras = '';
             const t = target;
-            if (!t) {
+            if (!t || group.some((g) => g !== id && contains(this.store.node(g), t.parent))) {
                 this.drawOverlay();
                 return;
             }
             const bp = this.store.bp;
             this.store.change((d) => {
-                const oldParent = parentOf(d.root, id);
-                const oldIndex = oldParent?.children?.findIndex((c) => c.id === id) ?? -1;
-                const node = removeNode(d.root, id);
                 const np = find(d.root, t.parent);
-                if (!node || !np)
+                if (!np)
                     return;
+                // Positions in the new frame: the dragged layer where it was dropped, the others kept around it.
+                const s0 = mergedStyle(find(d.root, id), bp);
+                const ref = { x: s0.x ?? 0, y: s0.y ?? 0 };
                 let index = t.index;
-                if (oldParent?.id === np.id && oldIndex >= 0 && oldIndex < index)
-                    index--;
-                if (t.at)
-                    setStyle(node, bp, { x: Math.round(t.at.x), y: Math.round(t.at.y) });
-                insertNode(np, node, index);
+                const moved = [];
+                for (const g of group) {
+                    const oldParent = parentOf(d.root, g);
+                    const oldIndex = oldParent?.children?.findIndex((c) => c.id === g) ?? -1;
+                    if (oldParent?.id === np.id && oldIndex >= 0 && oldIndex < index)
+                        index--;
+                    const node = removeNode(d.root, g);
+                    if (node)
+                        moved.push(node);
+                }
+                moved.forEach((node, i) => {
+                    if (t.at) {
+                        const st = mergedStyle(node, bp);
+                        setStyle(node, bp, { x: Math.round(t.at.x + (st.x ?? 0) - ref.x), y: Math.round(t.at.y + (st.y ?? 0) - ref.y) });
+                    }
+                    insertNode(np, node, index < 0 ? -1 : index + i);
+                });
             });
         };
         doc.addEventListener('pointermove', move);

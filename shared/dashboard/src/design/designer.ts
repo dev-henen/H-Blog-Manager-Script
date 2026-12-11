@@ -112,6 +112,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
                 <div class="dz-tools">
                     ${ELEMENTS.map(([k, l, ic, key]) => `<button type="button" class="dz-tool" data-insert="${k}" title="${l}${key ? ` (${key})` : ''}" aria-label="Insert ${l.toLowerCase()}">${icon(ic, 17)}</button>`).join('')}
                     ${canHtml ? `<button type="button" class="dz-tool" data-insert="html" title="HTML code" aria-label="Insert HTML code">${icon('code', 17)}</button>` : ''}
+                    <button type="button" class="dz-tool" data-cmd="draw" title="Draw a frame (R)" aria-label="Draw a frame" aria-pressed="false">${icon('draw-frame', 17)}</button>
                     <span class="dz-sep"></span>
                     <button type="button" class="dz-tool" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${icon('undo', 17)}</button>
                     <button type="button" class="dz-tool" data-cmd="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">${icon('redo', 17)}</button>
@@ -150,6 +151,20 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         askLink: (current) => askLink(current),
         icon: (name) => icon(name, 16),
         components: () => components,
+        drawn: (parentId, index, at, w, h, parentW) => {
+            const node = makeNode('frame');
+            if (w > 0) {
+                // In a column or row, a frame drawn (nearly) across its frame fills it.
+                node.style = { ...node.style, w: !at && w >= parentW - 16 ? 'fill' : w, h, minH: undefined };
+                delete node.style.minH;
+            }
+            insertNodes([node], { parentId, index, at });
+        },
+        drawMode: (onOff) => {
+            const b = root.querySelector<HTMLElement>('[data-cmd="draw"]');
+            b?.classList.toggle('on', onOff);
+            b?.setAttribute('aria-pressed', String(onOff));
+        },
     });
     (root.querySelector('.dz-center') as HTMLElement).appendChild(canvas.el);
     const layers = new Layers(store, (id) => canvas.reveal(id));
@@ -404,6 +419,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
             case 'undo': store.undo(); inspector.render(); return;
             case 'redo': store.redo(); inspector.render(); return;
             case 'zoom-in': canvas.zoomIn(); return;
+            case 'draw': if (canvas.isDrawing) canvas.cancelDraw(); else canvas.startDraw(); return;
             case 'zoom-out': canvas.zoomOut(); return;
             case 'fit': canvas.fitZoom(); return;
             case 'delete':
@@ -522,6 +538,10 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
                 return;
             }
             case 'save-section': void saveAsSection(); return;
+            case 'align-left': case 'align-hcenter': case 'align-right': case 'align-top': case 'align-vcenter': case 'align-bottom':
+            case 'dist-h': case 'dist-v':
+                align(name);
+                return;
             case 'unlink': {
                 const n = store.first;
                 if (!n || n.type !== 'component') return;
@@ -547,6 +567,48 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
             }
             case 'edit': { const n = store.first; if (n) canvas.startEdit(n.id); return; }
         }
+    }
+
+    /**
+     * Align layers in a free frame: one layer to its frame, several to the box around them; or space three or more
+     * evenly (equal gaps) across or down. Positions are set at the current screen size.
+     */
+    function align(how: string): void {
+        const nodes = sel();
+        if (!nodes.length) return;
+        const parent = parentOf(store.root, nodes[0].id);
+        const bp = store.bp;
+        if (!parent || effLayout(mergedStyle(parent, bp), bp) !== 'free' || nodes.some((n) => parentOf(store.root, n.id)?.id !== parent.id)) {
+            toast('Align works for layers placed freely in the same frame.', 'info');
+            return;
+        }
+        const boxes = nodes.map((n) => { const s = mergedStyle(n, bp); const m = inspector.measure(n.id); return { id: n.id, x: s.x ?? 0, y: s.y ?? 0, w: m.w, h: m.h }; });
+        const frame = inspector.measure(parent.id);
+        const one = boxes.length === 1;
+        const left = one ? 0 : Math.min(...boxes.map((b) => b.x)), top = one ? 0 : Math.min(...boxes.map((b) => b.y));
+        const right = one ? frame.w : Math.max(...boxes.map((b) => b.x + b.w)), bottom = one ? frame.h : Math.max(...boxes.map((b) => b.y + b.h));
+        const pos: Record<string, { x?: number; y?: number }> = {};
+        if (how.startsWith('dist-')) {
+            if (boxes.length < 3) return;
+            const across = how === 'dist-h';
+            const sorted = [...boxes].sort((a, b) => across ? a.x - b.x : a.y - b.y);
+            const total = sorted.reduce((t, b) => t + (across ? b.w : b.h), 0);
+            const gap = ((across ? right - left : bottom - top) - total) / (sorted.length - 1);
+            let at = across ? left : top;
+            for (const b of sorted) { pos[b.id] = across ? { x: Math.round(at) } : { y: Math.round(at) }; at += (across ? b.w : b.h) + gap; }
+        } else {
+            for (const b of boxes) {
+                pos[b.id] = how === 'align-left' ? { x: left } : how === 'align-right' ? { x: right - b.w } : how === 'align-hcenter' ? { x: (left + right - b.w) / 2 }
+                    : how === 'align-top' ? { y: top } : how === 'align-bottom' ? { y: bottom - b.h } : { y: (top + bottom - b.h) / 2 };
+            }
+        }
+        store.change((d) => {
+            for (const [id, p] of Object.entries(pos)) {
+                const x = find(d.root, id);
+                if (x) setStyle(x, bp, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(v as number)])));
+            }
+        });
+        inspector.render();
     }
 
     async function paste(): Promise<void> {
@@ -644,6 +706,11 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
         if (mod && (k === '=' || k === '+')) return run('zoom-in');
         if (mod && k === '-') return run('zoom-out');
         if (mod && k === '0') return run('fit');
+        if (e.altKey && !mod) {
+            const alignKeys: Record<string, string> = { a: 'align-left', d: 'align-right', h: 'align-hcenter', w: 'align-top', s: 'align-bottom', v: 'align-vcenter' };
+            const code = e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : k;
+            if (alignKeys[code]) return run(alignKeys[code]);
+        }
         if (mod || e.altKey) return;
         if (k === 'delete' || k === 'backspace') return run('delete');
         if (k === 'escape') return run('parent');
@@ -666,6 +733,7 @@ export async function openDesigner(root: HTMLElement, host: ViewHost, kind: DocK
             } else command(k === 'arrowup' || k === 'arrowleft' ? 'up' : 'down');
             return;
         }
+        if (k === 'r') { e.preventDefault(); command('draw'); return; }
         const map: Record<string, InsertKind> = { f: 'frame', t: 'text', h: 'heading', i: 'image', b: 'button' };
         if (map[k]) { e.preventDefault(); insertKind(map[k]); }
     }
