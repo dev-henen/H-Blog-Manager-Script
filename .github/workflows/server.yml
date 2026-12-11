@@ -40,7 +40,7 @@ jobs:
           # A relative path: tar on Windows cannot take D:\ paths.
           mkdir -p .pkg
           git archive --format=tar --prefix=penrook/ HEAD | tar -x -C .pkg
-          composer install --working-dir=.pkg/penrook/engines/php --no-dev --no-interaction --no-progress
+          composer install --working-dir=.pkg/penrook/engines/php --no-dev --no-interaction --no-progress --ignore-platform-reqs
           cd .pkg && php -r '$z=new ZipArchive();$z->open("penrook-2.0.1.zip",ZipArchive::CREATE);$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator("penrook",FilesystemIterator::SKIP_DOTS));foreach($it as $f){$z->addFile($f->getPathname(),str_replace("\\","/",$f->getPathname()));}$z->close();'
       - name: Tests (end to end included)
         shell: bash
