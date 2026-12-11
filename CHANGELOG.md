@@ -2,7 +2,7 @@
 
 All notable changes to Penrook. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-11
 
 Penrook 2.0 is a complete rewrite of Penrook 1.x.
 
