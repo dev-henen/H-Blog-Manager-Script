@@ -23,6 +23,15 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
      the app updating itself.
    - Code signing (Windows certificate, Apple Developer account) when the user has them; Node engine and MongoDB options
      when those exist.
+   - Ask the user to confirm (or change) the decisions recorded in the plan: PostgreSQL by default, PHP only for now,
+     Caddy with one shared PHP pool, cloudflared tunnels, the local API with a token.
+   - Suggestions (not asked for yet):
+     - A logs screen in the app (the API already serves site, background-job and tunnel logs).
+     - An option to open a site to the local network (sites listen on 127.0.0.1 only today).
+     - A native Windows ARM64 build (the x64 MSI runs there through emulation; PHP has no official ARM build).
+     - A smaller download: the published folder is 237 MB (MSI 47 MB) because it carries the .NET runtime twice
+       (service and app); publishing both from one shared runtime, or trimming, would cut it.
+     - Scheduled automatic backups per site, with a number to keep.
 
 ## Standing rules from the user
 
