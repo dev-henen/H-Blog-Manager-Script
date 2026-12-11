@@ -1,0 +1,15 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- The Windows installer (MSI). Publish first into ..\..\publish\win-x64 (see desktop/README.md), then: dotnet build -c Release -->
+  <PropertyGroup>
+    <OutputName>PenrookServer</OutputName>
+    <Platform>x64</Platform>
+    <PublishDir Condition="'$(PublishDir)' == ''">..\..\publish\win-x64</PublishDir>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <DefineConstants>PublishDir=$(PublishDir);ProductVersion=$(ProductVersion)</DefineConstants>
+    <SuppressValidation>false</SuppressValidation>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

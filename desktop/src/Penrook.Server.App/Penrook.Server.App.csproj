@@ -21,6 +21,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Penrook.Server.Core\Penrook.Server.Core.csproj" />
     <AvaloniaResource Include="Assets\**" />
+    <!-- For the Linux menu entry and the macOS app icon. -->
+    <None Include="Assets\penrook-192.png" Link="penrook-192.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

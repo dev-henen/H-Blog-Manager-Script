@@ -190,6 +190,7 @@ subscribers are imported automatically, the old data is kept as a backup, and yo
 | [Public API](docs/api.md) | Endpoints for posts, pages, tags and feature items |
 | [Plugins and hooks](docs/plugins.md) | Writing plugins, events and filters |
 | [Command line](docs/cli.md) | Migrations, cache, users, themes and updates |
+| [Penrook Server](docs/server.md) | Run sites on your own computer or server in one click |
 | [Development](docs/development.md) | Local setup, TypeScript, test services, tests, project layout |
 
 ## Roadmap

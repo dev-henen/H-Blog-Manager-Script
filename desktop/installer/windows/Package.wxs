@@ -1,0 +1,58 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!--
+    Penrook Server for Windows: the app and the background service in Program Files\Penrook Server, the service
+    registered to start with the computer (LocalSystem), a Start menu shortcut. Sites and their data live in
+    %ProgramData%\Penrook Server and are kept when Penrook Server is removed.
+  -->
+  <Package Name="Penrook Server" Manufacturer="Penrook" Version="$(ProductVersion)" Scope="perMachine"
+           UpgradeCode="978F00AB-B525-4839-9EC3-5695E7EACE9D" Compressed="yes" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="A newer Penrook Server is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="penrook.ico" SourceFile="..\..\src\Penrook.Server.App\Assets\penrook.ico" />
+    <Property Id="ARPPRODUCTICON" Value="penrook.ico" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/dev-henen/penrook" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Penrook Server" />
+    </StandardDirectory>
+
+    <!-- The service: the same penrook-server.exe the Files above install. -->
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="ServiceRegistration" Guid="6C1E9C4B-6F4E-4E86-9A44-2E8C7E1B5D10">
+        <File Id="ServiceExe" Source="$(PublishDir)\penrook-server.exe" KeyPath="yes" />
+        <ServiceInstall Id="PenrookService" Name="PenrookServer" DisplayName="Penrook Server" Type="ownProcess"
+                        Start="auto" ErrorControl="normal" Account="LocalSystem"
+                        Description="Runs the Penrook sites on this computer (database, PHP and web server)." />
+        <ServiceControl Id="PenrookServiceControl" Name="PenrookServer" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="0B3F1C7E-5D52-4C8A-8F0E-7B6E2A4D9C21">
+        <Shortcut Id="AppShortcut" Name="Penrook Server" Description="Your Penrook sites on this computer"
+                  Target="[INSTALLFOLDER]Penrook Server.exe" WorkingDirectory="INSTALLFOLDER" Icon="penrook.ico" />
+        <RemoveFolder Id="CleanStartMenu" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\Penrook\Penrook Server" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Penrook Server">
+      <Files Include="$(PublishDir)\**" Directory="INSTALLFOLDER">
+        <Exclude Files="$(PublishDir)\penrook-server.exe" />
+        <Exclude Files="$(PublishDir)\**\*.pdb" />
+      </Files>
+      <ComponentRef Id="ServiceRegistration" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <!-- Offer to open the app when setup finishes. -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Penrook Server" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <SetProperty Id="WixShellExecTarget" Value="[INSTALLFOLDER]Penrook Server.exe" After="CostFinalize" Sequence="ui" />
+    <CustomAction Id="LaunchApp" DllEntry="WixShellExec" Impersonate="yes" BinaryRef="Wix4UtilCA_X64" />
+    <ui:WixUI Id="WixUI_Minimal" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

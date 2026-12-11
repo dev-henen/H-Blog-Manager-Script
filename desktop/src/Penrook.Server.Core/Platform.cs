@@ -31,7 +31,7 @@ public static class Platform
 /// <summary>
 /// Where Penrook Server keeps everything. PENROOK_SERVER_DATA overrides the default:
 /// Windows %ProgramData%\Penrook Server, macOS ~/Library/Application Support/Penrook Server,
-/// Linux /var/lib/penrook-server when running as root, otherwise ~/.local/share/penrook-server.
+/// Linux /var/lib/penrook-server (the system service), or ~/.local/share/penrook-server when there is no service.
 /// </summary>
 public sealed class ServerPaths
 {
@@ -40,7 +40,11 @@ public sealed class ServerPaths
     public ServerPaths(string? root = null)
     {
         Root = root ?? Environment.GetEnvironmentVariable("PENROOK_SERVER_DATA") ?? DefaultRoot();
-        foreach (var d in new[] { Runtimes, Downloads, Projects, Logs, Config, Backups }) Directory.CreateDirectory(d);
+        // The service makes these; the app (another user) may only read them.
+        foreach (var d in new[] { Runtimes, Downloads, Projects, Logs, Config, Backups })
+        {
+            try { Directory.CreateDirectory(d); } catch (UnauthorizedAccessException) { } catch (IOException) { }
+        }
     }
 
     public string Runtimes => Path.Combine(Root, "runtimes");
@@ -62,6 +66,9 @@ public sealed class ServerPaths
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Penrook Server");
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (Platform.IsMac) return Path.Combine(home, "Library", "Application Support", "Penrook Server");
-        return Environment.UserName == "root" ? "/var/lib/penrook-server" : Path.Combine(home, ".local", "share", "penrook-server");
+        // The system service (installed with `penrook-server install-service`) keeps its data in /var/lib; the app,
+        // running as a member of the "penrook" group, must find the same folder.
+        const string system = "/var/lib/penrook-server";
+        return Environment.UserName is "root" or "penrook" || Directory.Exists(system) ? system : Path.Combine(home, ".local", "share", "penrook-server");
     }
 }

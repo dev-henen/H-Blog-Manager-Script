@@ -24,6 +24,7 @@ public sealed class MainWindow : Window
     private StatusInfo? _status;
     private bool _offline;
     private bool _busy;
+    private bool _triedStart;
     private string _lastRender = "";
 
     public MainWindow(ApiClient api)
@@ -88,6 +89,12 @@ public sealed class MainWindow : Window
         var status = await _api.StatusAsync();
         _offline = status == null;
         _status = status;
+        // At launch, start the background service if it is not running (macOS, or a stopped service elsewhere).
+        if (_offline && !_triedStart && File.Exists(Path.Combine(AppContext.BaseDirectory, Platform.Exe("penrook-server"))))
+        {
+            _triedStart = true;
+            StartService();
+        }
         if (!_offline)
         {
             try { _sites = await _api.SitesAsync(); }

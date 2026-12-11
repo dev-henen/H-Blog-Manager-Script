@@ -1,0 +1,135 @@
+name: Penrook Server
+
+# Penrook Server (desktop/): tests on Windows, macOS and Linux (including an end-to-end run that downloads the
+# runtimes and creates a working site), packages for every system, and, for a tag such as server-v1.0.0, a GitHub
+# release with the installers.
+
+on:
+  push:
+    branches: [penrook-v2, main]
+    paths: ['desktop/**', 'engines/php/bin/penrook', 'engines/php/src/Services/Installer.php', '.github/workflows/server.yml']
+    tags: ['server-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', tools: 'composer:v2' }
+      - name: Rust helper
+        shell: bash
+        working-directory: desktop/helper
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then T="--target x86_64-pc-windows-msvc"; fi
+          cargo test $T
+          cargo build --release $T
+      - name: A Penrook package from this commit (for new sites)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkg"
+          git archive --format=tar --prefix=penrook/ HEAD | tar -x -C "$RUNNER_TEMP/pkg"
+          composer install --working-dir="$RUNNER_TEMP/pkg/penrook/engines/php" --no-dev --no-interaction --no-progress
+          cd "$RUNNER_TEMP/pkg" && php -r '$z=new ZipArchive();$z->open("penrook-2.0.1.zip",ZipArchive::CREATE);$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator("penrook",FilesystemIterator::SKIP_DOTS));foreach($it as $f){$z->addFile($f->getPathname(),str_replace("\\","/",$f->getPathname()));}$z->close();'
+      - name: Tests (end to end included)
+        shell: bash
+        working-directory: desktop
+        env:
+          PENROOK_SERVER_E2E: '1'
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then H="$GITHUB_WORKSPACE/desktop/helper/target/x86_64-pc-windows-msvc/release/penrook-helper.exe"; else H="$GITHUB_WORKSPACE/desktop/helper/target/release/penrook-helper"; fi
+          export PENROOK_HELPER="$H" PENROOK_PACKAGE="$RUNNER_TEMP/pkg/penrook-2.0.1.zip" PENROOK_E2E_ROOT="$RUNNER_TEMP/e2e"
+          dotnet test tests/Penrook.Server.Tests --logger "console;verbosity=normal"
+
+  package:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64, rust: x86_64-pc-windows-msvc }
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+          - { os: macos-latest, rid: osx-arm64 }
+          - { os: macos-13, rid: osx-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Version
+        id: v
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" == server-v* ]]; then echo "version=${GITHUB_REF_NAME#server-v}" >> "$GITHUB_OUTPUT"; else echo "version=0.0.0-dev" >> "$GITHUB_OUTPUT"; fi
+      - name: Rust helper
+        shell: bash
+        working-directory: desktop/helper
+        run: cargo build --release ${{ matrix.rust && format('--target {0}', matrix.rust) || '' }}
+      - name: Publish the service and the app
+        shell: bash
+        working-directory: desktop
+        run: |
+          V="${{ steps.v.outputs.version }}"; NUM="${V%%-*}"
+          for p in src/Penrook.Server.Service src/Penrook.Server.App; do
+            dotnet publish "$p" -c Release -r ${{ matrix.rid }} --self-contained -p:Version="$NUM" -p:InformationalVersion="$V" -o "publish/${{ matrix.rid }}"
+          done
+          rm -f publish/${{ matrix.rid }}/*.pdb
+      - name: Windows installer (MSI)
+        if: runner.os == 'Windows'
+        shell: bash
+        working-directory: desktop/installer/windows
+        run: |
+          V="${{ steps.v.outputs.version }}"; dotnet build -c Release -p:ProductVersion="${V%%-*}"
+          mkdir -p ../../dist && cp bin/x64/Release/PenrookServer.msi "../../dist/penrook-server-windows-x64.msi"
+      - name: Linux package
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: desktop
+        run: |
+          mkdir -p dist stage/penrook-server
+          cp -a publish/${{ matrix.rid }}/. stage/penrook-server/
+          cp installer/linux/install.sh installer/linux/uninstall.sh stage/penrook-server/
+          chmod +x stage/penrook-server/*.sh
+          F="penrook-server-${{ matrix.rid }}.tar.gz"
+          tar -czf "dist/$F" -C stage penrook-server
+          (cd dist && sha256sum "$F" > "$F.sha256")
+      - name: macOS app
+        if: runner.os == 'macOS'
+        shell: bash
+        working-directory: desktop
+        run: |
+          mkdir -p dist
+          sh installer/macos/make-app.sh "publish/${{ matrix.rid }}" dist "${{ steps.v.outputs.version }}"
+          (cd dist && ditto -c -k --keepParent "Penrook Server.app" "penrook-server-${{ matrix.rid }}.zip" && rm -rf "Penrook Server.app")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: penrook-server-${{ matrix.rid }}
+          path: desktop/dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/server-v')
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp desktop/installer/linux/install.sh dist/penrook-server-install.sh
+          V="${GITHUB_REF_NAME#server-v}"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Penrook Server $V" --notes-file desktop/RELEASE-NOTES.md --latest=false
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
