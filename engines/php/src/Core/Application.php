@@ -383,10 +383,12 @@ final class Application
 
     private function secureHeaders(Response $response): Response
     {
-        $response->header('X-Frame-Options', 'DENY')
-            ->header('X-Content-Type-Options', 'nosniff')
-            ->header('Referrer-Policy', 'strict-origin-when-cross-origin')
-            ->header('Content-Security-Policy', "frame-ancestors 'none'");
+        // Not framed anywhere, unless the response says otherwise (page previews in the dashboard).
+        if ($response->getHeader('Content-Security-Policy') === null) {
+            $response->header('X-Frame-Options', 'DENY')->header('Content-Security-Policy', "frame-ancestors 'none'");
+        }
+        $response->header('X-Content-Type-Options', 'nosniff')
+            ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
         if ($this->request?->isSecure()) {
             $response->header('Strict-Transport-Security', 'max-age=15552000');
         }

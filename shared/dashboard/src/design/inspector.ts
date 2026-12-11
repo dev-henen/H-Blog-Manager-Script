@@ -28,6 +28,9 @@ type Ctl =
     | { k: 'align' }
     | { k: 'image'; key: 'bgImage'; label: string };
 
+const resetBtn = (key: string): string => `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>`;
+const resetAll = (count: number): string => `<button type="button" class="link" data-reset-all>Reset ${count} change${count > 1 ? 's' : ''}</button>`;
+
 const FONT_OPTS: [string, string][] = [['', 'Theme font'], ['sans', 'Sans-serif'], ['serif', 'Serif'], ['mono', 'Monospace']];
 const WEIGHTS: [string, string][] = [['', 'Default'], ['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'], ['700', 'Bold'], ['800', 'Extra bold'], ['900', 'Black']];
 
@@ -67,7 +70,7 @@ export class Inspector {
             <div class="dz-type">${esc(isRoot ? 'Page frame' : TYPE_LABELS[n.type])}</div>
             ${isRoot ? '' : `<input class="dz-name" data-prop="name" value="${esc(n.name || '')}" placeholder="${esc(label(n))}" aria-label="Layer name">`}
             ${bp !== 'desktop' ? `<p class="dz-note">${icon(bp, 14)} Changes apply to ${bp === 'tablet' ? 'tablets and phones' : 'phones'} only.
-                ${ovr.length ? `<button type="button" class="link" data-reset-all>Reset ${ovr.length} change${ovr.length > 1 ? 's' : ''}</button>` : ''}</p>` : ''}
+                ${ovr.length ? resetAll(ovr.length) : ''}</p>` : ''}
         </div>`);
 
         // Content
@@ -188,7 +191,20 @@ export class Inspector {
             else input.value = String(n[key] ?? '');
         });
         const ovr = overrides(n, this.store.bp);
-        this.el.querySelectorAll<HTMLElement>('[data-row]').forEach((row) => row.classList.toggle('ovr', ovr.includes(row.dataset.row as string)));
+        this.el.querySelectorAll<HTMLElement>('[data-row]').forEach((row) => {
+            const on = ovr.includes(row.dataset.row as string);
+            row.classList.toggle('ovr', on);
+            // A field row's label carries the reset button while it is overridden.
+            const lab = row.classList.contains('dz-field') ? row.querySelector(':scope > label') : null;
+            const btn = lab?.querySelector('[data-reset]');
+            if (on && lab && !btn) lab.insertAdjacentHTML('beforeend', resetBtn(row.dataset.row as string));
+            else if (!on) btn?.remove();
+        });
+        const note = this.el.querySelector('.dz-note');
+        if (note) {
+            note.querySelector('[data-reset-all]')?.remove();
+            if (ovr.length) note.insertAdjacentHTML('beforeend', resetAll(ovr.length));
+        }
     }
 
     /* ------------------------------------------------------------ controls */
@@ -244,7 +260,7 @@ export class Inspector {
                 break;
             }
         }
-        return `<div class="dz-field${o}" data-row="${key}"><label>${esc(c.label)}${o ? `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>` : ''}</label>${input}</div>`;
+        return `<div class="dz-field${o}" data-row="${key}"><label>${esc(c.label)}${o ? resetBtn(key) : ''}</label>${input}</div>`;
     }
 
     /* ------------------------------------------------------------- editing */

@@ -1,0 +1,397 @@
+// Drives the page designer in headless Chrome: new page from a layout, inserting layers, editing text,
+// drag to reorder and into frames, resizing, free move with snapping, undo, dropping a section from the
+// Insert panel, tablet overrides and reset, page settings, save and reload, save as section, page settings
+// in Pages. Fails on console/page errors. Deletes the page and section it made.
+//
+//   node tests/design-test.ts     (Node 22.18+ runs TypeScript directly)
+//
+// Env: B (base URL), OUT (screenshot folder), EMAIL, PW, PUPPETEER, CHROME (see ui-test.ts).
+import { mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const puppeteerPath = process.env.PUPPETEER || join(process.env.TEMP || '', 'penrook_icons', 'node_modules', 'puppeteer-core');
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const puppeteer: any = (await import(pathToFileURL(join(puppeteerPath, 'lib', 'esm', 'puppeteer', 'puppeteer-core.js')).href)).default;
+
+const BASE = process.env.B || 'http://127.0.0.1:8000';
+const OUT = process.env.OUT || join(here, 'shots');
+mkdirSync(OUT, { recursive: true });
+
+let pass = 0, fail = 0;
+const problems: string[] = [];
+function check(name: string, ok: boolean, detail = ''): void {
+    if (ok) pass++; else fail++;
+    console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(48)} ${ok ? '' : detail}`);
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+interface Layer { id: string; depth: number; name: string }
+interface Box { x: number; y: number; w: number; h: number }
+
+const browser = await puppeteer.launch({
+    executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    headless: true,
+    args: ['--no-sandbox'],
+});
+let pageId = 0, sectionId = 0;
+const page = await browser.newPage();
+try {
+    await page.setViewport({ width: 1600, height: 1000 });
+    page.on('console', (m: Any) => { if (m.type() === 'error') problems.push(`[console] ${m.text()}`); });
+    page.on('pageerror', (e: Any) => problems.push(`[pageerror] ${e.message}`));
+    page.on('dialog', (d: Any) => d.accept());
+
+    await page.goto(BASE + '/login', { waitUntil: 'networkidle0' });
+    await page.type('form[action="/login"] input[name=email]', process.env.EMAIL || 'admin@webmaster.com');
+    await page.type('form[action="/login"] input[name=password]', process.env.PW || 'Penrook2026!');
+    await Promise.all([
+        page.waitForNavigation({ waitUntil: 'networkidle0' }),
+        page.focus('form[action="/login"] input[name=password]').then(() => page.keyboard.press('Enter')),
+    ]);
+    await page.evaluate(() => { localStorage.removeItem('penrook-workspace'); localStorage.removeItem('penrook-design-clipboard'); });
+
+    const H = '.tab-panels > .host:not([hidden])';
+    /** The dashboard API, from inside the page (session cookie + CSRF token). */
+    const api = (path: string, method = 'GET', body?: unknown): Promise<Any> => page.evaluate(async (p: string, m: string, b: unknown) => {
+        const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement).content;
+        const r = await fetch('/dashboard/api' + p, { method: m, headers: { 'X-CSRF-Token': csrf, Accept: 'application/json', ...(b ? { 'Content-Type': 'application/json' } : {}) }, body: b ? JSON.stringify(b) : undefined });
+        return r.json();
+    }, path, method, body);
+    /** Layer rows in tree order. */
+    const layers = (): Promise<Layer[]> => page.$$eval(`${H} .dz-layer`, (els: HTMLElement[]) => els.map((e) => ({
+        id: e.dataset.id as string, depth: Number(e.style.getPropertyValue('--d')), name: (e.querySelector('.dz-lname')?.textContent || '').trim(),
+    })));
+    const byName = async (re: RegExp): Promise<Layer | undefined> => (await layers()).find((l) => re.test(l.name));
+    const childrenOf = async (id: string): Promise<Layer[]> => {
+        const all = await layers();
+        const i = all.findIndex((l) => l.id === id);
+        const out: Layer[] = [];
+        for (let j = i + 1; j < all.length && all[j].depth > all[i].depth; j++) if (all[j].depth === all[i].depth + 1) out.push(all[j]);
+        return out;
+    };
+    /** A layer's box on the screen (page pixels), through the zoomed iframe. */
+    const screenBox = (id: string): Promise<Box | null> => page.evaluate((h: string, pid: string) => {
+        const f = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        const el = f.contentDocument?.querySelector(`[data-pd="${pid}"]`);
+        if (!el) return null;
+        const fr = f.getBoundingClientRect();
+        const z = fr.width / f.offsetWidth;
+        const r = el.getBoundingClientRect();
+        return { x: fr.left + r.left * z, y: fr.top + r.top * z, w: r.width * z, h: r.height * z };
+    }, H, id);
+    /** A layer's box inside the canvas (design pixels). */
+    const designBox = (id: string): Promise<Box | null> => page.evaluate((h: string, pid: string) => {
+        const f = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        const el = f.contentDocument?.querySelector(`[data-pd="${pid}"]`);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+    }, H, id);
+    const zoom = (): Promise<number> => page.$eval(`${H} .dz-frame`, (f: HTMLIFrameElement) => f.getBoundingClientRect().width / f.offsetWidth);
+    const canvasStyle = (id: string, prop: string): Promise<string> => page.evaluate((h: string, pid: string, p: string) => {
+        const f = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        const el = f.contentDocument?.querySelector(`[data-pd="${pid}"]`) as HTMLElement | null;
+        return el ? (f.contentWindow as Window).getComputedStyle(el).getPropertyValue(p) : '';
+    }, H, id, prop);
+    const drag = async (from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> => {
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move(from.x + 6, from.y + 6, { steps: 2 });
+        await page.mouse.move(to.x, to.y, { steps: 12 });
+        await sleep(60);
+        await page.mouse.up();
+        await sleep(150);
+    };
+    const selectLayer = async (id: string): Promise<void> => { await page.click(`${H} .dz-layer[data-id="${id}"] .dz-lname`); await sleep(120); };
+    /** Set an inspector field and fire input + change. */
+    const setField = (sel: string, value: string): Promise<void> => page.$eval(`${H} .dz-right ${sel}`, (el: HTMLInputElement, v: string) => {
+        el.focus(); el.value = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, value);
+    const toastText = (): Promise<string> => page.$eval('#toasts', (el: Element) => el.textContent || '');
+    const center = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+    // ---- Every built-in layout and section passes the server's checks ---------------
+    await page.goto(BASE + '/dashboard/design', { waitUntil: 'networkidle0' });
+    const presetErrors: string[] = await page.evaluate(async () => {
+        const src = (document.querySelector('script[type="module"][src*="/js/app.js"]') as HTMLScriptElement).src;
+        const m = await import(src.replace(/app\.js.*$/, 'design/presets.js'));
+        const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement).content;
+        const designs = [
+            ...m.LAYOUTS.map((l: { id: string; build: () => unknown }) => ['layout ' + l.id, l.build()]),
+            ...m.SECTIONS.map((x: { id: string; build: () => unknown }) => ['section ' + x.id, { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [x.build()] } }]),
+        ];
+        const errors: string[] = [];
+        for (const [name, design] of designs) {
+            const r = await fetch('/dashboard/api/pages/design/render', { method: 'POST', headers: { 'X-CSRF-Token': csrf, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ design }) });
+            if (!r.ok) errors.push(name + ': ' + ((await r.json()).error?.message || r.status));
+        }
+        return errors;
+    });
+    check('built-in layouts and sections are valid', presetErrors.length === 0, presetErrors.join('; '));
+
+    // ---- New page from the Blank layout ---------------------------------------
+    await page.goto(BASE + '/dashboard/design', { waitUntil: 'networkidle0' });
+    await page.click(`${H} [data-new-page]`);
+    await page.waitForSelector('dialog[open] [data-from="preset:blank"]');
+    await sleep(250);
+    await page.click('dialog[open] [data-from="preset:blank"]');
+    await page.waitForSelector(`${H} .dz-frame`);
+    await sleep(600);
+    check('New page opens the designer in a tab', /\/dashboard\/design\/page\/new/.test(page.url()), page.url());
+    check('settings show while nothing is selected', !!(await page.$(`${H} .dz-right [data-doc="title"]`)));
+
+    // ---- Insert layers from the toolbar -----------------------------------------
+    // Nothing selected: they go into the page; each new layer is selected, so the next goes after it,
+    // and a new frame takes the next one inside.
+    for (const k of ['heading', 'text', 'frame', 'button']) { await page.click(`${H} .dz-toolbar [data-insert="${k}"]`); await sleep(120); }
+    const root0 = await childrenOf('root');
+    check('toolbar inserts heading, text, frame', root0.map((l) => l.name).join('|') === 'Heading|Write something here.|Frame', root0.map((l) => l.name).join('|'));
+    const heading = root0[0].id, para = root0[1].id, frame = root0[2].id;
+    const inFrame = await childrenOf(frame);
+    check('a new layer goes into the selected frame', inFrame.length === 1 && /Button/.test(inFrame[0].name), JSON.stringify(inFrame));
+    const button = inFrame[0]?.id;
+
+    // ---- Edit text in place ----------------------------------------------------
+    const hb = center((await screenBox(heading)) as Box);
+    await page.mouse.click(hb.x, hb.y, { clickCount: 2 });
+    await sleep(200);
+    const editing = await page.evaluate((h: string, id: string) => {
+        const f = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        return f.contentDocument?.querySelector(`[data-pd="${id}"]`)?.hasAttribute('contenteditable');
+    }, H, heading);
+    check('double-click edits the text', !!editing);
+    await page.keyboard.type('Designed by a test');
+    await page.keyboard.press('Escape');
+    await sleep(200);
+    check('edited text becomes the layer', (await byName(/^Designed by a test$/))?.id === heading, JSON.stringify(await layers()));
+
+    // ---- Drag to reorder ---------------------------------------------------------
+    const pb = (await screenBox(para)) as Box;
+    const hb2 = (await screenBox(heading)) as Box;
+    await drag(center(pb), { x: hb2.x + hb2.w / 2, y: hb2.y + 4 });
+    const root1 = (await childrenOf('root')).map((l) => l.id);
+    check('drag moves the text above the heading', root1.indexOf(para) === 0 && root1.indexOf(heading) === 1, JSON.stringify(root1));
+
+    // ---- Drag into a frame -------------------------------------------------------
+    const hb3 = (await screenBox(heading)) as Box;
+    const fb = (await screenBox(frame)) as Box;
+    await drag(center(hb3), { x: fb.x + fb.w / 2, y: fb.y + fb.h - 6 });
+    const inFrame2 = (await childrenOf(frame)).map((l) => l.id);
+    check('drag puts the heading into the frame', inFrame2.join() === [button, heading].join(), JSON.stringify(inFrame2));
+    await page.screenshot({ path: join(OUT, 'design-layers.png') });
+
+    // ---- Resize with a handle ------------------------------------------------------
+    await selectLayer(frame);
+    const w0 = ((await designBox(frame)) as Box).w;
+    const z = await zoom();
+    const fb2 = (await screenBox(frame)) as Box;
+    const handle = await page.evaluate((h: string) => {
+        const f = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        const el = f.contentDocument?.querySelector('.ov-h[data-h="e"]');
+        if (!el) return null;
+        const fr = f.getBoundingClientRect(), zz = fr.width / f.offsetWidth, r = el.getBoundingClientRect();
+        return { x: fr.left + (r.left + r.width / 2) * zz, y: fr.top + (r.top + r.height / 2) * zz };
+    }, H);
+    check('selected layer shows resize handles', !!handle);
+    if (handle) {
+        await page.mouse.move(handle.x, handle.y);
+        await page.mouse.down();
+        await page.mouse.move(handle.x - 200 * z, handle.y, { steps: 10 });
+        await page.mouse.up();
+        await sleep(150);
+    }
+    const w1 = ((await designBox(frame)) as Box).w;
+    check('dragging the right handle narrows the frame', Math.abs(w0 - 200 - w1) < 3, `${w0} -> ${w1}`);
+    const wField = await page.$eval(`${H} .dz-right [data-key="w"][data-kind="size-num"]`, (el: HTMLInputElement) => el.value);
+    check('inspector shows the fixed width', Math.abs(Number(wField) - w1) < 2, wField);
+    void fb2;
+
+    // ---- Free frame: move with snapping, undo ---------------------------------------
+    await selectLayer('root');
+    await page.click(`${H} .dz-toolbar [data-insert="frame"]`);
+    await sleep(120);
+    const free = (await childrenOf('root')).at(-1)?.id as string;
+    await page.click(`${H} .dz-right [data-seg="layout"][data-val="free"]`);
+    await sleep(150);
+    await setField('[data-key="h"][data-kind="size-mode"]', 'fixed');
+    await sleep(80);
+    await setField('[data-key="h"][data-kind="size-num"]', '300');
+    await sleep(120);
+    await page.click(`${H} .dz-toolbar [data-insert="button"]`);
+    await sleep(150);
+    const fbtn = (await childrenOf(free))[0]?.id as string;
+    check('a layer in a free frame gets a position', (await page.$eval(`${H} .dz-right [data-key="x"]`, (el: HTMLInputElement) => el.value)) === '24');
+    const fr = (await designBox(free)) as Box, br = (await designBox(fbtn)) as Box;
+    // Aim the button's centre 3px right of the frame's centre and 70px down: it snaps to the centre line.
+    const targetX = fr.w / 2 - br.w / 2 + 3, targetY = 24 + 70;
+    const zz = await zoom();
+    const sb = (await screenBox(fbtn)) as Box;
+    await drag(center(sb), { x: sb.x + sb.w / 2 + (targetX - 24) * zz, y: sb.y + sb.h / 2 + (targetY - 24) * zz });
+    const x1 = Number(await page.$eval(`${H} .dz-right [data-key="x"]`, (el: HTMLInputElement) => el.value));
+    const y1 = Number(await page.$eval(`${H} .dz-right [data-key="y"]`, (el: HTMLInputElement) => el.value));
+    check('free move snaps to the frame centre', Math.abs(x1 - (fr.w / 2 - br.w / 2)) <= 1, `x=${x1}, centre=${fr.w / 2 - br.w / 2}`);
+    check('free move follows the pointer', Math.abs(y1 - targetY) <= 8, `y=${y1}, aimed ${targetY}`);
+    await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
+    await sleep(150);
+    check('Ctrl+Z undoes the move', (await page.$eval(`${H} .dz-right [data-key="x"]`, (el: HTMLInputElement) => el.value)) === '24');
+    await page.keyboard.down('Control'); await page.keyboard.down('Shift'); await page.keyboard.press('z'); await page.keyboard.up('Shift'); await page.keyboard.up('Control');
+    await sleep(150);
+    check('Ctrl+Shift+Z redoes it', Number(await page.$eval(`${H} .dz-right [data-key="x"]`, (el: HTMLInputElement) => el.value)) === x1);
+    await page.screenshot({ path: join(OUT, 'design-free.png') });
+
+    // ---- Drop a built-in section from the Insert panel ---------------------------------
+    await page.click(`${H} .dz-tabs [data-tab="insert"]`);
+    await page.waitForSelector(`${H} [data-drag="preset:cta"]`);
+    const dropAt = (await screenBox('root')) as Box;
+    await page.evaluate((h: string, x: number, y: number) => {
+        const dt = new DataTransfer();
+        const src = document.querySelector(`${h} [data-drag="preset:cta"]`) as HTMLElement;
+        src.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+        const f = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        const fr = f.getBoundingClientRect(), zz = fr.width / f.offsetWidth;
+        const cx = (x - fr.left) / zz, cy = (y - fr.top) / zz;
+        const doc = f.contentDocument as Document;
+        const target = doc.elementFromPoint(cx, cy) || doc.body;
+        target.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: cx, clientY: cy }));
+        target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: cx, clientY: cy }));
+    }, H, dropAt.x + dropAt.w / 2, dropAt.y + dropAt.h - 8);
+    await sleep(250);
+    const root2 = await childrenOf('root');
+    check('dropping a section adds it at the end', root2.at(-1)?.name === 'Call to action', root2.map((l) => l.name).join('|'));
+    await page.click(`${H} .dz-tabs [data-tab="layers"]`);
+
+    // ---- Tablet override and reset -------------------------------------------------------
+    await selectLayer(heading);
+    await page.click(`${H} .dz-toolbar [data-bp="tablet"]`);
+    await sleep(250);
+    check('tablet makes the canvas 820px wide', (await page.$eval(`${H} .dz-frame`, (f: HTMLIFrameElement) => f.offsetWidth)) === 820);
+    await setField('[data-key="size"][data-kind="num"]', '22');
+    await sleep(150);
+    check('a tablet change applies on tablet', (await canvasStyle(heading, 'font-size')) === '22px', await canvasStyle(heading, 'font-size'));
+    check('and is marked as an override', !!(await page.$(`${H} .dz-right [data-row="size"].ovr [data-reset="size"]`)));
+    await page.click(`${H} .dz-toolbar [data-bp="desktop"]`);
+    await sleep(250);
+    check('desktop keeps its own size', (await canvasStyle(heading, 'font-size')) === '40px', await canvasStyle(heading, 'font-size'));
+    await page.click(`${H} .dz-toolbar [data-bp="tablet"]`);
+    await sleep(250);
+    await page.click(`${H} .dz-right [data-reset="size"]`);
+    await sleep(150);
+    check('reset goes back to the desktop value', (await canvasStyle(heading, 'font-size')) === '40px', await canvasStyle(heading, 'font-size'));
+    check('and clears the mark', !(await page.$(`${H} .dz-right [data-row="size"].ovr`)));
+    // A phone override that is kept.
+    await page.click(`${H} .dz-toolbar [data-bp="phone"]`);
+    await sleep(250);
+    await setField('[data-key="size"][data-kind="num"]', '26');
+    await sleep(150);
+    await page.screenshot({ path: join(OUT, 'design-phone.png') });
+    await page.click(`${H} .dz-toolbar [data-bp="desktop"]`);
+    await sleep(250);
+
+    // ---- Page settings and save -----------------------------------------------------------
+    await selectLayer('root');
+    await page.keyboard.press('Escape');
+    await sleep(150);
+    check('Esc from the page shows its settings', !!(await page.$(`${H} .dz-right [data-doc="title"]`)));
+    const stamp = Date.now().toString(36);
+    await setField('[data-doc="title"]', 'Design test ' + stamp);
+    await setField('[data-doc="slug"]', 'design-test-' + stamp);
+    await page.click(`${H} .dz-right [data-doc-layout="canvas"]`);
+    await sleep(100);
+    check('unsaved changes show in the tab title', /•/.test(await page.$eval(`${H} .host-title`, (el: Element) => el.textContent || '')));
+    await page.click(`${H} [data-dz-save]`);
+    await page.waitForFunction(() => /\/dashboard\/design\/page\/\d+$/.test(location.pathname), { timeout: 5000 }).catch(() => {});
+    pageId = Number((page.url().match(/\/design\/page\/(\d+)/) || [])[1] || 0);
+    check('save creates the page', pageId > 0, page.url() + ' ' + (await toastText()));
+    check('title loses the unsaved mark', !/•/.test(await page.$eval(`${H} .host-title`, (el: Element) => el.textContent || '')));
+
+    const saved = pageId ? (await api(`/pages/${pageId}`)).page : null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const findNode = (n: Any, id: string): Any => n.id === id ? n : (n.children || []).map((c: Any) => findNode(c, id)).find(Boolean);
+    if (saved) {
+        const d = saved.design;
+        check('saved: settings', saved.slug === 'design-test-' + stamp && saved.layout === 'canvas', `${saved.slug} ${saved.layout}`);
+        check('saved: layer order', d.root.children.map((c: Any) => c.id).slice(0, 3).join() === [para, frame, free].join());
+        check('saved: frame holds button and heading', findNode(d.root, frame).children.map((c: Any) => c.id).join() === [button, heading].join());
+        check('saved: edited text', findNode(d.root, heading).text === 'Designed by a test');
+        check('saved: resized width', Math.abs(Number(findNode(d.root, frame).style.w) - w1) < 2, JSON.stringify(findNode(d.root, frame).style));
+        const h = findNode(d.root, heading);
+        check('saved: tablet reset, phone kept', !h.tablet?.size && h.phone?.size === 26, JSON.stringify({ tablet: h.tablet, phone: h.phone }));
+        check('saved: free position', findNode(d.root, fbtn).style.x === x1, JSON.stringify(findNode(d.root, fbtn).style));
+        const html = await page.evaluate(async (id: number) => (await fetch(`/preview/page/${id}`)).text(), pageId);
+        check('preview renders the design', html.includes('Designed by a test'));
+    }
+
+    // ---- Reload keeps the tab and the design ------------------------------------------------
+    await page.reload({ waitUntil: 'networkidle0' });
+    await page.waitForSelector(`${H} .dz-frame`);
+    await sleep(600);
+    check('designer reopens after a reload', (await byName(/^Designed by a test$/))?.id === heading);
+
+    // ---- Save as section ------------------------------------------------------------------------
+    const cta = (await childrenOf('root')).at(-1) as Layer;
+    const cb = (await screenBox(cta.id)) as Box;
+    await selectLayer(cta.id);
+    await page.mouse.click(cb.x + 6, cb.y + 6, { button: 'right' });
+    await page.waitForSelector('.ctx-menu');
+    for (const it of await page.$$('.ctx-menu .ctx-item')) {
+        if ((await it.evaluate((e: Element) => e.textContent || '')).includes('Save as section')) { await it.click(); break; }
+    }
+    await page.waitForSelector('dialog[open] [data-name]');
+    await page.$eval('dialog[open] [data-name]', (el: HTMLInputElement, v: string) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, 'Test band ' + stamp);
+    await page.click('dialog[open] button[value="save"]');
+    await sleep(500);
+    const lib = (await api('/design/library?kind=section')).items as Any[];
+    sectionId = lib.find((i) => i.name === 'Test band ' + stamp)?.id ?? 0;
+    check('save as section stores it', sectionId > 0, lib.map((i) => i.name).join(', '));
+    await page.click(`${H} .dz-tabs [data-tab="insert"]`);
+    await page.waitForSelector(`${H} [data-drag="lib:${sectionId}"]`, { timeout: 3000 }).catch(() => {});
+    check('saved section is offered under Insert', !!(await page.$(`${H} [data-drag="lib:${sectionId}"]`)));
+    await page.click(`${H} .dz-tabs [data-tab="layers"]`);
+
+    // ---- A layout with sections ------------------------------------------------------------------
+    await page.goto(BASE + '/dashboard/design/page/new?from=preset:landing', { waitUntil: 'networkidle0' });
+    await page.waitForSelector(`${H} .dz-frame`);
+    await sleep(500);
+    const names = (await childrenOf('root')).map((l) => l.name);
+    check('Landing layout starts with its sections', ['Hero with image', 'Features', 'Numbers'].every((n) => names.includes(n)), names.join('|'));
+    await page.screenshot({ path: join(OUT, 'design-landing.png') });
+
+    // ---- The page's card in Design shows its preview ----------------------------------------------
+    if (pageId) {
+        await page.goto(BASE + '/dashboard/design', { waitUntil: 'networkidle0' });
+        await page.waitForSelector(`${H} iframe[src="/preview/page/${pageId}"]`);
+        await page.$eval(`${H} iframe[src="/preview/page/${pageId}"]`, (f: HTMLIFrameElement) => f.scrollIntoView());
+        const thumb = await page.waitForFunction((id: number) => {
+            const f = document.querySelector(`iframe[src="/preview/page/${id}"]`) as HTMLIFrameElement | null;
+            return f?.contentDocument?.body?.textContent?.includes('Designed by a test') ?? false;
+        }, { timeout: 5000 }, pageId).then(() => true).catch(() => false);
+        check('page card shows the page preview', thumb);
+    }
+
+    // ---- Page settings in Pages --------------------------------------------------------------------
+    if (pageId) {
+        await page.goto(BASE + `/dashboard/pages/${pageId}`, { waitUntil: 'networkidle0' });
+        await sleep(400);
+        const title = await page.$eval(`${H} input[name=title], ${H} .title-input`, (el: HTMLInputElement) => el.value).catch(() => '');
+        check('Pages opens the page settings', title === 'Design test ' + stamp, title);
+    }
+} finally {
+    if (pageId) await page.evaluate(async (id: number) => {
+        const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content || '';
+        await fetch(`/dashboard/api/pages/${id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrf, Accept: 'application/json' } });
+    }, pageId).catch(() => {});
+    if (sectionId) await page.evaluate(async (id: number) => {
+        const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content || '';
+        await fetch(`/dashboard/api/design/library/${id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrf, Accept: 'application/json' } });
+    }, sectionId).catch(() => {});
+    await browser.close();
+}
+for (const p of problems) console.log('  ' + p);
+console.log(`\n${pass} passed, ${fail} failed${problems.length ? `, ${problems.length} console problem(s)` : ''}`);
+if (fail || problems.length) process.exitCode = 1;

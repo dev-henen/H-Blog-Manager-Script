@@ -63,6 +63,7 @@ Run the tests that cover your change:
 | `node tests/client-render-test.ts` | App-style rendering produces the same HTML as the server, for every theme |
 | `node tests/client-nav-test.ts` | Navigating a site in App-style mode in headless Chrome |
 | `node tests/workspace-test.ts` | Dashboard tabs (editing in tabs), windows, right-click menus, palette and resizing in headless Chrome |
+| `node tests/design-test.ts` | The page designer: layers, dragging, resizing, snapping, overrides, saving, sections, layouts |
 | `php tests/storage-mock-test.php` | Cloudinary and Bunny Storage drivers against a local mock of their APIs |
 | `php engines/php/bin/penrook theme:lint themes/<name>` | A theme's templates compile |
 

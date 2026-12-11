@@ -19,6 +19,7 @@ body{font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial
 .pd-dragging{opacity:.35;pointer-events:none}
 [contenteditable]{outline:none;cursor:text;caret-color:currentColor}
 a{cursor:default}
+a,img{-webkit-user-drag:none;user-drag:none}
 #ov{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483000;--inv:1}
 .ov-box{position:absolute;pointer-events:none;border:calc(1.5px*var(--inv)) solid #ff4545;box-shadow:0 0 0 calc(1px*var(--inv)) rgb(13 20 38 / .35)}
 .ov-hover{border-style:dashed;border-width:calc(1px*var(--inv))}
@@ -209,6 +210,8 @@ export class Canvas {
         doc.addEventListener('pointerleave', () => { this.hover = null; this.drawOverlay(); });
         doc.addEventListener('pointerdown', (e) => this.pointerDown(e));
         doc.addEventListener('dblclick', (e) => this.dblClick(e));
+        // Links (buttons) and pictures would start the browser's own drag, which cancels ours.
+        doc.addEventListener('dragstart', (e) => e.preventDefault());
         doc.addEventListener('click', (e) => { if ((e.target as Element).closest('a') && !this.editing) e.preventDefault(); }, true);
         doc.addEventListener('contextmenu', (e) => {
             if (this.editing) return;

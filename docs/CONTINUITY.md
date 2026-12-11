@@ -21,10 +21,8 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
    written pages convert to layers when opened (`convert.ts`). Also done as asked: **Pages is page management only**
    (list, order, menu, status, address, page settings; "Design" opens the designer) and **Posts is "Writing"**;
    editors fill the available height. Smoke-tested in Chrome (no console errors); all suites pass.
+   Browser test `tests/design-test.ts` covers it (42 checks).
    **Still to do:**
-   - A designer browser test (`tests/design-test.ts`): drag reorder and into frames, free move + snapping, resize,
-     text edit, insert a section by drag, save + reload, tablet/phone override + reset, save as section, new page
-     from a layout, page settings. Only a scratch smoke test exists so far.
    - Docs: README (Design section, Writing, Pages as management; screenshots are outdated), CHANGELOG,
      docs/development.md (src/design files), docs/features or a docs/design.md user guide, the reference section
      below (designer architecture).
@@ -128,7 +126,8 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
   `%TEMP%\penrook_icons\node_modules\puppeteer-core`): every dashboard screen, fails on console/page/network errors.
 - `node tests/client-render-test.ts` (Twig.js output equals PHP output for every theme) and `node tests/client-nav-test.ts`
   (App-style navigation in Chrome); `node tests/workspace-test.ts` (tabs and editing in tabs, windows, right-click menus,
-  palette, sidebar resize; clears the browser's saved workspace first).
+  palette, sidebar resize; clears the browser's saved workspace first); `node tests/design-test.ts` (the designer end to
+  end, every built-in layout/section against the server's checks; removes the page and section it saves).
 - One-file installer offline: `git archive --worktree-attributes --prefix=penrook/ HEAD` into a temp folder, `composer
   install --no-dev` in its engines/php, zip it with PHP's ZipArchive (no `zip` CLI here), copy `penrook-install.php` into an
   empty folder with `pi_latest()` / the download line replaced by the local zip, serve with `php -S`, post the form.

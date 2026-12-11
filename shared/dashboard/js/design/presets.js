@@ -3,7 +3,7 @@ const IMG = '/images/placeholder.svg';
 /* Small builders keep the presets readable. */
 const frame = (style, children, extra = {}) => ({ id: newId(), type: 'frame', style, children, ...extra });
 const text = (t, style = {}, extra = {}) => ({ id: newId(), type: 'text', text: t, style, ...extra });
-const heading = (t, level, style = {}) => text(t, { size: level === 1 ? 56 : level === 2 ? 40 : 22, weight: level === 3 ? 650 : 750, lh: level === 3 ? 1.3 : 1.1, ls: level === 1 ? -1 : 0, ...style }, { tag: 'h' + level });
+const heading = (t, level, style = {}) => text(t, { size: level === 1 ? 56 : level === 2 ? 40 : 22, weight: level === 3 ? 600 : 700, lh: level === 3 ? 1.3 : 1.1, ls: level === 1 ? -1 : 0, ...style }, { tag: 'h' + level });
 const para = (t, style = {}) => text(t, { size: 18, lh: 1.6, opacity: 0.8, ...style });
 const button = (t, style = {}, href = '#') => ({ id: newId(), type: 'button', text: t, href, style });
 const image = (style = {}, alt = '') => ({ id: newId(), type: 'image', src: IMG, alt, style: { radius: 12, ...style } });
@@ -82,7 +82,7 @@ export const SECTIONS = [
         id: 'faq', name: 'Questions and answers', description: 'A short list of common questions',
         build: () => frame({ padding: pad(64, 24), gap: 28, maxW: 820 }, [
             heading('Questions', 2),
-            ...[1, 2, 3].map((i) => frame({ gap: 6 }, [text(`Question number ${i}?`, { size: 19, weight: 650 }), para('A clear, short answer that settles the question.', { size: 16 })])),
+            ...[1, 2, 3].map((i) => frame({ gap: 6 }, [text(`Question number ${i}?`, { size: 19, weight: 600 }), para('A clear, short answer that settles the question.', { size: 16 })])),
         ], { name: 'Questions', tag: 'section' }),
     },
     {

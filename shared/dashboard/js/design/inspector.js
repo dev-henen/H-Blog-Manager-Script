@@ -6,6 +6,8 @@
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { find, mergedStyle, setStyle, overrides, parentLayout, label, TYPE_LABELS } from './model.js';
+const resetBtn = (key) => `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>`;
+const resetAll = (count) => `<button type="button" class="link" data-reset-all>Reset ${count} change${count > 1 ? 's' : ''}</button>`;
 const FONT_OPTS = [['', 'Theme font'], ['sans', 'Sans-serif'], ['serif', 'Serif'], ['mono', 'Monospace']];
 const WEIGHTS = [['', 'Default'], ['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'], ['700', 'Bold'], ['800', 'Extra bold'], ['900', 'Black']];
 export class Inspector {
@@ -48,7 +50,7 @@ export class Inspector {
             <div class="dz-type">${esc(isRoot ? 'Page frame' : TYPE_LABELS[n.type])}</div>
             ${isRoot ? '' : `<input class="dz-name" data-prop="name" value="${esc(n.name || '')}" placeholder="${esc(label(n))}" aria-label="Layer name">`}
             ${bp !== 'desktop' ? `<p class="dz-note">${icon(bp, 14)} Changes apply to ${bp === 'tablet' ? 'tablets and phones' : 'phones'} only.
-                ${ovr.length ? `<button type="button" class="link" data-reset-all>Reset ${ovr.length} change${ovr.length > 1 ? 's' : ''}</button>` : ''}</p>` : ''}
+                ${ovr.length ? resetAll(ovr.length) : ''}</p>` : ''}
         </div>`);
         // Content
         const content = [];
@@ -190,7 +192,23 @@ export class Inspector {
                 input.value = String(n[key] ?? '');
         });
         const ovr = overrides(n, this.store.bp);
-        this.el.querySelectorAll('[data-row]').forEach((row) => row.classList.toggle('ovr', ovr.includes(row.dataset.row)));
+        this.el.querySelectorAll('[data-row]').forEach((row) => {
+            const on = ovr.includes(row.dataset.row);
+            row.classList.toggle('ovr', on);
+            // A field row's label carries the reset button while it is overridden.
+            const lab = row.classList.contains('dz-field') ? row.querySelector(':scope > label') : null;
+            const btn = lab?.querySelector('[data-reset]');
+            if (on && lab && !btn)
+                lab.insertAdjacentHTML('beforeend', resetBtn(row.dataset.row));
+            else if (!on)
+                btn?.remove();
+        });
+        const note = this.el.querySelector('.dz-note');
+        if (note) {
+            note.querySelector('[data-reset-all]')?.remove();
+            if (ovr.length)
+                note.insertAdjacentHTML('beforeend', resetAll(ovr.length));
+        }
     }
     /* ------------------------------------------------------------ controls */
     ctl(n, c, ovr) {
@@ -243,7 +261,7 @@ export class Inspector {
                 break;
             }
         }
-        return `<div class="dz-field${o}" data-row="${key}"><label>${esc(c.label)}${o ? `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>` : ''}</label>${input}</div>`;
+        return `<div class="dz-field${o}" data-row="${key}"><label>${esc(c.label)}${o ? resetBtn(key) : ''}</label>${input}</div>`;
     }
     /* ------------------------------------------------------------- editing */
     setStyle(patch, merge) {

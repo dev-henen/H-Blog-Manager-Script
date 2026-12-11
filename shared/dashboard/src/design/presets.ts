@@ -14,7 +14,7 @@ const IMG = '/images/placeholder.svg';
 const frame = (style: Style, children: DNode[], extra: Partial<DNode> = {}): DNode => ({ id: newId(), type: 'frame', style, children, ...extra });
 const text = (t: string, style: Style = {}, extra: Partial<DNode> = {}): DNode => ({ id: newId(), type: 'text', text: t, style, ...extra });
 const heading = (t: string, level: 1 | 2 | 3, style: Style = {}): DNode =>
-    text(t, { size: level === 1 ? 56 : level === 2 ? 40 : 22, weight: level === 3 ? 650 : 750, lh: level === 3 ? 1.3 : 1.1, ls: level === 1 ? -1 : 0, ...style }, { tag: 'h' + level });
+    text(t, { size: level === 1 ? 56 : level === 2 ? 40 : 22, weight: level === 3 ? 600 : 700, lh: level === 3 ? 1.3 : 1.1, ls: level === 1 ? -1 : 0, ...style }, { tag: 'h' + level });
 const para = (t: string, style: Style = {}): DNode => text(t, { size: 18, lh: 1.6, opacity: 0.8, ...style });
 const button = (t: string, style: Style = {}, href = '#'): DNode => ({ id: newId(), type: 'button', text: t, href, style });
 const image = (style: Style = {}, alt = ''): DNode => ({ id: newId(), type: 'image', src: IMG, alt, style: { radius: 12, ...style } });
@@ -96,7 +96,7 @@ export const SECTIONS: SectionPreset[] = [
         id: 'faq', name: 'Questions and answers', description: 'A short list of common questions',
         build: () => frame({ padding: pad(64, 24), gap: 28, maxW: 820 }, [
             heading('Questions', 2),
-            ...[1, 2, 3].map((i) => frame({ gap: 6 }, [text(`Question number ${i}?`, { size: 19, weight: 650 }), para('A clear, short answer that settles the question.', { size: 16 })])),
+            ...[1, 2, 3].map((i) => frame({ gap: 6 }, [text(`Question number ${i}?`, { size: 19, weight: 600 }), para('A clear, short answer that settles the question.', { size: 16 })])),
         ], { name: 'Questions', tag: 'section' }),
     },
     {

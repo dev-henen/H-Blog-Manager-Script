@@ -199,7 +199,9 @@ final class BlogController extends SiteController
         if ($row === null) {
             throw HttpException::notFound('Page not found');
         }
-        return $this->renderPage($row)->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'no-store');
+        // The dashboard shows previews in its page cards, so the site itself may frame them.
+        return $this->renderPage($row)->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'no-store')
+            ->header('X-Frame-Options', 'SAMEORIGIN')->header('Content-Security-Policy', "frame-ancestors 'self'");
     }
 
     private function renderPage(array $row): Response
