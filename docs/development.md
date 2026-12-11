@@ -53,6 +53,32 @@ config/  storage/  uploads/   per-site data (not in git)
 docker/  tests/  docs/
 ```
 
+## Dashboard code
+
+The dashboard is TypeScript in `shared/dashboard/src`, compiled to `shared/dashboard/js` (ES modules, no bundler).
+
+- **Workspace** (`workspace.ts`): views run in hosts, which are tabs or floating windows. A view gets `ctx.host`
+  (`setHeader`, `navigate`, `setLeaveGuard`, `done`, `actions`) and never touches globals, because the same view can
+  be open twice. Use `uid()` for element ids. Lists refresh through `emit` / `on` events such as `changed:pages`.
+  Right-click menus: `contextmenu.ts`; splitters: `resize.ts`; command palette: `palette.ts`.
+- **Page designer** (`design/`):
+
+  | File | Role |
+  |---|---|
+  | `render.ts` | Design types and the HTML/CSS renderer; must match the PHP renderer byte for byte (`tests/design-parity-test.ts`) |
+  | `model.ts` | The `Store`: design, selection, screen size, undo history; tree helpers; new elements; per-size style edits |
+  | `canvas.ts` | The canvas: an iframe as wide as the screen size, overlay (hover, selection, handles, guides), dragging, snapping, resizing, text editing, zoom and pan, drops from Insert |
+  | `layers.ts` | The layers tree (select, drag to reorder, fold, lock, hide) |
+  | `inspector.ts` | The settings panel; on tablet/phone edits become overrides with reset buttons |
+  | `designer.ts` | Puts it together: toolbar, Insert panel, commands, keyboard, menus, clipboard, page settings, save |
+  | `presets.ts` | Built-in sections and layouts (each must pass the server's checks; `tests/design-test.ts` verifies) |
+  | `convert.ts` | Turns a page written as text into layers |
+  | `views/design.ts` | The Design section: pages, sections and layouts with live thumbnails, the New page picker |
+
+  Every change to the design goes through `store.change()` (one undo step) or `begin()` / `preview()` / `commit()`
+  during a drag. The server validates designs (`Services/Design/DesignSchema.php`) and renders them
+  (`DesignRenderer.php`); the format is in `shared/contract/DESIGN.md`.
+
 ## Contributing
 
 See [CONTRIBUTING.md](../.github/CONTRIBUTING.md).

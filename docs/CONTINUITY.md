@@ -23,9 +23,7 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
    editors fill the available height. Smoke-tested in Chrome (no console errors); all suites pass.
    Browser test `tests/design-test.ts` covers it (42 checks).
    **Still to do:**
-   - Docs: README (Design section, Writing, Pages as management; screenshots are outdated), CHANGELOG,
-     docs/development.md (src/design files), docs/features or a docs/design.md user guide, the reference section
-     below (designer architecture).
+   - README screenshots are outdated (no Design section or Writing; take them from the `penrook-fresh` copy).
    - Check by hand: very large designs (performance of full re-render on each change), the canvas in dark mode,
      touch devices, App-style rendering with designed theme pages, page cache after saving designs.
    - Ideas not started: rich text inside text layers (bold, links), an icon element, forms, linked components
@@ -81,6 +79,8 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 - **Adding a feature:** `shared/features/<id>.json` (collections, fields, `route`, `nav`, `display`, `date_field`,
   starter `pages`) + optional `Builtin/<Name>.php` (register in `FeatureManager::BUILTIN`) + Default theme templates if
   the generic `feature-index.twig` / `feature-item.twig` are not enough + the id in `themes/default/theme.json`.
+- **Page designer:** user guide `docs/design.md`; code map in docs/development.md ("Dashboard code"); contract
+  `shared/contract/DESIGN.md`. Built-in presets must pass `DesignSchema` (design-test checks every one).
 - **Menus:** `Services/Menus` (setting `menu.items`), Appearance → Menus panel (`views/menus-panel.ts`), theme vars
   `header_links` / `footer_links`.
 - **Dashboard workspace** (desktop-style, asked by the user): `src/workspace.ts` runs views in hosts: tabs (persisted

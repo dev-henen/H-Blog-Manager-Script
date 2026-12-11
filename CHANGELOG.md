@@ -11,6 +11,9 @@ Penrook 2.0 is a complete rewrite of Penrook 1.x.
 - **Features:** choose what the site is for (Blog, Recipes, Events, Jobs, Downloads, Images, Video, Music, Live
   streaming, Podcast, Portfolio, Courses, Documentation and more) and combine any of them. Each has its own dashboard
   section, public pages, starter pages and menu entry.
+- **Page designer:** design pages visually (frames with column, row, grid or free layout, text, pictures, buttons,
+  video), with drag to arrange, resize handles, snapping, tablet and phone changes, built-in layouts and sections,
+  reusable saved sections and layouts, and pages either inside the theme or as a full canvas.
 - **Markdown editor** with live preview, drag-and-drop and pasted images, autosave, media players and video embeds.
 - **Themes:** four bundled themes (Default, Metro, Lumen, Journal), theme bundles for import and export, live
   preview, an AI theme kit, and automatic conversion of 1.x themes.

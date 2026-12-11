@@ -51,8 +51,21 @@ choose what the site is for, and the theme presents everything.
   line becomes a responsive embed. Tables, task lists, footnotes and strikethrough are supported.
 - **Publishing:** drafts, scheduled posts, featured posts, tags, excerpts, custom URLs and meta descriptions, plus a preview
   link for drafts.
-- **Pages** with drag-to-reorder menus.
+- **Pages** managed in one place: order (drag to reorder), menu entry, address, status and settings.
 - **Roles:** admin, editor and author, each with sensible permissions. Authors manage only their own posts and files.
+
+### Page designer
+
+- **Design pages visually** in the dashboard's *Design* section: frames, text, headings, pictures, buttons, video,
+  dividers and spacers, arranged as columns, rows, grids or freely placed with snapping guides.
+- **Drag to arrange** on the canvas or in the layers tree, resize with handles, edit text in place, zoom and pan.
+- **Desktop, tablet and phone:** see the page at each size and change anything for smaller screens only; changes are
+  marked and can be reset.
+- **Start fast:** built-in layouts (landing page, about, pricing, coming soon) and sections (heroes, features, numbers,
+  testimonial, pricing, questions, gallery, call to action, contact, footer).
+- **Reuse your work:** save any part of a page as a section, or a whole page as a layout for new pages.
+- **Inside the theme or full canvas:** keep the theme's header and footer around the design, or design the whole page.
+- Undo and redo, copy and paste between pages, keyboard shortcuts, and a preview with the real theme.
 
 ### Features: what the site is for
 
@@ -164,6 +177,7 @@ subscribers are imported automatically, the old data is kept as a backup, and yo
 | [Installation](docs/installation.md) | Requirements, web server setup, installer, upgrading from 1.x |
 | [Configuration](docs/configuration.md) | The config file, settings, rendering modes |
 | [Features](docs/features.md) | Everything a site can be used for, and how features work |
+| [Designing pages](docs/design.md) | The page designer: layouts, sections, screen sizes, shortcuts |
 | [Themes](docs/themes.md) | Theme structure, checking and packing themes |
 | [Theme kit](docs/penrook-theme-kit.md) | Every template, variable, form and route (also used by the AI theme builder) |
 | [Public API](docs/api.md) | Endpoints for posts, pages, tags and feature items |
