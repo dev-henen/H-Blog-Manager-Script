@@ -62,6 +62,9 @@ the content width, background and spacing of the whole page.
   it (it is then marked read), reply by email, delete it, or download all entries as a CSV file. Spam is kept out with a
   hidden field and a limit of ten entries an hour from one address. The built-in *Contact form* section is a ready
   start.
+- **Fonts:** besides the theme's font and the system fonts, texts and buttons can use eight fonts that come with
+  Penrook: Inter, DM Sans, Space Grotesk, Outfit, Playfair Display, Lora, Fraunces and JetBrains Mono. They are served
+  from your own site (no outside font service), and only the ones a page uses are loaded.
 - **Icons:** choose one of about 60 line icons (with a search) in the settings, with its size and colour. Give it a
   label for screen readers when it means something on its own, such as an icon that is a link.
 - **Zoom** with Ctrl and the mouse wheel or the zoom buttons; click the percentage to fit the page to the window. Drag

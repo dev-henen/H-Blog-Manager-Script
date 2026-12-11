@@ -9,6 +9,7 @@ import type { DNode, Style, FormField, FieldKind } from './render.js';
 import { Store, find, mergedStyle, setStyle, overrides, parentLayout, label, remapMarks, TYPE_LABELS } from './model.js';
 import type { Mark } from './model.js';
 import { DESIGN_ICONS } from './icon-set.js';
+import { DESIGN_FONTS } from './font-set.js';
 
 export interface InspectorHooks {
     pickImage(): Promise<string | null>;
@@ -33,7 +34,7 @@ type Ctl =
 const resetBtn = (key: string): string => `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>`;
 const resetAll = (count: number): string => `<button type="button" class="link" data-reset-all>Reset ${count} change${count > 1 ? 's' : ''}</button>`;
 
-const FONT_OPTS: [string, string][] = [['', 'Theme font'], ['sans', 'Sans-serif'], ['serif', 'Serif'], ['mono', 'Monospace']];
+const FONT_OPTS: [string, string][] = [['', 'Theme font'], ['sans', 'Sans-serif (system)'], ['serif', 'Serif (system)'], ['mono', 'Monospace (system)'], ...Object.entries(DESIGN_FONTS).map(([id, f]): [string, string] => [id, f.name])];
 const WEIGHTS: [string, string][] = [['', 'Default'], ['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'], ['700', 'Bold'], ['800', 'Extra bold'], ['900', 'Black']];
 
 export class Inspector {

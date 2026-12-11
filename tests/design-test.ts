@@ -350,6 +350,16 @@ try {
     check('the icon shows on the canvas in its colour', (await innerHtml(iconId)).includes('M12 20s-7.5') && (await canvasStyle(iconId, 'color')) === 'rgb(255, 69, 69)', await canvasStyle(iconId, 'color'));
     check('icon layer is named after its icon', (await childrenOf('root')).at(-1)?.name === 'Icon: heart');
 
+    // ---- A bundled font -----------------------------------------------------------------------------
+    await selectLayer(heading);
+    await setField('[data-key="font"]', 'playfair');
+    const fontLoaded = await page.waitForFunction((h: string) => {
+        const fr = document.querySelector(`${h} .dz-frame`) as HTMLIFrameElement;
+        const d = fr.contentDocument as Document;
+        return [...d.fonts].some((x) => x.family.replace(/"/g, '') === 'Playfair Display' && x.status === 'loaded');
+    }, { timeout: 5000 }, H).then(() => true).catch(() => false);
+    check('a bundled font loads in the canvas', fontLoaded && (await canvasStyle(heading, 'font-family')).includes('Playfair Display'), await canvasStyle(heading, 'font-family'));
+
     // ---- A form ----------------------------------------------------------------------------------
     await selectLayer('root');
     await page.click(`${H} .dz-toolbar [data-insert="form"]`);
@@ -415,8 +425,8 @@ try {
         await Promise.all([v.waitForNavigation({ waitUntil: 'networkidle0' }), v.click(`#pdf-${formId} .pd-submit`)]);
         const after = await v.evaluate((id: string) => ({
             hash: location.hash,
-            ok: getComputedStyle(document.getElementById(`pdf-${id}-ok`) as Element).display,
-            field: getComputedStyle(document.getElementById(`pdf-${id}-name`)?.parentElement as Element).display,
+            ok: document.getElementById(`pdf-${id}-ok`) ? getComputedStyle(document.getElementById(`pdf-${id}-ok`) as Element).display : 'no form (rate limit reached? '+ document.title + ')',
+            field: document.getElementById(`pdf-${id}-name`) ? getComputedStyle(document.getElementById(`pdf-${id}-name`)?.parentElement as Element).display : '',
         }), formId);
         check('a visitor sends the form and sees the message', after.hash === `#pdf-${formId}-ok` && after.ok === 'block' && after.field === 'none', JSON.stringify(after));
         await anon.close();

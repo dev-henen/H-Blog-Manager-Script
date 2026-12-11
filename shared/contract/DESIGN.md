@@ -60,7 +60,7 @@ Style keys (anything else is rejected; numbers are clamped to the ranges):
 | `radius`, `borderW` | 0–999, 0–50 | all |
 | `shadow` | `none`, `sm`, `md`, `lg` | all |
 | `opacity` | 0–1 | all |
-| `font` | `inherit`, `sans`, `serif`, `mono` | text, button |
+| `font` | `inherit`, `sans`, `serif`, `mono`, or a bundled font's id from [design-fonts.json](design-fonts.json) | text, button |
 | `size`, `weight`, `lh`, `ls` | font size 6–240; 100–900; line height 0.5–4; letter spacing −10–40 | text, button (`size` also icon: its size in pixels) |
 | `align`, `italic`, `upper`, `underline` | text alignment; booleans | text, button |
 | `fit` | `cover` (default), `contain`, `fill` | image |
@@ -99,7 +99,9 @@ The PHP renderer is the reference, line for line; in short:
   first, in `<a class="pd-link" href>` (the last covering mark with an address), `<strong>` (any covering bold mark)
   and `<em>` (any italic); between pieces, tags are closed from the first level that changes and opened again.
   Text is escaped (`& < > " '` → `&amp; &lt; &gt; &quot; &#39;`); nothing is indented.
-- CSS: a fixed base block, then one rule per node (`.pd-root` for the root, `.pd-root .pd-<id>.pd-<id>` otherwise, plus
+- CSS: `@font-face` rules for the bundled fonts the design uses (in the order first used, looking at each layer's
+  desktop, tablet and phone style; `src:url("/fonts/<file>") format("woff2")`, the font's weight range,
+  `font-style:normal;font-display:swap`), a fixed base block, then one rule per node (`.pd-root` for the root, `.pd-root .pd-<id>.pd-<id>` otherwise, plus
   `>img` / `>:is(iframe,video)` for images and videos), then `@media (max-width:1024px){…}` and
   `@media (max-width:640px){…}` with only what changes at that size. A property the size above set but this size does
   not is reset (resets come first in the rule); a node hidden at a size gets only `display:none`.
@@ -108,6 +110,8 @@ The PHP renderer is the reference, line for line; in short:
   otherwise flexbox, `ax`/`ay` mapped to `justify-content`/`align-items` by direction. A stacked free frame grows with
   its content and orders its children by `y`, then `x`.
 - Sizes: `fill` in a row is `flex:1 1 0`, in a column `align-self:stretch`; fixed widths also get `max-width:100%`.
+
+A bundled font's stack is `"<name>",` followed by the system stack of its kind. Engines serve the files from `/fonts`.
 
 ## Forms
 

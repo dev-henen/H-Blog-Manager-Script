@@ -7,6 +7,7 @@
  * placeholders, so the canvas can select them.
  */
 import { DESIGN_ICONS } from './icon-set.js';
+import { DESIGN_FONTS } from './font-set.js';
 export const BREAKPOINTS = { tablet: 1024, phone: 640 };
 export const BASE_CSS = '.pd-root{position:relative}'
     + '.pd-root,.pd-root *,.pd-root *::before,.pd-root *::after{box-sizing:border-box}'
@@ -212,7 +213,7 @@ class Renderer {
         const maps = { desktop: {}, tablet: {}, phone: {} };
         for (const bp of ['desktop', 'tablet', 'phone'])
             this.collect(root, null, bp, maps[bp]);
-        let out = BASE_CSS;
+        let out = fontFaces(root) + BASE_CSS;
         for (const [sel, decls] of Object.entries(maps.desktop)) {
             if (Object.keys(decls).length)
                 out += sel + '{' + declString(decls) + '}';
@@ -423,7 +424,7 @@ class Renderer {
             if (s.color != null)
                 d.color = s.color;
             if (s.font != null && s.font !== 'inherit')
-                d['font-family'] = FONTS[s.font];
+                d['font-family'] = fontFamily(s.font);
             if (s.size != null)
                 d['font-size'] = px(s.size);
             if (s.weight != null)
@@ -549,6 +550,28 @@ function formHtml(n, cls, data) {
         + '<button type="submit" class="pd-submit">' + esc(n.submit ?? 'Send') + '</button>'
         + '<p class="pd-msg pd-ok" id="pdf-' + id + '-ok" role="status">' + esc(n.success ?? '') + '</p>'
         + '<p class="pd-msg pd-err" id="pdf-' + id + '-err" role="alert">The form could not be sent. Please check it and try again.</p></form>';
+}
+/** @font-face rules for the bundled fonts a design uses, as DesignRenderer::fontFaces. */
+function fontFaces(root) {
+    const used = [];
+    const walk = (n) => {
+        for (const k of ['style', 'tablet', 'phone']) {
+            const font = n[k]?.font;
+            if (font != null && DESIGN_FONTS[font] && !used.includes(font))
+                used.push(font);
+        }
+        (n.children || []).forEach(walk);
+    };
+    walk(root);
+    return used.map((id) => {
+        const f = DESIGN_FONTS[id];
+        return '@font-face{font-family:"' + f.name + '";src:url("/fonts/' + f.file + '") format("woff2");font-weight:' + f.weight + ';font-style:normal;font-display:swap}';
+    }).join('');
+}
+/** The CSS font stack for a font setting, as DesignRenderer::fontFamily. */
+function fontFamily(font) {
+    const web = DESIGN_FONTS[font];
+    return web ? '"' + web.name + '",' + FONTS[web.kind] : FONTS[font];
 }
 function declString(d) {
     return Object.entries(d).map(([p, v]) => p + ':' + v).join(';');

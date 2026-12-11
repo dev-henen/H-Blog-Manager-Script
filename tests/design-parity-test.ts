@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const { renderDesign } = await import(pathToFileURL(join(here, '..', 'shared', 'dashboard', 'js', 'design', 'render.js')).href);
 const { DESIGN_ICONS } = await import(pathToFileURL(join(here, '..', 'shared', 'dashboard', 'js', 'design', 'icon-set.js')).href);
+const { DESIGN_FONTS } = await import(pathToFileURL(join(here, '..', 'shared', 'dashboard', 'js', 'design', 'font-set.js')).href);
+const fontSet = JSON.parse(readFileSync(join(here, '..', 'shared', 'contract', 'design-fonts.json'), 'utf8')) as Record<string, unknown>;
 const iconSet = JSON.parse(readFileSync(join(here, '..', 'shared', 'contract', 'design-icons.json'), 'utf8')) as Record<string, string>;
 
 let pass = 0, fail = 0;
@@ -87,6 +89,12 @@ const samples: Record<string, unknown> = {
         { id: 'fr', type: 'frame', style: { layout: 'free', h: 300 }, children: [{ id: 'l3', type: 'component', ref: 8, style: { x: 10, y: 20, w: 300 } }] },
         { id: 'gone', type: 'component', ref: 99, style: {} },
     ] } } },
+    // Bundled fonts: one @font-face per font used, in the order first used; system stacks need none.
+    'fonts': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
+        { id: 'a', type: 'text', text: 'Serif display', style: { font: 'playfair', size: 48 }, phone: { font: 'inter' } },
+        { id: 'b', type: 'button', text: 'Go', style: { font: 'inter' } },
+        { id: 'c', type: 'text', text: 'System', style: { font: 'serif' }, tablet: { font: 'jetbrains-mono' } },
+    ] } },
     'rich text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [
         // Overlapping bold, italic and a link; a line break inside a mark; ranges past the end are clamped.
         { id: 't1', type: 'text', text: 'Bold, both, italic and a link.\nNext line & <more>', style: {}, marks: [
@@ -101,6 +109,8 @@ const samples: Record<string, unknown> = {
     ] } },
 };
 
+check('dashboard font list matches the contract', JSON.stringify(DESIGN_FONTS) === JSON.stringify(fontSet), 'run npm run build:ts');
+check('every bundled font file exists', Object.values(fontSet).every((x) => { try { return readFileSync(join(here, '..', 'fonts', (x as { file: string }).file)).subarray(0, 4).toString() === 'wOF2'; } catch { return false; } }));
 check('dashboard icon set matches the contract', JSON.stringify(DESIGN_ICONS) === JSON.stringify(iconSet), 'run npm run build:ts');
 
 for (const [name, design] of Object.entries(samples)) {
@@ -121,6 +131,7 @@ const refused: Record<string, unknown> = {
     'javascript: link in a text': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'text', text: 'hi', marks: [{ s: 0, e: 2, href: 'javascript:alert(1)' }], style: {} }] } },
     'repeated form field ids': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'form', fields: [{ id: 'a', kind: 'text', label: 'A' }, { id: 'a', kind: 'email', label: 'B' }], style: {} }] } },
     'linked section without a section': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'component', style: {} }] } },
+    'unknown font': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'text', text: 'x', style: { font: 'comic-sans' } }] } },
     'unknown icon': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'icon', icon: 'nope', style: {} }] } },
     'duplicate ids': { version: 1, root: { id: 'root', type: 'frame', style: {}, children: [{ id: 'x', type: 'spacer', style: {} }, { id: 'x', type: 'spacer', style: {} }] } },
 };

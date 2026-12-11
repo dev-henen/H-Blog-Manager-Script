@@ -54,7 +54,7 @@ final class DesignSchema
         'opacity' => ['num', 0, 1],
         'color' => ['color'],
         'accent' => ['color'],
-        'font' => ['enum', ['inherit', 'sans', 'serif', 'mono']],
+        'font' => ['font'],
         'size' => ['intn', 6, 240],
         'weight' => ['enum', [100, 200, 300, 400, 500, 600, 700, 800, 900]],
         'lh' => ['num', 0.5, 4],
@@ -314,6 +314,9 @@ final class DesignSchema
             $v = $raw[$key];
             $ok = null;
             switch ($rule[0]) {
+                case 'font':
+                    $ok = is_string($v) && (in_array($v, ['inherit', 'sans', 'serif', 'mono'], true) || array_key_exists($v, DesignRenderer::fonts())) ? $v : null;
+                    break;
                 case 'enum':
                     $ok = in_array($v, $rule[1], true) ? $v : (is_numeric($v) && in_array((int) $v, $rule[1], true) ? (int) $v : null);
                     break;

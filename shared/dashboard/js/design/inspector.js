@@ -7,9 +7,10 @@ import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { find, mergedStyle, setStyle, overrides, parentLayout, label, remapMarks, TYPE_LABELS } from './model.js';
 import { DESIGN_ICONS } from './icon-set.js';
+import { DESIGN_FONTS } from './font-set.js';
 const resetBtn = (key) => `<button type="button" class="dz-reset" data-reset="${key}" title="Use the larger screen's value">${icon('undo', 12)}</button>`;
 const resetAll = (count) => `<button type="button" class="link" data-reset-all>Reset ${count} change${count > 1 ? 's' : ''}</button>`;
-const FONT_OPTS = [['', 'Theme font'], ['sans', 'Sans-serif'], ['serif', 'Serif'], ['mono', 'Monospace']];
+const FONT_OPTS = [['', 'Theme font'], ['sans', 'Sans-serif (system)'], ['serif', 'Serif (system)'], ['mono', 'Monospace (system)'], ...Object.entries(DESIGN_FONTS).map(([id, f]) => [id, f.name])];
 const WEIGHTS = [['', 'Default'], ['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'], ['700', 'Bold'], ['800', 'Extra bold'], ['900', 'Black']];
 export class Inspector {
     store;

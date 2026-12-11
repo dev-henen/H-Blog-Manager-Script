@@ -7,6 +7,7 @@
  * placeholders, so the canvas can select them.
  */
 import { DESIGN_ICONS } from './icon-set.js';
+import { DESIGN_FONTS } from './font-set.js';
 
 export type NodeType = 'frame' | 'text' | 'image' | 'button' | 'video' | 'divider' | 'spacer' | 'html' | 'icon' | 'form' | 'component';
 export type Size = 'fill' | 'hug' | number;
@@ -38,7 +39,8 @@ export interface Style {
     color?: string;
     /** Forms: the send button's colour. */
     accent?: string;
-    font?: 'inherit' | 'sans' | 'serif' | 'mono';
+    /** A system stack, or a bundled font's id (shared/contract/design-fonts.json). */
+    font?: string;
     size?: number;
     weight?: number;
     lh?: number;
@@ -300,7 +302,7 @@ class Renderer {
     css(root: DNode): string {
         const maps: Record<Breakpoint, Record<string, Decls>> = { desktop: {}, tablet: {}, phone: {} };
         for (const bp of ['desktop', 'tablet', 'phone'] as Breakpoint[]) this.collect(root, null, bp, maps[bp]);
-        let out = BASE_CSS;
+        let out = fontFaces(root) + BASE_CSS;
         for (const [sel, decls] of Object.entries(maps.desktop)) {
             if (Object.keys(decls).length) out += sel + '{' + declString(decls) + '}';
         }
@@ -462,7 +464,7 @@ class Renderer {
 
         if (type === 'text' || type === 'button') {
             if (s.color != null) d.color = s.color;
-            if (s.font != null && s.font !== 'inherit') d['font-family'] = FONTS[s.font];
+            if (s.font != null && s.font !== 'inherit') d['font-family'] = fontFamily(s.font);
             if (s.size != null) d['font-size'] = px(s.size);
             if (s.weight != null) d['font-weight'] = String(s.weight);
             if (s.lh != null) d['line-height'] = num(s.lh);
@@ -573,6 +575,29 @@ function formHtml(n: DNode, cls: string, data: string): string {
         + '<button type="submit" class="pd-submit">' + esc(n.submit ?? 'Send') + '</button>'
         + '<p class="pd-msg pd-ok" id="pdf-' + id + '-ok" role="status">' + esc(n.success ?? '') + '</p>'
         + '<p class="pd-msg pd-err" id="pdf-' + id + '-err" role="alert">The form could not be sent. Please check it and try again.</p></form>';
+}
+
+/** @font-face rules for the bundled fonts a design uses, as DesignRenderer::fontFaces. */
+function fontFaces(root: DNode): string {
+    const used: string[] = [];
+    const walk = (n: DNode): void => {
+        for (const k of ['style', 'tablet', 'phone'] as const) {
+            const font = n[k]?.font;
+            if (font != null && DESIGN_FONTS[font] && !used.includes(font)) used.push(font);
+        }
+        (n.children || []).forEach(walk);
+    };
+    walk(root);
+    return used.map((id) => {
+        const f = DESIGN_FONTS[id];
+        return '@font-face{font-family:"' + f.name + '";src:url("/fonts/' + f.file + '") format("woff2");font-weight:' + f.weight + ';font-style:normal;font-display:swap}';
+    }).join('');
+}
+
+/** The CSS font stack for a font setting, as DesignRenderer::fontFamily. */
+function fontFamily(font: string): string {
+    const web = DESIGN_FONTS[font];
+    return web ? '"' + web.name + '",' + FONTS[web.kind] : FONTS[font as 'sans' | 'serif' | 'mono'];
 }
 
 function declString(d: Decls): string {

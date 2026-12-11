@@ -109,7 +109,7 @@ final class DesignRenderer
             $maps[$bp] = [];
             $this->collect($root, null, $bp, $maps[$bp]);
         }
-        $out = self::BASE_CSS;
+        $out = $this->fontFaces($root) . self::BASE_CSS;
         foreach ($maps['desktop'] as $sel => $decls) {
             if ($decls !== []) {
                 $out .= $sel . '{' . $this->decls($decls) . '}';
@@ -377,7 +377,7 @@ final class DesignRenderer
                 $d['color'] = $s['color'];
             }
             if (isset($s['font']) && $s['font'] !== 'inherit') {
-                $d['font-family'] = self::FONTS[$s['font']];
+                $d['font-family'] = self::fontFamily((string) $s['font']);
             }
             if (isset($s['size'])) {
                 $d['font-size'] = $this->px($s['size']);
@@ -669,6 +669,60 @@ final class DesignRenderer
             }
         }
         return array_values(array_unique($out));
+    }
+
+    /**
+     * @font-face rules for the bundled fonts (shared/contract/design-fonts.json, files in /fonts) the design uses, in
+     * the order they first appear (each layer: desktop, tablet, phone).
+     *
+     * @param array<string, mixed> $root
+     */
+    private function fontFaces(array $root): string
+    {
+        $used = [];
+        $walk = function (array $n) use (&$walk, &$used): void {
+            foreach (['style', 'tablet', 'phone'] as $k) {
+                $font = $n[$k]['font'] ?? null;
+                if (is_string($font) && isset(self::fonts()[$font]) && !in_array($font, $used, true)) {
+                    $used[] = $font;
+                }
+            }
+            foreach ($n['children'] ?? [] as $c) {
+                $walk($c);
+            }
+        };
+        $walk($root);
+        $css = '';
+        foreach ($used as $id) {
+            $f = self::fonts()[$id];
+            $css .= '@font-face{font-family:"' . $f['name'] . '";src:url("/fonts/' . $f['file'] . '") format("woff2");font-weight:' . $f['weight'] . ';font-style:normal;font-display:swap}';
+        }
+        return $css;
+    }
+
+    /** The CSS font stack for a font setting: a system stack, or a bundled font with the stack of its kind. */
+    private static function fontFamily(string $font): string
+    {
+        $web = self::fonts()[$font] ?? null;
+        return $web !== null ? '"' . $web['name'] . '",' . self::FONTS[$web['kind']] : self::FONTS[$font];
+    }
+
+    /** @var array<string, array{name: string, kind: string, file: string, weight: string}>|null */
+    private static ?array $fonts = null;
+
+    /**
+     * The fonts bundled for designs (shared/contract/design-fonts.json; files in /fonts).
+     *
+     * @return array<string, array{name: string, kind: string, file: string, weight: string}>
+     */
+    public static function fonts(): array
+    {
+        if (self::$fonts === null) {
+            $file = dirname(__DIR__, 5) . '/shared/contract/design-fonts.json';
+            $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+            self::$fonts = is_array($data) ? $data : [];
+        }
+        return self::$fonts;
     }
 
     /** @var array<string, string>|null */
