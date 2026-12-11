@@ -7,22 +7,7 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
 
 ## Open work (in order)
 
-0. **Design (page designer), continue here (paused by the user 2026-12-08 to resume later).** A Figma-like page
-   creator, its own dashboard section "Design" (user's choices: auto layout + free frames, tablet/phone overrides;
-   per page inside the theme or full canvas; design pages, reusable sections, page layouts "and do more").
-   **Built and tested:** designs stored with pages (`pages.design`, `pages.layout`), validated and rendered by the
-   server (`Services/Design/`), TypeScript twin byte-identical (`tests/design-parity-test.ts`), contract
-   `shared/contract/DESIGN.md`; library table `designs` + API `/design/library`; Design section (`views/design.ts`:
-   Pages / Sections / Layouts tabs with live thumbnails, built-in starters in `src/design/presets.ts`, "New page"
-   picks a layout); the designer (`src/design/`: `canvas.ts` iframe canvas with hover/selection, resize handles,
-   drag to reorder or into other frames, free move with snapping, inline text editing, zoom/pan; `layers.ts`;
-   `inspector.ts` with per-size overrides and reset; `designer.ts` toolbar, insert panel with drag-in, clipboard,
-   copy/paste style, wrap/unwrap, keyboard shortcuts, right-click menus, save page/section/layout, preview);
-   written pages convert to layers when opened (`convert.ts`). Also done as asked: **Pages is page management only**
-   (list, order, menu, status, address, page settings; "Design" opens the designer) and **Posts is "Writing"**;
-   editors fill the available height. Smoke-tested in Chrome (no console errors); all suites pass.
-   Browser test `tests/design-test.ts` covers it (42 checks).
-   **Still to do:**
+0. **Page designer, what is left** (how it works: docs/design.md, docs/development.md "Dashboard code").
    - README screenshots are outdated (no Design section or Writing; take them from the `penrook-fresh` copy).
    - Check by hand: very large designs (performance of full re-render on each change), the canvas in dark mode,
      touch devices, App-style rendering with designed theme pages, page cache after saving designs.
@@ -30,7 +15,6 @@ Repo **github.com/dev-henen/penrook**, work on branch `penrook-v2`. Fast-forward
      (sections are copied, not linked), theme colours/fonts as design tokens in the canvas (the canvas uses a plain
      white page and system font; Preview shows the real theme), web fonts, drawing frames by dragging, marquee and
      multi-select drag, align/distribute for several layers, rulers, autosaved drafts.
-   Remove this item when done.
 1. **First release:** tag v2.0.0 (date the CHANGELOG entry first), then check that the release workflow attached
    `penrook-2.0.0.zip` and `penrook-install.php`, and test the one-file installer's real GitHub download.
 2. **Needs accounts from the user:** Cloudinary and Bunny storage pass `tests/storage-mock-test.php` (a local mock of
